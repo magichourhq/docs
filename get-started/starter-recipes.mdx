@@ -57,13 +57,13 @@ Start with one representative product image and compare the completed outputs, n
 generation price. Labels, logos, packaging, and geometry can change during generation, so keep a
 human review step before publishing a clip.
 
-| Option                    | Best fit                                                | Cost or constraint for a five-second clip                 |
-| :------------------------ | :------------------------------------------------------ | :-------------------------------------------------------- |
-| Account default           | First integration and lowest setup friction             | Uses the model and resolution available to your account   |
-| Kling 3.0, 720p, audio off, no video reference | Camera movement from a product photo | 300 credits. Requires a paid plan. |
-| LTX 2.5, 480p             | Lower-cost prompt iteration                             | 120 credits                                               |
-| Seedance 2.0, 720p        | Reference-driven video experiments                      | 1,080 credits                                             |
-| Template rendering        | Exact prices, legal copy, logos, and repeatable layouts | Use a deterministic renderer instead of generative motion |
+| Option                                         | Best fit                                                | Cost or constraint for a five-second clip                 |
+| :--------------------------------------------- | :------------------------------------------------------ | :-------------------------------------------------------- |
+| Account default                                | First integration and lowest setup friction             | Uses the model and resolution available to your account   |
+| Kling 3.0, 720p, audio off, no video reference | Camera movement from a product photo                    | 300 credits. Requires a paid plan.                        |
+| LTX 2.5, 480p                                  | Lower-cost prompt iteration                             | 120 credits                                               |
+| Seedance 2.0, 720p                             | Reference-driven video experiments                      | 1,080 credits                                             |
+| Template rendering                             | Exact prices, legal copy, logos, and repeatable layouts | Use a deterministic renderer instead of generative motion |
 
 Model duration, resolution, audio, and plan constraints differ. Check the current
 [model and credit matrix](/api-reference/models) before changing the example. For a direct provider
@@ -153,6 +153,33 @@ The endpoint creates one project per image; it does not accept a catalog in one 
 timeout can conceal an accepted job, so reconcile the project before retrying to avoid duplicate
 spend. For a production catalog, use a durable queue, bounded concurrency, webhooks, and explicit
 per-item state in your database.
+
+## Dub an existing video into another language
+
+Use [AI Video Translator](/api-reference/video-projects/ai-video-translator) when the source
+video already contains the speech to translate. Supply `assets.video_file_path`, `target_language`
+and the selected `start_seconds`/`end_seconds` interval. Read the endpoint's parameter definitions
+for supported languages, duration, resolution and plan constraints.
+
+Translation, preservation of the speaker's voice and lip synchronization are included in one
+job. Separate voice cloning and Lip Sync calls are unnecessary for the same dub. Retain the
+returned project ID, poll [video project details](/api-reference/video-projects/get-video-details)
+and download the completed result. Review translated meaning, voice likeness, mouth timing and
+the final word; these capabilities do not guarantee perfect fidelity. If replacement audio is
+already supplied, use the Lip Sync recipe below instead.
+
+## Prepared image + script → spoken ad
+
+Use [AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator) with a prepared
+presenter/product image in `assets.image_file_path`, an approved `script` and supported
+`end_seconds`. This route generates video with synthesized dialogue; separate speech generation
+and Lip Sync calls are unnecessary for the same operation. Reuse an approved image directly and
+edit it only for a requested visual change or a source problem that prevents the shot.
+
+Read the endpoint's model, script, duration, resolution and plan constraints. Retain the project
+ID, poll for completion and review the actual product/presenter likeness, spoken claims and full
+sentence. For an existing recording whose performance must be preserved, use Talking Photo or
+Lip Sync instead of promising exact voice matching from a script-driven ad.
 
 ## Existing video + voiceover → lip-synced clip
 

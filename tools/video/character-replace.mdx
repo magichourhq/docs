@@ -10,6 +10,14 @@ import { ToolSection } from "/snippets/tool-section.mdx";
 
 Character Replace substitutes a person in a video with the character from a reference image. Automatic selection can identify the subject, or you can provide a point on a frame to target a specific person.
 
+Use `style.mode="replace"` to recast the subject in the source scene, or `"animate"` to transfer
+the source performance onto the reference image's character and composition. For a face-only
+change that retains the source body and clothing, use [Face Swap Video](/tools/video/face-swap-video).
+Read the [endpoint parameters](/api-reference/video-projects/character-replace) for model-dependent
+prompt direction and subject-selection constraints; neither replaces the required video and
+character image. Review the intended subject, likeness, action timing and scene continuity in
+the completed video.
+
 <ToolSection
   title="Character Replace"
   productSlug="character-replace"
