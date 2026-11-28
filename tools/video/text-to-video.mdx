@@ -104,7 +104,7 @@ combining reference media. Video references can also change the
 
 ### Basic Text to Video
 
-This example uses LTX 2.5 at 480p to make a five-second MP4. It uses 120 credits and works
+This example uses LTX 2.5 at 480p to request a five-second MP4 with generated audio. It uses 120 credits and works
 on the Free plan if your [account has enough credits](/api-reference/account/get-account-details).
 See [model credit costs](/api-reference/models) before changing the settings.
 
@@ -125,6 +125,7 @@ result = client.v1.text_to_video.generate(
     name="Nature Video",
     model="ltx-2.5",
     resolution="480p",
+    audio=True,
     wait_for_completion=True,
     download_outputs=True,
     download_directory="."
@@ -156,6 +157,7 @@ const result = await client.v1.textToVideo.generate(
     name: "Nature Video",
     model: "ltx-2.5",
     resolution: "480p",
+    audio: true,
   },
   {
     waitForCompletion: true,
@@ -174,6 +176,49 @@ if (result.status === "complete") {
 ```
 
 </CodeGroup>
+
+## Generated Audio in Make.com or HTTP Requests
+
+For a model that supports generated audio, send `audio: true` as a **top-level JSON boolean** in
+`POST /v1/text-to-video`. It defaults to `false` when omitted. Mentioning sound in the prompt or
+putting `audio` inside `style` does not enable it. The string `"true"` is not a boolean.
+
+In Make.com's HTTP module, use a JSON request body and inspect the actual outgoing body. This
+three-second LTX 2.5 request uses 72 credits at 480p, whether audio is enabled or disabled:
+
+```json
+{
+  "model": "ltx-2.5",
+  "resolution": "480p",
+  "aspect_ratio": "9:16",
+  "end_seconds": 3,
+  "audio": true,
+  "style": {
+    "prompt": "A toy tractor drives beside a pond. Its engine hums and birds chirp."
+  }
+}
+```
+
+An HTTP 200 response and a credit charge do not establish that the finished file contains audio.
+Save the returned project ID, [poll that project](/api-reference/video-projects/get-video-details),
+then download the MP4 from its `downloads` list when `status` is `complete`.
+
+If the MP4 is silent:
+
+1. Check Make.com's outgoing JSON for the top-level `"audio": true`, including any mapped value.
+2. Inspect the downloaded file's audio track and listen to it. For example, if FFmpeg is installed:
+
+   ```bash
+   ffprobe -v error -select_streams a -show_entries stream=codec_name,duration -of json output.mp4
+   ```
+
+3. If the request enabled audio but the file has no audible soundtrack, share the project ID,
+   sanitized request and response, and the affected MP4 with [support](mailto:support@magichour.ai).
+   Remove API keys, authorization headers and signed download URLs. An audio track alone does not
+   prove that sound is audible or correct.
+
+For a failed download, retrieve the existing project and its current download URL. Do not submit
+a replacement generation just to recover that file.
 
 ## Pricing
 
