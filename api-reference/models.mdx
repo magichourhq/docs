@@ -60,8 +60,8 @@ durations and resolutions, and the credit-cost table below to compare costs.
   supports, at that resolution's credit cost. `wan-3.0` requires a paid plan at every resolution.
   `gemini-omni-1.2` requires a paid plan. Image-to-Video clips that use an end frame can be up to 10
   seconds. `kling-4.0` requires a paid plan and supports up to 10 API references total, including at
-  most one video. The deprecated `kling-2.5-audio` and `veo3.1-audio` values are equivalent to
-  passing the base model with `audio: true`.
+  most one video. The API rejects `kling-2.5-audio` because its replacement, Kling 2.6, does not
+  support native audio. The deprecated `veo3.1-audio` value maps to `veo3.1` with `audio: true`.
 </Note>
 
 ### Video credit costs
@@ -79,7 +79,7 @@ For Kling 3.0, compare the [Creator, Pro and Business annual subscription exampl
 | `minimax-h3`        |    — |   24 |   48 |    72 |    — | Included                             |
 | `wan-2.2`           |    — |   24 |   48 |    72 |    — | Not supported                        |
 | `wan-3.0`           |    — |   48 |   96 |   180 |    — | Included                             |
-| `kling-2.6`         |    — |    — |   36 |    72 |    — | Not supported                        |
+| `kling-2.6`         |    — |    — |   36 |    48 |    — | Not supported                        |
 | `kling-4.0`         |    — |    — |   80 |   120 |    — | Included                             |
 | `kling-3.0`         |    — |    — |   60 |    72 |  264 | +24 at 720p; +36 at 1080p; +24 at 4k |
 | `veo3.1-lite`       |    — |    — |   48 |    72 |    — | +24                                  |
