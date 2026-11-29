@@ -22,7 +22,7 @@ Prepared copy for the existing integrations. Each portal's selected payment mode
 
 **Payment details (under 250 characters):** No add-on fee. A Magic Hour account, API key and credits are required. Free signup credits support 480p generation. Buy credits or a plan as needed; 720p requires a paid Magic Hour plan. Adobe Express Premium is separate.
 
-**Credits:** New accounts currently receive 400 signup credits. Basic accounts can manually claim 100 daily credits up to seven times in total. Costs depend on the model, resolution and duration. Monthly plan allocations follow successful monthly payment; annual allocations arrive upfront. Unused subscription and credit-pack credits roll over and do not expire. The connection check displays the available balance at that check. See https://magichour.ai/faq and https://docs.magichour.ai/billing/overview for current terms.
+**Credits:** New accounts currently receive 300 signup credits. Basic accounts can manually claim 100 daily credits up to seven times in total. Costs depend on the model, resolution and duration. Monthly plan allocations follow successful monthly payment; annual allocations arrive upfront. Unused subscription and credit-pack credits roll over and do not expire. The connection check displays the available balance at that check. See https://magichour.ai/faq and https://docs.magichour.ai/billing/overview for current terms.
 
 ## Canva
 
