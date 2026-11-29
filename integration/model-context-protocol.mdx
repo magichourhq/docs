@@ -334,7 +334,9 @@ silently change a user-selected model.
 - **You only received a project ID:** Ask the assistant to call the matching `wait_for_*_project`
   helper and return the finished result.
 - **A signed link fails:** Ask for the exact download URL again. Do not shorten it, strip its query
-  parameters, or append `expires_at`.
+  parameters, or append `expires_at`. If a video's download link expires, ask the assistant to reopen
+  the same project by ID with `get_video_project`. If the video is still available, use the new link
+  before its `expires_at`.
 - **An attachment cannot be used:** Follow [the upload steps](#using-input-files) for your client.
 
 <CardGroup cols={2}>
