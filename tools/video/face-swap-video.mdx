@@ -96,7 +96,9 @@ array order identifies a particular person.
 
 Pass those detected paths as `original_face` and a different uploaded portrait path as each
 `new_face`. For the Python example below, set `assets` as follows, then pass `assets=assets` to
-`client.v1.face_swap.generate`. Keep the required `start_seconds` and `end_seconds`:
+`client.v1.face_swap.generate`. To try the first 10 seconds of a 1080p clip, use `start_seconds=0`
+and `end_seconds=10` on a plan that supports the source dimensions. Compare `credits_charged` in
+the create and completed responses. Play the export to check the source audio.
 
 ```python
 assets = {
