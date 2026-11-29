@@ -55,13 +55,16 @@ durations and resolutions, and the credit-cost table below to compare costs.
 | `seedance-2.5`      | Highest quality with superior realism, detail, and motion       | 480p, 720p, 1080p, 4k | 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30 | Yes, no extra credits |
 
 <Note>
-  `default` resolves to `kling-3.0` on paid tiers and `ltx-2.5` on the free tier. Free typically
-  requests `480p`; paid plans (Creator, Pro, Business) can request the higher resolutions a model
-  supports, at that resolution's credit cost. `wan-3.0` requires a paid plan at every resolution.
-  `gemini-omni-1.2` requires a paid plan. Image-to-Video clips that use an end frame can be up to 10
-  seconds. `kling-4.0` requires a paid plan and supports up to 10 API references total, including at
-  most one video. The API rejects `kling-2.5-audio` because its replacement, Kling 2.6, does not
-  support native audio. The deprecated `veo3.1-audio` value maps to `veo3.1` with `audio: true`.
+  With `model="default"`, Text-to-Video and Image-to-Video use `ltx-2.5` on the Free plan. Paid
+  requests at `480p` use `seedance-1.5`. At other resolutions, paid requests longer than 15 seconds
+  use `ltx-2.5` and requests up to 15 seconds use `kling-3.0`. The selected model's resolution and
+  duration limits still apply. Free typically requests `480p`. Paid plans (Creator, Pro, Business)
+  can request the higher resolutions a model supports, at that resolution's credit cost. `wan-3.0`
+  requires a paid plan at every resolution. `gemini-omni-1.2` requires a paid plan. Image-to-Video
+  clips that use an end frame can be up to 10 seconds. `kling-4.0` requires a paid plan and supports
+  up to 10 API references total, including at most one video. The API rejects `kling-2.5-audio`
+  because its replacement, Kling 2.6, does not support native audio. The deprecated `veo3.1-audio`
+  value maps to `veo3.1` with `audio: true`.
 </Note>
 
 ### Video credit costs
