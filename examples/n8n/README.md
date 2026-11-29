@@ -2,6 +2,15 @@
 
 For a new self-hosted n8n setup, go to **Settings → Community Nodes → Install** and enter the official [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour) package. The [official node README](https://github.com/magichourhq/n8n-nodes-magichour#installation) covers setup and migration from the earlier unscoped package. n8n Cloud requires community nodes to be verified before they can be installed.
 
+## Workflows for the official node
+
+- [Animate an image](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/image-to-video.example.json). Starts an image-to-video job and downloads the finished MP4.
+- [Recover a saved image with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/recover-project-with-ai.example.json). Uses Ollama and an existing image project ID.
+
+Import the JSON in self-hosted n8n and select your Magic Hour credential. See the [workflow setup steps](https://github.com/magichourhq/n8n-nodes-magichour/tree/0.3.2/workflows).
+
+## Workflows for the legacy node
+
 The workflow JSON files below reference the earlier [`@gladiator1st/n8n-nodes-magichour`](https://www.npmjs.com/package/@gladiator1st/n8n-nodes-magichour) package. To import these files as written, install that package on self-hosted n8n and select your own Magic Hour credential after import.
 
 | Workflow                                                | Setup                                                                                                                    | Output                                                          |
