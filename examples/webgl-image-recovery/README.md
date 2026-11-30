@@ -1,8 +1,8 @@
-# Open Magic Hour images in Phaser and PixiJS
+# Open Magic Hour images in Phaser, PixiJS, and Konva
 
-Retrieve a PNG from a completed Magic Hour image project. Use it as a Phaser background or an animated PixiJS sprite, then export your result as a PNG. Retrieving a completed project uses no generation credits.
+Retrieve a PNG from a completed Magic Hour image project. Use it as a Phaser background, an animated PixiJS sprite, or an editable Konva canvas, then export your result as a PNG. Retrieving a completed project uses no generation credits.
 
-Start from a fresh checkout on Linux with Python 3 and a browser with WebGL enabled. Choose a completed image project from your Magic Hour account with a PNG download. Keep your API key in a separate file you own with permissions `0600`.
+Start from a fresh checkout on Linux with Python 3 and a browser. Enable WebGL for PixiJS. Choose a completed image project from your Magic Hour account with a PNG download. Keep your API key in a separate file you own with permissions `0600`.
 
 ## Install the stock client
 
@@ -26,6 +26,15 @@ curl --fail --location --output pixijs.tgz https://registry.npmjs.org/pixi.js/-/
 tar -xzOf pixijs.tgz package/dist/pixi.min.js > site/vendor/pixi.min.js
 ```
 
+Konva 10.9.1
+
+```bash
+cd examples/webgl-image-recovery/konva
+mkdir -p site/vendor
+curl --fail --location --output konva.tgz https://registry.npmjs.org/konva/-/konva-10.9.1.tgz
+tar -xzOf konva.tgz package/konva.min.js > site/vendor/konva.min.js
+```
+
 ## Retrieve and export the image
 
 ```bash
@@ -41,5 +50,6 @@ Open `http://127.0.0.1:PORT/` using the port from `port.txt`. Sign in as `review
 
 - In Phaser, choose **Fit** or **Fill**, then click **Save PNG**.
 - In PixiJS, click **Play** to preview the animation. Pause and use the **Frame** slider to choose a frame, then click **Export PNG**.
+- In Konva, drag the image into position and click **Save project** or **Export PNG**. Use **Open project** to restore the saved canvas. The saved JSON includes the original image.
 
 Press Ctrl+C to stop the server. Use a fresh checkout for another project so each review keeps its own files.
