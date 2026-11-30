@@ -1,0 +1,19 @@
+node {
+  stage('Archive Magic Hour image') {
+    sh '''
+      set -eu
+      : > .magic-hour-runner-ready
+      remaining=60
+      while [ ! -s /handoff/magic-hour-image.png ]; do
+        if [ "$remaining" -eq 0 ]; then
+          echo "The authorized Magic Hour image was not delivered." >&2
+          exit 1
+        fi
+        sleep 1
+        remaining=$((remaining - 1))
+      done
+      install -m 600 /handoff/magic-hour-image.png magic-hour-image.png
+    '''
+    archiveArtifacts artifacts: 'magic-hour-image.png', fingerprint: true
+  }
+}
