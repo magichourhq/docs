@@ -1,0 +1,49 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Magic Hour Image Recovery
+meta:
+  id: wrk_7fb735db75d79ac4f3a091e295ed0d27
+collection:
+  - name: Get the current Magic Hour account
+    meta:
+      id: req_76b46ffb53b37472d183eaf50cec04f6
+    url: https://api.magichour.ai/v1/account
+    method: GET
+    authentication:
+      type: bearer
+      token: "{{ _.magic_hour_api_key }}"
+    settings:
+      followRedirects: "off"
+      cookies:
+        send: false
+        store: false
+  - name: Get an existing image project
+    meta:
+      id: req_822a8da5ad8c685f8c0dbc7e6b9801d7
+    url: https://api.magichour.ai/v1/image-projects/{{ _.image_project_id }}
+    method: GET
+    authentication:
+      type: bearer
+      token: "{{ _.magic_hour_api_key }}"
+    settings:
+      followRedirects: "off"
+      cookies:
+        send: false
+        store: false
+  - name: Download the completed image
+    meta:
+      id: req_02ba1a5ceab78a0b80618b14a1664b69
+    url: https://videos.magichour.ai/{{ _.media_path_and_query }}
+    method: GET
+    settings:
+      encodeUrl: false
+      followRedirects: "off"
+      cookies:
+        send: false
+        store: false
+environments:
+  name: Base Environment
+  data:
+    magic_hour_api_key: ""
+    image_project_id: ""
+    media_path_and_query: ""
