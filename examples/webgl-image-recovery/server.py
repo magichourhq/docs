@@ -15,6 +15,9 @@ assets = {
     "/scene.css": ("site/scene.css", "text/css; charset=utf-8"),
     "/vendor/phaser.min.js": ("site/vendor/phaser.min.js", "text/javascript; charset=utf-8"),
     "/vendor/pixi.min.js": ("site/vendor/pixi.min.js", "text/javascript; charset=utf-8"),
+    "/canvas.js": ("site/canvas.js", "text/javascript; charset=utf-8"),
+    "/canvas.css": ("site/canvas.css", "text/css; charset=utf-8"),
+    "/vendor/konva.min.js": ("site/vendor/konva.min.js", "text/javascript; charset=utf-8"),
     "/source.png": ("output/magic-hour-image.png", "image/png"),
 }
 

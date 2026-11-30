@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hour Canvas</title>
+  <link rel="stylesheet" href="canvas.css">
+  <script defer src="vendor/konva.min.js"></script>
+  <script defer src="canvas.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Magic Hour Canvas</h1>
+      <p>Retrieve the approved Magic Hour image or open a saved PNG, then drag the image into position. Save the editable project or export the canvas as a PNG.</p>
+    </header>
+    <nav aria-label="Canvas controls">
+      <button id="retrieve-image" type="button">Retrieve approved image</button>
+      <button id="open-image" type="button">Open image</button>
+      <button id="open-project" type="button">Open project</button>
+      <button id="save-project" type="button" disabled>Save project</button>
+      <button id="export-png" type="button" class="primary" disabled>Export PNG</button>
+      <input id="image-file" type="file" accept="image/png,.png" hidden>
+      <input id="project-file" type="file" accept="application/json,.json" hidden>
+    </nav>
+    <div class="viewport">
+      <div id="canvas" aria-label="Image canvas"></div>
+    </div>
+    <p id="status" role="status">Retrieve the approved image or open a file to begin.</p>
+  </main>
+</body>
+</html>
