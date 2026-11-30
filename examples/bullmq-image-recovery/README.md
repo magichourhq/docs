@@ -13,11 +13,11 @@ mkdir -p redis
 redis-server --port 0 --unixsocket "$PWD/redis/broker.sock" --unixsocketperm 700 --dir "$PWD/redis"
 ```
 
-In a second terminal from the same checkout, install BullMQ, copy the shared downloader, and queue one job. Use the ID that `submit` prints for both following commands.
+In a second terminal from the same checkout, install BullMQ with its default Redis driver, copy the shared downloader, and queue one job. Use the ID that `submit` prints for both following commands.
 
 ```bash
 cd examples/bullmq-image-recovery
-npm install --prefix "$PWD" --no-save bullmq@6.7.6
+npm install --prefix "$PWD" --no-save bullmq@6.7.6 ioredis@5.11.1
 cp ../bentoml/recover_magic_hour.py .
 node workflow.mjs submit
 export MAGIC_HOUR_IMAGE_PROJECT_ID=YOUR_COMPLETED_PROJECT_ID
