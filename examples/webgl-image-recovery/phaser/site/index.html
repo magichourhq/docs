@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phaser background preview</title>
+  <link rel="stylesheet" href="scene.css">
+  <script src="vendor/phaser.min.js" defer></script>
+  <script src="scene.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Phaser background preview</h1>
+    <div class="controls">
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button id="retrieve" disabled>Retrieve approved image</button>
+      <button id="open" disabled>Open saved image</button>
+      <div class="layout" aria-label="Background framing">
+        <button id="fit" aria-pressed="true" disabled>Fit</button>
+        <button id="fill" aria-pressed="false" disabled>Fill</button>
+      </div>
+      <button id="export" disabled>Save PNG</button>
+    </div>
+    <p id="status" role="status">Starting Phaser…</p>
+    <div id="stage" aria-label="Game background preview"></div>
+  </main>
+</body>
+</html>
