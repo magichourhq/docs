@@ -58,7 +58,7 @@ Use a relative path such as `/v1/account`, a method, optional query parameters, 
 
 ## Defaults
 
-Generate an image: Z-Image Turbo, one image, square, 1024px longest edge (`1k`); advanced 640px option is available for the free plan or lower-cost checks. Image-to-video and text-to-video: LTX 2.5, 480p, one second, no audio. Face swaps use all-faces mode. LTX 2.5 accepts every integer duration from 1 through 60 seconds on the documented image-to-video and text-to-video endpoints.
+Generate an image: Z-Image Turbo, one image, square, 1024px longest edge (`1k`); advanced 640px option is available for the free plan or lower-cost checks. Image-to-video and text-to-video: LTX 2.5, 480p, one second, no audio. Turn on **Audio** in **Generate a video from text** to generate sound with the video. Face swaps use all-faces mode. LTX 2.5 accepts every integer duration from 1 through 60 seconds on the documented image-to-video and text-to-video endpoints.
 
 The connection uses the documented `GET /v1/account` endpoint. It returns account details for a valid key and HTTP 401 with code `unauthorized` for an invalid key.
 
