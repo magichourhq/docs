@@ -326,9 +326,11 @@ if (!downloadUrl) {
 
 ### Retry without creating duplicate jobs
 
-- **Before receiving a project ID:** a network timeout or server error does not prove the creation
-  request failed. Check your project history before submitting again. Do not assume repeated POST
-  requests are deduplicated, or that sending an `Idempotency-Key` header makes them safe.
+- **Before receiving a project ID:** a network timeout or server error can hide an accepted request.
+  If the original project create request included an `Idempotency-Key`, retry the same request with
+  that key within 24 hours. See [safe retries with idempotency keys](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+  If you did not send a key or 24 hours have passed, check project history before submitting again.
+  Adding a key on the retry cannot recover the original request.
 - **After receiving a project ID:** save it immediately. Retry status reads for that same ID with
   bounded exponential backoff; do not create a replacement job just because polling timed out.
 - **After completion:** retry downloading the existing output. If its signed URL expired, retrieve

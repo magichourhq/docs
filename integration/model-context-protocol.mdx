@@ -273,6 +273,10 @@ Other examples:
 
 Media creation is asynchronous. The audio helpers also retrieve existing API audio projects:
 
+Before creating a project, use `estimate_image`, `estimate_video`, or `estimate_audio` to check the
+credit estimate without spending credits. The estimate does not confirm plan access or your balance.
+See [how API costs are estimated](/billing/overview#estimate-your-cost).
+
 1. A creation tool starts the job and immediately returns a project `id` and `credits_charged`.
 2. The assistant calls the matching `wait_for_image_project`, `wait_for_video_project`, or
    `wait_for_audio_project` helper.
