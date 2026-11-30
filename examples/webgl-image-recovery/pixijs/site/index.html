@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hour Sprite Scene</title>
+  <link rel="stylesheet" href="scene.css">
+  <script defer src="vendor/pixi.min.js"></script>
+  <script defer src="scene.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Magic Hour Sprite Scene</h1>
+    <p>Play the animation or choose a frame to export.</p>
+    <div id="preview" aria-label="Animated image preview"></div>
+    <div class="controls" aria-label="Playback and export">
+      <button id="retrieve" type="button" disabled>Retrieve approved image</button>
+      <button id="play" type="button" aria-pressed="false" disabled>Play</button>
+      <label for="time">Frame</label>
+      <input id="time" type="range" min="0" max="4000" step="250" value="0" disabled>
+      <output id="time-label" for="time">0.00 s</output>
+      <button id="open-image" type="button" disabled>Open PNG</button>
+      <button id="export-frame" type="button" class="primary" disabled>Export PNG</button>
+      <input id="image-file" type="file" accept="image/png,.png" hidden>
+    </div>
+    <p id="status" role="status">Starting the sprite scene…</p>
+  </main>
+</body>
+</html>
