@@ -11,4 +11,4 @@ mkdir -p videos &&
   mh video download COMPLETED_VIDEO_PROJECT_ID --output videos/Magic-Hour-Footage.mp4
 ```
 
-After the download succeeds, open `Magic-Hour-Faded-Excerpt.osp` in OpenShot. The media is linked from the `videos` folder. Select **Export Video** to save the excerpt as an MP4. Keep the project file and the `videos` folder together when you move or reopen the edit. [OpenShot user guide](https://www.openshot.org/user-guide/quickstart.html)
+After the download succeeds, open `Magic-Hour-Faded-Excerpt.osp` in OpenShot. The media is linked from the `videos` folder. Select **Export Video** to save the excerpt as an MP4. Keep the project file and the `videos` folder together when you move or reopen the edit. [OpenShot user guide](https://www.openshot.org/user-guide/)
