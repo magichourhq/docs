@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+  <title>Magic Hour product card</title>
+  <style>
+    body { margin: 0; background: #17181b; color: #f6f5f2; font: 15px Inter, system-ui, sans-serif; }
+    main { width: max-content; max-width: calc(100vw - 32px); margin: 24px auto; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button { border: 1px solid #6e6c74; border-radius: 6px; padding: 6px 12px; color: inherit; background: #2b2b31; font: inherit; }
+    button:enabled { cursor: pointer; }
+    button:disabled { opacity: .55; }
+    button:first-child { background: #494874; }
+    #status { margin: 12px 0 0; color: #dfdce5; }
+    .artboard { overflow: auto; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Magic Hour product card</h1>
+    <div class="actions">
+      <button id="insert" type="button">Add image</button>
+      <button id="save" type="button" disabled>Save canvas</button>
+      <button id="export" type="button" disabled>Export PNG</button>
+      <button id="open" type="button">Open canvas</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="artboard"><canvas id="canvas" width="752" height="752" aria-label="Editable design canvas"></canvas></div>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="fabric.min.js"></script>
+  <script src="canvas.js"></script>
+</body>
+</html>
