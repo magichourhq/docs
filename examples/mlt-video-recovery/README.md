@@ -7,7 +7,7 @@ Install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli/relea
 In a new folder with `Magic-Hour-editable.mlt`, run:
 
 ```sh
-mh video download COMPLETED_VIDEO_PROJECT_ID --output Existing-Magic-Hour-video.mp4
+mh video download COMPLETED_VIDEO_PROJECT_ID --output Existing-Magic-Hour-video.mp4 &&
 melt Magic-Hour-editable.mlt -consumer avformat:Magic-Hour-trimmed.mp4 vcodec=libx264 acodec=aac real_time=-1
 ```
 
