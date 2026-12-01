@@ -30,7 +30,7 @@ Use the image-only desktop client. The options after `--` go to the Python app. 
 
 ```bash
 umask 077
-FLET_DESKTOP_FLAVOR=light .venv/bin/flet run --port 0 --no-impeller app.py -- \
+FLET_DESKTOP_FLAVOR=light FLET_SERVER_PORT=0 .venv/bin/flet run --no-impeller app.py -- \
   --project-id YOUR_COMPLETED_PROJECT_ID \
   --key-file /absolute/path/to/your/key-file
 ```
