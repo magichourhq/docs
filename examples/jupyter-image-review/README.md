@@ -17,3 +17,18 @@ MAGIC_HOUR_IMAGE_PROJECT_ID=YOUR_COMPLETED_PROJECT_ID \
 ```
 
 Open the local URL JupyterLab prints, then open `image-review.ipynb` and run the cell. Choose **Load Magic Hour image**, set the maximum side, and choose **Save PNG preview**. Open the saved PNG from the `exports` folder in JupyterLab. That checkout retains the original image for reopening.
+
+## Run as a Voilà dashboard
+
+Use the same private checkout and Python environment. Voilà opens the notebook as a dashboard with the image controls ready to use.
+
+```bash
+.venv/bin/pip install voila==0.5.13
+
+MAGIC_HOUR_IMAGE_PROJECT_ID=YOUR_COMPLETED_PROJECT_ID \
+  MAGIC_HOUR_API_KEY_FILE=/absolute/path/to/your/key-file \
+  PYTHONPATH="$PWD/../bentoml" \
+  .venv/bin/voila image-review.ipynb --Voila.ip=127.0.0.1 --Voila.auto_token=True --no-browser
+```
+
+Open the local URL printed by Voilà. Keep its sign-in token private. Choose **Load Magic Hour image**, select a size, and choose **Save PNG preview**. Find the exported PNG in `exports`. After restarting Voilà in the same checkout, use **Load Magic Hour image** to reopen the original.
