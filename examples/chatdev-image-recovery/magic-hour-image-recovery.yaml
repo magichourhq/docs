@@ -1,0 +1,30 @@
+version: 0.0.0
+vars: {}
+graph:
+  id: magic_hour_image_recovery
+  description: Save the original PNG from one completed Magic Hour project.
+  is_majority_voting: false
+  start:
+    - source_image
+  nodes:
+    - id: source_image
+      type: literal
+      config:
+        role: user
+        content: |
+          import os
+          import shutil
+          from pathlib import Path
+
+          source = Path(os.environ["CHATDEV_MAGIC_HOUR_INPUT"])
+          destination = Path(os.environ["CHATDEV_MAGIC_HOUR_OUTPUT"])
+          with source.open("rb") as original, destination.open("xb") as output:
+              shutil.copyfileobj(original, output)
+          print(destination.name)
+    - id: save_original_png
+      type: python
+      config:
+        timeout_seconds: 30
+  edges:
+    - from: source_image
+      to: save_original_png
