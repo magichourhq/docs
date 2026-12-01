@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mlt title="Magic Hour video">
+  <profile description="Magic Hour 854 x 480 at 24 fps" width="854" height="480"
+           frame_rate_num="24" frame_rate_den="1" progressive="1"
+           sample_aspect_num="1" sample_aspect_den="1"
+           display_aspect_num="427" display_aspect_den="240" colorspace="709"/>
+  <producer id="magic-hour-video">
+    <property name="resource">Existing-Magic-Hour-video.mp4</property>
+    <property name="mlt_service">avformat</property>
+  </producer>
+  <playlist id="timeline">
+    <entry producer="magic-hour-video" in="24" out="95"/>
+  </playlist>
+</mlt>
