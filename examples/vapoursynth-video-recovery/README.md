@@ -4,11 +4,11 @@ Retrieve a completed video with the Magic Hour CLI and crop each frame with an e
 
 Install the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli/releases/tag/v0.0.16) and [VapourSynth R82](https://github.com/vapoursynth/vapoursynth/releases). Load [BestSource 23](https://github.com/vapoursynth/bestsource/releases) as the `bs` plugin, and install FFmpeg with H.264 encoding. Sign in with `mh login`.
 
-From the folder with `frame-study.vpy`, run this in Bash:
+From a new folder with `frame-study.vpy`, run this in Bash:
 
 ```sh
 set -o pipefail
-mh video download COMPLETED_VIDEO_PROJECT_ID --output input.mp4
+mh video download COMPLETED_VIDEO_PROJECT_ID --output input.mp4 &&
 vspipe --container y4m frame-study.vpy - |
   ffmpeg -hide_banner -f yuv4mpegpipe -i - -c:v libx264 -pix_fmt yuv420p Magic-Hour-crop.mp4
 ```
