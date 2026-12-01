@@ -10,7 +10,8 @@ umask 077
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-MAGIC_HOUR_IMAGE_PROJECT_ID=YOUR_COMPLETED_PROJECT_ID \
+FLET_FORCE_WEB_SERVER=1 \
+  MAGIC_HOUR_IMAGE_PROJECT_ID=YOUR_COMPLETED_PROJECT_ID \
   MAGIC_HOUR_API_KEY_FILE=/absolute/path/to/your/key-file \
   .venv/bin/python app.py
 ```
