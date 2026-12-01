@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Magic Hour video preview</title>
+  <link rel="stylesheet" href="video-js.min.css">
+  <style>
+    body { margin: 0; background: #141416; color: #f4f3f5; font-family: Inter, system-ui, sans-serif; }
+    main { max-width: 854px; margin: 0 auto; padding: 32px 16px; }
+    h1 { font-size: 1.25rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Magic Hour video preview</h1>
+    <video id="preview" class="video-js vjs-big-play-centered" controls playsinline preload="metadata" aria-label="Magic Hour video"></video>
+    <p id="playback-error" role="alert" hidden></p>
+  </main>
+  <script src="video.min.js"></script>
+  <script>
+    const player = videojs('preview', { fluid: true });
+    player.on('error', () => {
+      const message = document.getElementById('playback-error');
+      message.textContent = player.error()?.message || 'This video could not be played.';
+      message.hidden = false;
+    });
+    player.src({ src: 'original-Magic-Hour-video.mp4', type: 'video/mp4' });
+  </script>
+</body>
+</html>
