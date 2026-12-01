@@ -22,11 +22,11 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ## How It Works
 
-1. [Create an API key](/get-started/authentication#creating-your-first-api-key) in the Developer Hub.
-2. [Create a video project](/api-reference/video-projects/text-to-video) with your prompt, model,
-   resolution, and duration. The response gives you a project ID.
-3. [Check the project's status](/api-reference/video-projects/get-video-details) using that ID until
-   the job finishes.
+1. Create an API key in the [Developer Hub](https://magichour.ai/developer?tab=api-keys).
+2. Send `POST https://api.magichour.ai/v1/text-to-video` with your prompt, model, resolution, and
+   duration. The response gives you a project ID. See the [Text to Video API reference](/api-reference/video-projects/text-to-video).
+3. Use the project ID to poll `GET /v1/video-projects/{id}` until the job finishes. See the
+   [video status API reference](/api-reference/video-projects/get-video-details).
 4. When the status is `complete`, download the MP4 from the returned `downloads` list. The Python
    and Node.js examples below wait for completion and save the file for you.
 
