@@ -17,3 +17,22 @@ FLET_FORCE_WEB_SERVER=1 \
 ```
 
 Open `http://127.0.0.1:8765` and choose **Load Magic Hour image**. Open the original PNG from the `output` folder when you need the full-size file. After restarting the app in the same checkout, use the same button to reopen the saved image. Keep the app and saved image private.
+
+## Linux desktop
+
+On a graphical Ubuntu 24.04 ARM64 session with GTK 3, add the official desktop packages to the same environment.
+
+```bash
+.venv/bin/pip install flet-cli==1.1.2 flet-desktop==1.1.2
+```
+
+Use the image-only desktop client. The options after `--` go to the Python app. Pass the path to your key file here and keep the key itself in that file.
+
+```bash
+umask 077
+FLET_DESKTOP_FLAVOR=light .venv/bin/flet run --port 0 --no-impeller app.py -- \
+  --project-id YOUR_COMPLETED_PROJECT_ID \
+  --key-file /absolute/path/to/your/key-file
+```
+
+Choose **Load Magic Hour image** in the desktop window. To reopen an image already saved in this checkout, omit the project and key options and run the same command through `app.py`.

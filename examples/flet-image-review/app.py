@@ -1,3 +1,4 @@
+import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -6,8 +7,9 @@ from threading import Lock
 
 import flet as ft
 
-OUTPUT = Path("output/magic-hour-image.png")
-RECOVER = Path(__file__).resolve().parents[1] / "bentoml" / "recover_magic_hour.py"
+APP_DIR = Path(__file__).resolve().parent
+OUTPUT = APP_DIR / "output" / "magic-hour-image.png"
+RECOVER = APP_DIR.parent / "bentoml" / "recover_magic_hour.py"
 recovery_lock = Lock()
 
 
@@ -29,6 +31,7 @@ def main(page: ft.Page):
                 if not OUTPUT.is_file():
                     subprocess.run(
                         [sys.executable, str(RECOVER)],
+                        cwd=APP_DIR,
                         check=True,
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
@@ -45,6 +48,15 @@ def main(page: ft.Page):
 
     page.add(ft.Button("Load Magic Hour image", on_click=load_image), status, preview)
 
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--project-id")
+parser.add_argument("--key-file")
+args = parser.parse_args()
+if args.project_id:
+    os.environ["MAGIC_HOUR_IMAGE_PROJECT_ID"] = args.project_id
+if args.key_file:
+    os.environ["MAGIC_HOUR_API_KEY_FILE"] = args.key_file
 
 ft.run(
     main,
