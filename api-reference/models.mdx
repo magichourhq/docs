@@ -23,25 +23,28 @@ Start with a model available on the free plan. Free-plan access still uses credi
 
 - **LTX 2.5 (`ltx-2.5`)** — our recommended starting point, especially for fast generations.
 - **MiniMax H3 (`minimax-h3`)** — a high-quality alternative.
+- **Wan 2.2 (`wan-2.2`)** — an option for action and camera movement without generated audio.
 
-For either model on the free plan, set `resolution` to `480p`.
+On the Free plan, set `resolution` to `480p` when you specify any of these model IDs. If you leave
+`resolution` out, the request can default to a paid resolution.
 
 **Requires a paid plan**
 
 - **Kling 3.0 (`kling-3.0`)** — our recommendation for strong quality and value.
 - **Seedance 2.5 (`seedance-2.5`)** — choose this for state-of-the-art quality.
 
-Pass the model ID in `model` to select it explicitly. See the endpoint reference for supported
-durations and resolutions, and the credit-cost table below to compare costs.
+The other models in the video reference require a paid plan. Pass the model ID in `model` to
+select it explicitly. See the endpoint reference for supported durations and resolutions, and the
+credit-cost table below to compare costs.
 
 ### Video model reference
 
 | Model               | Best for                                                        | Resolutions           | Durations (seconds)                                                                                  | Audio                 |
 | :------------------ | :-------------------------------------------------------------- | :-------------------- | :--------------------------------------------------------------------------------------------------- | :-------------------- |
-| `gemini-omni-1.2`   | Precise short clips, first and last frames, and high resolution | 360p, 720p, 1080p, 4k | Any integer from 3 to 15                                                                             | Yes, no extra credits |
 | `ltx-2.5`           | Fast output for general scenes and clips up to 60 seconds       | 480p, 720p, 1080p     | Any integer from 1 to 60                                                                             | Yes, no extra credits |
 | `minimax-h3`        | Native-audio video with flexible duration                       | 480p, 720p, 1080p     | Any integer from 1 to 30                                                                             | Yes, no extra credits |
 | `wan-2.2`           | Strong physics, camera moves, and motion                        | 480p, 720p, 1080p     | 3, 4, 5, 6, 7, 8, 9, 10, 15                                                                          | No                    |
+| `gemini-omni-1.2`   | Precise short clips, first and last frames, and high resolution | 360p, 720p, 1080p, 4k | Any integer from 3 to 15                                                                             | Yes, no extra credits |
 | `wan-3.0`           | Native-audio video, long clips, and end-frame control           | 480p, 720p, 1080p     | Any integer from 2 to 30                                                                             | Yes, no extra credits |
 | `kling-2.6`         | Great for action, motion blur, and camera moves                 | 720p, 1080p           | 5, 10                                                                                                | No                    |
 | `kling-4.0`         | Cinematic video with image/video references and optional audio  | 720p, 1080p           | Any integer from 3 to 30                                                                             | Yes, no extra credits |
@@ -77,10 +80,10 @@ For Kling 3.0, compare the [Creator, Pro and Business annual subscription exampl
 
 | Model               | 360p | 480p | 720p | 1080p |   4k | With audio                           |
 | :------------------ | ---: | ---: | ---: | ----: | ---: | :----------------------------------- |
-| `gemini-omni-1.2`   |   30 |    — |   72 |   102 |  192 | Included                             |
 | `ltx-2.5`           |    — |   24 |   48 |    72 |    — | Included                             |
 | `minimax-h3`        |    — |   24 |   48 |    72 |    — | Included                             |
 | `wan-2.2`           |    — |   24 |   48 |    72 |    — | Not supported                        |
+| `gemini-omni-1.2`   |   30 |    — |   72 |   102 |  192 | Included                             |
 | `wan-3.0`           |    — |   48 |   96 |   180 |    — | Included                             |
 | `kling-2.6`         |    — |    — |   36 |    48 |    — | Not supported                        |
 | `kling-4.0`         |    — |    — |   80 |   120 |    — | Included                             |
