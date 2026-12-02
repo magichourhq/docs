@@ -220,7 +220,7 @@ import os
 # Use environment variable for security
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.ai_image_generator.generate(
+project = client.v1.ai_image_generator.create(
     image_count=1,
     model="z-image-turbo",
     aspect_ratio="16:9",
@@ -228,18 +228,24 @@ result = client.v1.ai_image_generator.generate(
     style={
         "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
     },
-    wait_for_completion=True, # wait for the render to complete
-    download_outputs=True, # download the outputs to local disk
-    download_directory=".", # save the outputs to the current directory
+)
+print(f"Project ID: {project.id}", flush=True)
+
+result = client.v1.image_projects.check_result(
+    id=project.id,
+    wait_for_completion=True,
+    download_outputs=True,
+    download_directory=".",
+    max_wait_seconds=180,
 )
 
 if result.status != "complete" or not result.downloaded_paths:
     raise RuntimeError(
-        f"Project {result.id} did not save an output (status: {result.status}). "
+        f"Project {project.id} did not save an output (status: {result.status}). "
         "Retrieve this project before creating another request."
     )
 
-print(f"created image with id {result.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
+print(f"created image with id {project.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
 ```
 
 ```typescript Node SDK
@@ -249,31 +255,35 @@ import { Client } from "magic-hour";
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
-  const createRes = await client.v1.aiImageGenerator.generate(
-    {
-      imageCount: 1,
-      model: "z-image-turbo",
-      aspectRatio: "16:9",
-      resolution: "640px",
-      style: {
-        prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
-      },
+  const project = await client.v1.aiImageGenerator.create({
+    imageCount: 1,
+    model: "z-image-turbo",
+    aspectRatio: "16:9",
+    resolution: "640px",
+    style: {
+      prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
     },
+  });
+  console.log(`Project ID: ${project.id}`);
+
+  const result = await client.v1.imageProjects.checkResult(
+    { id: project.id },
     {
-      waitForCompletion: true, // wait for the render to complete
-      downloadOutputs: true, // download the outputs to local disk
-      downloadDirectory: ".", // save the outputs to the current directory
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 180,
     }
   );
 
-  if (createRes.status !== "complete" || !createRes.downloadedPaths?.length) {
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
     throw new Error(
-      `Project ${createRes.id} did not save an output (status: ${createRes.status}). Retrieve this project before creating another request.`
+      `Project ${project.id} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
     );
   }
 
   console.log(
-    `created image with id ${createRes.id}, spent ${createRes.creditsCharged} credits. Outputs are saved at ${createRes.downloadedPaths}`
+    `created image with id ${project.id}, spent ${result.creditsCharged} credits. Outputs are saved at ${result.downloadedPaths}`
   );
 }
 
@@ -550,7 +560,7 @@ import os
 # Use environment variable for security
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.face_swap.generate(
+project = client.v1.face_swap.create(
     name="Swap Tom Cruise into Iron Man scene",
     assets={
         "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
@@ -559,18 +569,24 @@ result = client.v1.face_swap.generate(
     },
     start_seconds=2.3,
     end_seconds=8.5,
-    wait_for_completion=True, # wait for the render to complete
-    download_outputs=True, # download the outputs to local disk
-    download_directory=".", # save the outputs to the current directory
+)
+print(f"Project ID: {project.id}", flush=True)
+
+result = client.v1.video_projects.check_result(
+    id=project.id,
+    wait_for_completion=True,
+    download_outputs=True,
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
 if result.status != "complete" or not result.downloaded_paths:
     raise RuntimeError(
-        f"Project {result.id} did not save an output (status: {result.status}). "
+        f"Project {project.id} did not save an output (status: {result.status}). "
         "Retrieve this project before creating another request."
     )
 
-print(f"created face swap video with id {result.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
+print(f"created face swap video with id {project.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
 ```
 
 ```typescript Node SDK
@@ -580,32 +596,36 @@ import { Client } from "magic-hour";
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
-  const createRes = await client.v1.faceSwap.generate(
-    {
-      name: "Swap Tom Cruise into Iron Man scene",
-      assets: {
-        imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-        videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
-        videoSource: "file",
-      },
-      startSeconds: 2.3,
-      endSeconds: 8.5,
+  const project = await client.v1.faceSwap.create({
+    name: "Swap Tom Cruise into Iron Man scene",
+    assets: {
+      imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
+      videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+      videoSource: "file",
     },
+    startSeconds: 2.3,
+    endSeconds: 8.5,
+  });
+  console.log(`Project ID: ${project.id}`);
+
+  const result = await client.v1.videoProjects.checkResult(
+    { id: project.id },
     {
-      waitForCompletion: true, // wait for the render to complete
-      downloadOutputs: true, // download the outputs to local disk
-      downloadDirectory: ".", // save the outputs to the current directory
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
     }
   );
 
-  if (createRes.status !== "complete" || !createRes.downloadedPaths?.length) {
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
     throw new Error(
-      `Project ${createRes.id} did not save an output (status: ${createRes.status}). Retrieve this project before creating another request.`
+      `Project ${project.id} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
     );
   }
 
   console.log(
-    `created face swap video with id ${createRes.id}, spent ${createRes.creditsCharged} credits. Outputs are saved at ${createRes.downloadedPaths}`
+    `created face swap video with id ${project.id}, spent ${result.creditsCharged} credits. Outputs are saved at ${result.downloadedPaths}`
   );
 }
 
@@ -902,10 +922,11 @@ bash generate.sh
 
 </CodeGroup>
 
-If cURL stops after printing a project ID, use [Get Image Details](/api-reference/image-projects/get-image-details)
-or [Get Video Details](/api-reference/video-projects/get-video-details) to check that same project
-before running the script again. If the create request times out without an ID, check your
-[library](https://magichour.ai/my-library) before retrying. Running the script again submits another job.
+If an example stops before saving a file, use the printed project ID with
+[Get Image Details](/api-reference/image-projects/get-image-details) or
+[Get Video Details](/api-reference/video-projects/get-video-details). If the create request times
+out before it returns an ID, check your [library](https://magichour.ai/my-library). Running a
+creation example again submits another job.
 
 ## Generate from your terminal
 
