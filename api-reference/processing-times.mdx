@@ -1,109 +1,68 @@
 ---
-title: "Historical API Processing Times"
+title: "API Processing Times"
 sidebarTitle: "Processing Times"
-description: "Observed medians for successful jobs. Not a timeout or SLA."
+description: "See the median time from project creation to completion for Magic Hour image, video, and audio jobs."
 ---
 
-{/* Keep the freshness label and snapshot date in sync when publishing new measurement windows. */}
-
 <Note>
-  **Historical snapshot · October 1, 2026**
+  **Measured November 3–30, 2026 (UTC)**
 
-Successful jobs only. Errors, cancellations, and still-active jobs are excluded.
-
-Baseline: August 18–September 16, 2026; later row-specific cohorts are documented below.
-
+  This snapshot covers successful jobs submitted through the API or MCP during that window. The
+  records were read on December 2, 2026. Errors, cancellations, and still-active jobs are excluded.
 </Note>
 
-<Accordion title="Measurement windows & refresh notes">
-The published baseline values cover successful API jobs created during the **30 complete UTC
-days from August 18 through September 16, 2026**. Three values use the latest 48-hour cohort, from
-**September 29 at 18:00 through October 1 at 18:00 UTC**, and are marked with ◎. Three values use
-the September 22 at 16:00 through September 24 at 16:00 UTC cohort and are marked with ※. Three values use
-the September 19 at 16:00 through September 21 at 16:00 UTC cohort and are marked with ◇. One value uses
-the September 12 at 16:00 through September 14 at 16:00 UTC cohort and is marked with ¶. Three
-values use the September 5 at 17:00 through September 7 at 17:00 UTC cohort and are marked with §.
-Two unchanged values use the September 4 at 01:00 through September 6 at 01:00 UTC cohort and are
-marked with ‡. Unmarked rows retain their published baseline value and sample. All values measure
-end-to-end time from project creation to completion, including queueing. The warehouse snapshot was
-queried on October 1, 2026. A fresh 30-complete-UTC-day comparison covered September 1 through
-September 30, 2026; unchanged rows retain their published sample and measurement window.
+The median (p50) includes queue time. Half the successful jobs of each type finished within the
+time shown. Some API routes can create the same type of job.
 
-**Typical (p50)** means half of successful jobs finished within this time. **Sample** is the number
-of successful API jobs included. Errored, canceled, and still-active jobs are excluded.
-
-If the end of a measurement window is more than seven days old, treat its figures as historical
-until the next refresh. The snapshot date does not mean every row uses the same cohort or window.
-
-</Accordion>
-
-<Warning>
-  These are directional observations, not an SLA or a prediction for an individual job. Processing
-  time varies with the endpoint, selected model and settings, input duration and size, output
-  resolution, and current queue load. Build timeout handling into every integration.
-</Warning>
+**Limited sample** means fewer than 30 successful jobs. Model, input size, duration, resolution,
+and queue load all affect processing time. Use these figures for planning and set timeouts for
+your own workload.
 
 ## Video endpoints
 
-| Endpoint                                                                                    | Typical (p50) | Sample |
-| ------------------------------------------------------------------------------------------- | ------------: | -----: |
-| [`POST /v1/ai-talking-photo`](/api-reference/video-projects/ai-talking-photo)               |           41s |   19†‡ |
-| [`POST /v1/ai-video-editor`](/api-reference/video-projects/ai-video-editor)                 |        1m 11s |    16† |
-| [`POST /v1/animation`](/api-reference/video-projects/animation)                             |        2m 46s |    10† |
-| [`POST /v1/audio-to-video`](/api-reference/video-projects/audio-to-video)                   |        1m 11s |    26† |
-| [`POST /v1/auto-subtitle-generator`](/api-reference/video-projects/auto-subtitle-generator) |           52s |     30 |
-| [`POST /v1/character-replace`](/api-reference/video-projects/character-replace)             |        5m 23s |   144◎ |
-| [`POST /v1/face-swap`](/api-reference/video-projects/face-swap-video)                       |        1m 17s |   152※ |
-| [`POST /v1/image-to-video`](/api-reference/video-projects/image-to-video)                   |           33s |   140※ |
-| [`POST /v1/lip-sync`](/api-reference/video-projects/lip-sync)                               |        1m 30s |    61‡ |
-| [`POST /v1/text-to-video`](/api-reference/video-projects/text-to-video)                     |           25s |   128§ |
-| [`POST /v1/video-to-video`](/api-reference/video-projects/video-to-video)                   |        6m 26s |     63 |
-
-† Fewer than 30 successful jobs. Treat these figures as low-confidence until more traffic is
-available.
-
-‡ Uses the prior 48-hour API cohort, from September 4 at 01:00 through September 6 at 01:00 UTC.
-
-§ Uses an earlier 48-hour API cohort, from September 5 at 17:00 through September 7 at 17:00 UTC,
-because its median was faster than the value published before that refresh.
-
-¶ Uses the September 12 at 16:00 through September 14 at 16:00 UTC cohort,
-because its median was faster than the currently published value. Other rows retain their published
-baseline or earlier 48-hour value.
-
-◇ Uses the September 19 at 16:00 through September 21 at 16:00 UTC API cohort.
-
-※ Uses the September 22 at 16:00 through September 24 at 16:00 UTC API cohort.
-
-◎ Uses the latest 48-hour API cohort, from September 29 at 18:00 through October 1 at 18:00 UTC,
-because its median was faster than the currently published value. Other rows retain their published
-baseline or earlier 48-hour value.
+| Endpoint | Median successful job |
+| :--- | ---: |
+| [`POST /v1/ai-talking-photo`](/api-reference/video-projects/ai-talking-photo) | 38s |
+| [`POST /v1/ai-ugc-ad`](/api-reference/video-projects/ai-ugc-ad-generator) | 24s |
+| [`POST /v1/ai-video-editor`](/api-reference/video-projects/ai-video-editor) | 56s |
+| [`POST /v1/ai-video-translator`](/api-reference/video-projects/ai-video-translator) | 35s (limited sample) |
+| [`POST /v1/ai-video-upscaler`](/api-reference/video-projects/ai-video-upscaler) | 1m 40s (limited sample) |
+| [`POST /v1/animation`](/api-reference/video-projects/animation) | 5m 19s |
+| [`POST /v1/audio-to-video`](/api-reference/video-projects/audio-to-video) | 41s |
+| [`POST /v1/auto-subtitle-generator`](/api-reference/video-projects/auto-subtitle-generator) | 1m 16s |
+| [`POST /v1/character-replace`](/api-reference/video-projects/character-replace) | 2m 27s |
+| [`POST /v1/face-swap`](/api-reference/video-projects/face-swap-video) | 1m 15s |
+| [`POST /v1/image-to-video`](/api-reference/video-projects/image-to-video) | 1m 13s |
+| [`POST /v1/lip-sync`](/api-reference/video-projects/lip-sync) | 1m 40s |
+| [`POST /v1/text-to-video`](/api-reference/video-projects/text-to-video) | 26s |
+| [`POST /v1/video-to-video`](/api-reference/video-projects/video-to-video) | 15m 37s |
 
 ## Image endpoints
 
-| Endpoint                                                                                      | Typical (p50) | Sample |
-| --------------------------------------------------------------------------------------------- | ------------: | -----: |
-| [`POST /v1/ai-clothes-changer`](/api-reference/image-projects/ai-clothes-changer)             |           10s |    92¶ |
-| [`POST /v1/ai-face-editor`](/api-reference/image-projects/ai-face-editor)                     |            2s |    33※ |
-| [`POST /v1/ai-gif-generator`](/api-reference/image-projects/ai-gif-generator)                 |           26s |    179 |
-| [`POST /v1/ai-headshot-generator`](/api-reference/image-projects/ai-headshot-generator)       |           16s |    147 |
-| [`POST /v1/ai-image-editor`](/api-reference/image-projects/ai-image-editor)                   |           10s |   299§ |
-| [`POST /v1/ai-image-generator`](/api-reference/image-projects/ai-image-generator)             |            4s |   401◇ |
-| [`POST /v1/ai-image-upscaler`](/api-reference/image-projects/ai-image-upscaler)               |           17s |    80◎ |
-| [`POST /v1/ai-meme-generator`](/api-reference/image-projects/ai-meme-generator)               |            6s |    322 |
-| [`POST /v1/ai-qr-code-generator`](/api-reference/image-projects/ai-qr-code-generator)         |            7s |    233 |
-| [`POST /v1/body-swap`](/api-reference/image-projects/body-swap)                               |           27s |     38 |
-| [`POST /v1/face-swap-photo`](/api-reference/image-projects/face-swap-photo)                   |            5s |   233§ |
-| [`POST /v1/head-swap`](/api-reference/image-projects/head-swap)                               |           18s |    51◇ |
-| [`POST /v1/image-background-remover`](/api-reference/image-projects/image-background-remover) |            5s |    84◇ |
-| [`POST /v1/photo-colorizer`](/api-reference/image-projects/photo-colorizer)                   |           10s |    100 |
+| Endpoint | Median successful job |
+| :--- | ---: |
+| [`POST /v1/ai-clothes-changer`](/api-reference/image-projects/ai-clothes-changer) | 6s |
+| [`POST /v1/ai-face-editor`](/api-reference/image-projects/ai-face-editor) | 2s |
+| [`POST /v1/ai-gif-generator`](/api-reference/image-projects/ai-gif-generator) | 23s |
+| [`POST /v1/ai-headshot-generator`](/api-reference/image-projects/ai-headshot-generator) | 7s |
+| [`POST /v1/ai-image-editor`](/api-reference/image-projects/ai-image-editor) | 18s |
+| [`POST /v1/ai-image-generator`](/api-reference/image-projects/ai-image-generator) | 7s |
+| [`POST /v1/ai-image-upscaler`](/api-reference/image-projects/ai-image-upscaler) | 23s |
+| [`POST /v1/ai-meme-generator`](/api-reference/image-projects/ai-meme-generator) | 7s |
+| [`POST /v1/ai-qr-code-generator`](/api-reference/image-projects/ai-qr-code-generator) | 6s |
+| [`POST /v1/body-swap`](/api-reference/image-projects/body-swap) | 24s |
+| [`POST /v1/face-swap-photo`](/api-reference/image-projects/face-swap-photo) | 4s |
+| [`POST /v1/head-swap`](/api-reference/image-projects/head-swap) | 7s |
+| [`POST /v1/image-background-remover`](/api-reference/image-projects/image-background-remover) | 5s |
+| [`POST /v1/photo-colorizer`](/api-reference/image-projects/photo-colorizer) | 6s |
 
 ## Audio endpoints
 
-| Endpoint                                                                          | Typical (p50) | Sample |
-| --------------------------------------------------------------------------------- | ------------: | -----: |
-| [`POST /v1/ai-voice-generator`](/api-reference/audio-projects/ai-voice-generator) |            4s |    46◎ |
-| [`POST /v1/ai-voice-cloner`](/api-reference/audio-projects/ai-voice-cloner)       |        1m 11s |    200 |
+| Endpoint | Median successful job |
+| :--- | ---: |
+| [`POST /v1/ai-music-generator`](/api-reference/audio-projects/ai-music-generator) | 28s |
+| [`POST /v1/ai-voice-generator`](/api-reference/audio-projects/ai-voice-generator) | 2s |
+| [`POST /v1/ai-voice-cloner`](/api-reference/audio-projects/ai-voice-cloner) | 10s |
 
 ## Monitor every job
 
