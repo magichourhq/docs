@@ -78,6 +78,9 @@ The Node.js examples create an audio project, then call `audioProjects.checkResu
 
 ### Basic Voice Generation
 
+Both examples print the audio project ID before polling and save the finished file in your
+current directory.
+
 <CodeGroup>
 
 ```python Python
@@ -86,26 +89,28 @@ from os import getenv
 
 client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.ai_voice_generator.generate(
+job = client.v1.ai_voice_generator.create(
     style={
         "prompt": "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
         "voice_name": "Morgan Freeman"
     },
     name="Voice Generator audio",
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.audio_projects.check_result(
+    id=job.id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Voice generation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No audio saved. {result.error or ''}")
 
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -120,6 +125,7 @@ const project = await client.v1.aiVoiceGenerator.create({
   },
   name: "Voice Generator audio",
 });
+console.log(`Project ID: ${project.id}`);
 
 const result = await client.v1.audioProjects.checkResult(
   { id: project.id },
@@ -127,14 +133,22 @@ const result = await client.v1.audioProjects.checkResult(
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${project.id}: ${result.status}. No audio saved. ${result.error?.message ?? ""}`);
+}
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
+console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+The examples set a ten-minute polling limit. If rendering continues or no file is saved, use
+[Get Audio Details](/api-reference/audio-projects/get-audio-details) with the same project ID.
 
 ### Podcast-Style Voice
 

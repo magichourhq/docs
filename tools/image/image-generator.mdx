@@ -87,6 +87,9 @@ Set the `aspect_ratio` parameter to control the output shape:
 
 ### Basic Image Generation
 
+Generate one image with Z-Image Turbo at `640px` for 5 credits. These settings work on the
+Free plan with [enough credits](/api-reference/account/get-account-details).
+
 <CodeGroup>
 
 ```python Python
@@ -95,27 +98,32 @@ import os
 
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.ai_image_generator.generate(
+job = client.v1.ai_image_generator.create(
     image_count=1,
     aspect_ratio="16:9",
+    model="z-image-turbo",
+    resolution="640px",
     style={
         "prompt": "A serene mountain landscape at sunset with vibrant colors",
         "tool": "ai-photo-generator"
     },
     name="Mountain Sunset",
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.image_projects.check_result(
+    id=job.id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Image complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No image saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -123,29 +131,41 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.aiImageGenerator.generate(
-  {
-    imageCount: 1,
-    aspectRatio: "16:9",
-    style: {
-      prompt: "A serene mountain landscape at sunset with vibrant colors",
-      tool: "ai-photo-generator",
-    },
-    name: "Mountain Sunset",
+const job = await client.v1.aiImageGenerator.create({
+  imageCount: 1,
+  aspectRatio: "16:9",
+  model: "z-image-turbo",
+  resolution: "640px",
+  style: {
+    prompt: "A serene mountain landscape at sunset with vibrant colors",
+    tool: "ai-photo-generator",
   },
+  name: "Mountain Sunset",
+});
+console.log(`Project ID: ${job.id}`);
+
+const result = await client.v1.imageProjects.checkResult(
+  { id: job.id },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${job.id}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
+}
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
 console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+The examples set a ten-minute polling limit. If rendering continues or no file is saved, use
+[Get Image Details](/api-reference/image-projects/get-image-details) with the same project ID.
 
 ### Square image
 
