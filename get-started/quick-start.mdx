@@ -97,6 +97,8 @@ $env:MAGIC_HOUR_API_KEY = "your_api_key_here"
 
 **Why:** SDKs handle authentication, polling, and file downloads automatically, reducing boilerplate code.
 
+Using cURL? [Skip to the code examples](#copy-the-code-and-run-it).
+
 ### Create your project directory
 
 <CodeGroup>
@@ -105,9 +107,6 @@ $env:MAGIC_HOUR_API_KEY = "your_api_key_here"
 # Create and navigate to project directory
 mkdir magic-hour-quickstart
 cd magic-hour-quickstart
-
-# Create your Python file
-touch main.py
 ```
 
 ```bash Node.js
@@ -120,9 +119,6 @@ npm init -y
 
 # Enable ES module support for this example
 npm pkg set type=module
-
-# Create your JavaScript file
-touch main.js
 ```
 
 ```bash Go
@@ -132,9 +128,6 @@ cd magic-hour-quickstart
 
 # Initialize Go module
 go mod init magic-hour-quickstart
-
-# Create your Go file
-touch main.go
 ```
 
 ```bash Rust
@@ -880,40 +873,26 @@ created face swap video with id clx1234567890, spent 186 credits. Outputs are sa
 
 </Tabs>
 
-2. **Paste it into your file.** For cURL, save it as `generate.sh`.
-3. **Run the code:**
+2. **Save the code.** Use `main.py` for Python, `main.js` for Node.js, `main.go` for Go, or
+   `src/main.rs` for Rust. For cURL, save it as `generate.sh` in your current directory.
+3. **Run the code from that directory.** If you open a new terminal, return to that directory
+   and set `MAGIC_HOUR_API_KEY` there before running the command.
 
 <CodeGroup>
 
 ```bash Python
-# Make sure you're in your project directory
-cd magic-hour-quickstart
-
-# Run the script
 python main.py
 ```
 
 ```bash Node.js
-# Make sure you're in your project directory
-cd magic-hour-quickstart
-
-# Run the script
 node main.js
 ```
 
 ```bash Go
-# Make sure you're in your project directory
-cd magic-hour-quickstart
-
-# Run the program
 go run main.go
 ```
 
 ```bash Rust
-# Make sure you're in your project directory
-cd magic-hour-quickstart
-
-# Run the program
 cargo run
 ```
 
