@@ -146,6 +146,9 @@ cargo add reqwest@0.12 --features blocking
 
 import SdkInstallation from "/snippets/code-groups/sdk-installation.mdx";
 
+If you already have a Python virtual environment, use its Python to install the SDK and run
+`main.py`. Otherwise, create `.venv` in your project folder.
+
 <SdkInstallation />
 
 **Rust on Linux:** Install OpenSSL development headers and `pkg-config` before building.
@@ -900,8 +903,12 @@ created face swap video with id clx1234567890, spent 186 credits. Outputs are sa
 
 <CodeGroup>
 
-```bash Python
-python main.py
+```bash Python (macOS/Linux)
+.venv/bin/python main.py
+```
+
+```powershell Python (Windows)
+.\.venv\Scripts\python.exe main.py
 ```
 
 ```bash Node.js
