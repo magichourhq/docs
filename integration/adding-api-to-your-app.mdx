@@ -756,7 +756,8 @@ When a job completes, the `downloads` array is populated with secure, time-limit
 ```
 
 <Warning>
-  Download URLs expire after 24 hours. Download files immediately after job completion.
+  Save each file before its download URL's `expires_at`. If the URL expires, [retrieve the same
+  completed project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
 </Warning>
 
 ### Download outputs
