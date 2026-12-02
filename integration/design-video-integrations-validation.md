@@ -1,4 +1,7 @@
-# Design video integrations validation — October 22, 2026
+---
+title: "Design video integrations validation — October 22, 2026"
+description: "Read the October 2026 validation results for Magic Hour video integrations in Framer, Adobe Express, and Canva."
+---
 
 Framer PX-578, Adobe Express PX-577, and Canva PX-466. Source is in `examples/design-video`. The automated and live Magic Hour sections below record initial harness verification; later native Canva checks are recorded separately.
 
