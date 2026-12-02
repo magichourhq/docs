@@ -183,31 +183,35 @@ def main():
     print("🚀 Starting Magic Hour Integration Tutorial")
     print("-" * 50)
 
-    # Step 1: Create the generation job
-    print("\n📝 Creating AI image generation job...")
-    try:
-        create_response = client.v1.ai_image_generator.create(
-            image_count=1,
-            model="z-image-turbo",
-            aspect_ratio="16:9",
-            resolution="640px",
-            style={
-                "prompt": "A serene mountain landscape at sunset with vibrant colors",
-                "tool": "ai-anime-generator"
-            },
-            name="Tutorial Image"
-        )
+    job_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+    if job_id:
+        print(f"Resuming job {job_id}")
+    else:
+        # Step 1: Create the generation job
+        print("\n📝 Creating AI image generation job...")
+        try:
+            create_response = client.v1.ai_image_generator.create(
+                image_count=1,
+                model="z-image-turbo",
+                aspect_ratio="16:9",
+                resolution="640px",
+                style={
+                    "prompt": "A serene mountain landscape at sunset with vibrant colors",
+                    "tool": "ai-anime-generator"
+                },
+                name="Tutorial Image"
+            )
 
-        job_id = create_response.id
-        credits_charged = create_response.credits_charged
+            job_id = create_response.id
+            credits_charged = create_response.credits_charged
 
-        print(f"✅ Job created successfully!")
-        print(f"   Job ID: {job_id}")
-        print(f"   Credits charged: {credits_charged}")
+            print(f"✅ Job created successfully!")
+            print(f"   Job ID: {job_id}")
+            print(f"   Credits charged: {credits_charged}")
 
-    except Exception as e:
-        print(f"❌ Failed to create job: {e}")
-        raise
+        except Exception as e:
+            print(f"❌ Failed to create job: {e}")
+            raise
 
     # Step 2: Poll for completion
     print(f"\n⏳ Waiting for job to complete...")
@@ -254,7 +258,7 @@ def main():
             raise
 
     if attempt >= max_attempts:
-        raise TimeoutError(f"Job {job_id} is still pending. Resume polling this ID; do not submit a new job.")
+        raise TimeoutError(f"Job {job_id} is still pending. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.")
 
     print("\n✨ Tutorial completed successfully!")
     print(f"📁 Check the 'outputs/' directory for your generated image")
@@ -430,27 +434,32 @@ async function main() {
   console.log("-".repeat(50));
 
   try {
-    // Step 1: Create the generation job
-    console.log("\n📝 Creating AI image generation job...");
+    let jobId = process.env.MAGIC_HOUR_PROJECT_ID;
+    if (jobId) {
+      console.log(`Resuming job ${jobId}`);
+    } else {
+      // Step 1: Create the generation job
+      console.log("\n📝 Creating AI image generation job...");
 
-    const createResponse = await client.v1.aiImageGenerator.create({
-      imageCount: 1,
-      model: "z-image-turbo",
-      aspectRatio: "16:9",
-      resolution: "640px",
-      style: {
-        prompt: "A serene mountain landscape at sunset with vibrant colors",
-        tool: "ai-anime-generator",
-      },
-      name: "Tutorial Image",
-    });
+      const createResponse = await client.v1.aiImageGenerator.create({
+        imageCount: 1,
+        model: "z-image-turbo",
+        aspectRatio: "16:9",
+        resolution: "640px",
+        style: {
+          prompt: "A serene mountain landscape at sunset with vibrant colors",
+          tool: "ai-anime-generator",
+        },
+        name: "Tutorial Image",
+      });
 
-    const jobId = createResponse.id;
-    const creditsCharged = createResponse.creditsCharged;
+      jobId = createResponse.id;
+      const creditsCharged = createResponse.creditsCharged;
 
-    console.log("✅ Job created successfully!");
-    console.log(`   Job ID: ${jobId}`);
-    console.log(`   Credits charged: ${creditsCharged}`);
+      console.log("✅ Job created successfully!");
+      console.log(`   Job ID: ${jobId}`);
+      console.log(`   Credits charged: ${creditsCharged}`);
+    }
 
     // Step 2: Poll for completion
     console.log("\n⏳ Waiting for job to complete...");
@@ -492,7 +501,7 @@ async function main() {
 
     if (attempt >= maxAttempts) {
       throw new Error(
-        `Job ${jobId} is still pending. Resume polling this ID; do not submit a new job.`
+        `Job ${jobId} is still pending. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.`
       );
     }
 
@@ -560,6 +569,12 @@ You should see similar output to the Python example showing the job creation, po
 
 </Tab>
 </Tabs>
+
+### Resume an existing job
+
+If the script prints a job ID but the result has not saved, set `MAGIC_HOUR_PROJECT_ID` to that
+ID in your `.env` file. Rerun the same script to check and save the existing job. Clear that setting
+when you are ready to create a new job.
 
 ## Understanding the Code
 
