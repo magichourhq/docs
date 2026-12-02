@@ -28,6 +28,20 @@ asynchronously, and duration varies with the input, selected settings, and queue
   ]}
 />
 
+## Choose a video API by input
+
+| If you have… | Use |
+| :--- | :--- |
+| A photo to use as the opening frame | [Image to Video](/api-reference/video-projects/image-to-video) |
+| A text prompt, with or without reference media | [Text to Video](/api-reference/video-projects/text-to-video) |
+| An existing clip you want to edit | [AI Video Editor](/api-reference/video-projects/ai-video-editor) |
+
+- **Image to Video:** Set `assets.image_file_path`. On supported models, add `assets.end_image_file_path` to set the last frame.
+- **Text to Video:** Write a `style.prompt`. On supported models, mention each optional reference as `@name`. A reference does not set the first or last frame.
+- **AI Video Editor:** Set `assets.video_file_path` and describe the edit in `style.prompt`. Supported models can also take image references.
+
+All three requests require `end_seconds`. For AI Video Editor, it is the end time in the source clip.
+
 ## How It Works
 
 1. **Provide a source image** - Upload the image you want to animate
