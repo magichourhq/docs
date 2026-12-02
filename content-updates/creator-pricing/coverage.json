@@ -1,5 +1,5 @@
 {
-  "reviewDate": "2026-12-01",
+  "reviewDate": "2026-12-02",
   "sourceOfTruth": "https://magichour.ai/pricing",
   "currentCreatorOffer": {
     "monthlyUsd": 19,
@@ -33,12 +33,25 @@
     },
     {
       "surface": "Published blog posts",
-      "status": "exact changes prepared; publication blocked by unavailable Payload CMS authentication",
+      "status": "published in Payload; all 49 saved values verified; public website cache refresh remains blocked",
       "audited": 524,
       "affected": 29,
       "textReplacements": 49,
       "changesFile": "blog-posts.json",
-      "accessBlocker": "The existing CMS API key no longer authenticates. /payload/api/users/me returns user=null and /payload/api/users returns HTTP 403. No blog writes were attempted."
+      "publishedAtUtc": "2026-12-02T05:41:18.876211+00:00",
+      "nativeVerifiedPosts": 29,
+      "nativeVerifiedTextReplacements": 49,
+      "publicVerification": {
+        "checkedAtUtc": "2026-12-02T05:50:28.220592+00:00",
+        "canonicalPagesMatchedFromDevBox": 26,
+        "canonicalPagesStaleFromDevBox": [
+          "best-ai-video-generators",
+          "best-ai-style-transfer",
+          "how-to-edit-a-video-with-ai-using-text-prompts"
+        ],
+        "additionalStaleBrowserPage": "what-is-magic-hour-ai",
+        "limitation": "Public cache copies vary. All affected routes require a cache refresh before publication can be considered fully visible."
+      }
     },
     {
       "surface": "Published Help Center articles",
@@ -51,9 +64,19 @@
     }
   ],
   "publication": {
-    "blog": "Read each Payload posts document by id at depth=0. Confirm its slug and every before value at the indicated JSON pointer. Replace only those strings in content, preserving all other fields. Save through the authenticated CMS publication path and revalidate only each affected blog route. If any check fails, refresh and review that article instead of overwriting it.",
+    "blog": "Completed all 49 exact text changes in 29 published Payload posts. Every before value matched a fresh source read, no unpublished draft was overwritten, and every saved content document matched the intended result. Only content and updatedAt changed.",
     "help": "Completed. Both reviewed fragments were saved through Intercom and verified through the native article API and public Help Center page.",
-    "verification": "After blog access is restored, require the exact before values to match, publish each affected post and read its saved document and public page back. Revalidate only affected blog routes. Merging this PR updates the docs; the Help Center correction is already live."
+    "verification": "Help Center native and public verification passed. Blog native verification passed for all 29 posts. Public HTML still serves old pricing from some cache copies. The exact-path Cloud CDN invalidation attempt was denied for missing compute.urlMaps.invalidateCache. Merging this PR updates the docs.",
+    "cacheRefresh": {
+      "status": "blocked by production cache-refresh access",
+      "project": "magic-hour-385504",
+      "urlMap": "k8s2-um-jfbx5thy-web-app-web-app-ingress-8sfsuc27",
+      "host": "magichour.ai",
+      "pathsSource": "blog-posts.json: posts[].url pathname, 29 affected URLs only",
+      "neededAction": "Refresh stale Next.js route caches for the affected blog paths, then invalidate those exact paths in Cloud CDN and verify their public Creator pricing. Origin reads also returned an old cached copy of best-ai-style-transfer.",
+      "deniedPermission": "compute.urlMaps.invalidateCache",
+      "kubernetesExecAccess": "A read-only access review confirmed that pods/exec is not allowed. No origin cache mutation was attempted."
+    }
   },
   "preserved": [
     "Competitors pricing and allowances",
@@ -65,8 +88,9 @@
   "validation": {
     "docsBrokenLinks": "passed with existing Mintlify CLI",
     "formatting": "passed on all six changed files",
-    "cmsDryRun": "49 exact blog replacements across 29 posts matched live Payload documents; reversing the edits preserved each full document",
+    "cmsDryRun": "Before publication, all 49 exact replacements across 29 posts matched current Payload documents; reversing the edits preserved each full document.",
     "helpDryRun": "Both exact fragments matched once with no unpublished draft. The article was then published and its complete saved HTML matched the intended body; the public page shows 12,000 monthly and 144,000 annual credits.",
-    "rendering": "All three changed docs pages rendered locally with the restored offer. Representative blog table previews were inspected at 1440px and 390px. CMS previews change the local browser DOM only and are not published content."
+    "rendering": "All three changed docs pages rendered locally with the restored offer. Representative blog table previews were inspected at 1440px and 390px. The blog previews show the exact content subsequently saved in Payload; they do not prove that all public cache copies have refreshed.",
+    "cmsPublication": "All 29 post writes returned HTTP 200; published status and complete intended content matched on fresh unauthenticated readback. Only content and updatedAt changed."
   }
 }
