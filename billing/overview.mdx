@@ -111,6 +111,42 @@ Usage-based billing is currently available by request. Contact
   available; check your account balance, then choose a payment method after measuring real usage.
 </Info>
 
+### Run a credit estimate
+
+[Set your API key](/get-started/authentication#using-api-keys), then copy a request below.
+These examples return 5 credits for one image, 120 for a five-second video, and 12 for 120
+characters of speech. Change the fields to match the request you plan to send.
+
+<CodeGroup>
+
+```bash Image
+curl -fsS --get "https://api.magichour.ai/v1/estimate/image" \
+  -H "Authorization: Bearer $MAGIC_HOUR_API_KEY" \
+  --data-urlencode "tool=ai-image-generator" \
+  --data-urlencode "model=z-image-turbo" \
+  --data-urlencode "resolution=640px" \
+  --data-urlencode "image_count=1"
+```
+
+```bash Video
+curl -fsS --get "https://api.magichour.ai/v1/estimate/video" \
+  -H "Authorization: Bearer $MAGIC_HOUR_API_KEY" \
+  --data-urlencode "tool=text-to-video" \
+  --data-urlencode "model=ltx-2.5" \
+  --data-urlencode "resolution=480p" \
+  --data-urlencode "end_seconds=5" \
+  --data-urlencode "audio=true"
+```
+
+```bash Speech
+curl -fsS --get "https://api.magichour.ai/v1/estimate/audio" \
+  -H "Authorization: Bearer $MAGIC_HOUR_API_KEY" \
+  --data-urlencode "tool=ai-voice-generator" \
+  --data-urlencode "character_count=120"
+```
+
+</CodeGroup>
+
 ## Make your first API request
 
 [Create an API key](https://magichour.ai/developer?tab=api-keys&ref=docs-billing-overview&utm_source=docs&utm_medium=referral&utm_campaign=billing),
