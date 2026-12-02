@@ -514,7 +514,9 @@ while (( SECONDS < deadline )); do
             echo "No download URL for project $project_id. Retrieve that project again." >&2
             exit 1
         }
-        curl -fsS --max-time 60 "$download_url" -o "$OUTPUT_PATH"
+        partial_path="$OUTPUT_PATH.$$.part"
+        curl -fsS --max-time 60 "$download_url" -o "$partial_path"
+        mv "$partial_path" "$OUTPUT_PATH"
         echo "render complete!"
         echo "file downloaded successfully to $OUTPUT_PATH"
         exit 0
@@ -869,7 +871,9 @@ while (( SECONDS < deadline )); do
             exit 1
         }
         echo "render complete! Final credit charged is $credits_charged, actual fps is $fps."
-        curl -fsS --max-time 120 "$download_url" -o "$OUTPUT_PATH"
+        partial_path="$OUTPUT_PATH.$$.part"
+        curl -fsS --max-time 120 "$download_url" -o "$partial_path"
+        mv "$partial_path" "$OUTPUT_PATH"
         echo "Saved $OUTPUT_PATH"
         exit 0
     elif [ "$status" == "error" ] || [ "$status" == "canceled" ]; then
