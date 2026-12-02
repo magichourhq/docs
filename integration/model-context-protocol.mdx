@@ -8,6 +8,8 @@ assistants create and edit media through Magic Hour's API-backed tools. Connect 
 once, then ask for an image, video, music, or speech result in plain English. The assistant selects tools,
 starts jobs, waits for renders, and returns the finished files.
 
+[Connect your assistant](#connect-a-client), then [make your first image](#try-a-first-request).
+
 ```text Hosted MCP endpoint
 https://mcp.magichour.ai/
 ```
@@ -225,6 +227,25 @@ can still receive `pong`; the account read checks actual API authorization.
 authorization failed. Check the key and the environment that launched the agent before
 reinstalling anything. Keep account details private.
 
+## Try a first request
+
+This example creates one image for 5 credits. It works on the Free plan with enough credits
+and needs no input file. See [image models and pricing](/api-reference/models#image-models).
+
+```text
+Create a square cinematic image of a neon ramen shop at night. Use z-image-turbo at 640px for
+exactly one image. Wait for the Magic Hour job to finish and show me the result.
+```
+
+Other examples:
+
+| Goal                 | Example request                                                                 |
+| -------------------- | ------------------------------------------------------------------------------- |
+| Edit an image        | `Add realistic sunglasses to this portrait and preserve the person's identity.` |
+| Animate a still      | `Turn this image into a five-second video with gentle camera movement.`         |
+| Swap faces           | `Swap this source face onto the person in this target image.`                   |
+| Make a talking photo | `Make this portrait speak using my audio file.`                                 |
+
 ## Add media generation workflows
 
 The MCP gives your assistant access to Magic Hour tools. The [Magic Hour skills
@@ -250,24 +271,6 @@ current settings, plan requirements, and costs.
 
 To install the full cookbook, run `npx skills add magichourhq/skills --skill '*'`.
 Published examples record their validation limits; tool availability alone does not establish output quality.
-
-## Try a first request
-
-Start with a prompt that does not require an uploaded file:
-
-```text
-Create a square cinematic image of a neon ramen shop at night. Wait for the Magic Hour job to
-finish and show me the result.
-```
-
-Other examples:
-
-| Goal                 | Example request                                                                 |
-| -------------------- | ------------------------------------------------------------------------------- |
-| Edit an image        | `Add realistic sunglasses to this portrait and preserve the person's identity.` |
-| Animate a still      | `Turn this image into a five-second video with gentle camera movement.`         |
-| Swap faces           | `Swap this source face onto the person in this target image.`                   |
-| Make a talking photo | `Make this portrait speak using my audio file.`                                 |
 
 ## How render jobs work
 
