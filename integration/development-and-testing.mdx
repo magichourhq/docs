@@ -642,17 +642,11 @@ Before deploying, verify:
 
 ### Issue: Download URLs Return 404
 
-**Possible causes:**
-
-- The download URL expired. Check its `expires_at`.
-- Job was deleted
-- Invalid job ID
-
-**Solutions:**
-
-- [Retrieve the same completed project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls)
-- Verify job ID is correct
-- Save the file before its download URL expires
+- If the **file URL** returns `403` or `404`, check `downloads[].expires_at`. If the link expired,
+  [retrieve the same completed project for a fresh URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+  Use the full `url`, including its query string, and save the file before it expires.
+- If the **project status request** returns `404`, verify the project ID, use an API key from the
+  account that owns the project, and check whether the project was deleted.
 
 ### Issue: High Credit Usage During Testing
 
