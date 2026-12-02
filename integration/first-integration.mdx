@@ -116,11 +116,22 @@ magic-hour-tutorial/
 
 ### Step 2: Install Dependencies
 
-Install the Magic Hour Python SDK and python-dotenv for managing API keys:
+Install the SDK and dependencies in your project folder. If you already have a virtual
+environment, use its Python to install the packages and run `main.py`.
 
-```bash
-pip install magic_hour python-dotenv requests
+<CodeGroup>
+
+```bash Python (macOS/Linux)
+python3 -m venv .venv
+.venv/bin/python -m pip install magic_hour python-dotenv requests
 ```
+
+```powershell Python (Windows)
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install magic_hour python-dotenv requests
+```
+
+</CodeGroup>
 
 <Info>
   **SDK Documentation**: Full Python SDK docs available at
@@ -289,11 +300,19 @@ if __name__ == "__main__":
 
 ### Step 5: Run Your Integration
 
-Execute your script:
+Run the script with the same Python you used to install the dependencies.
 
-```bash
-python main.py
+<CodeGroup>
+
+```bash Python (macOS/Linux)
+.venv/bin/python main.py
 ```
+
+```powershell Python (Windows)
+.\.venv\Scripts\python.exe main.py
+```
+
+</CodeGroup>
 
 You should see output like this:
 
