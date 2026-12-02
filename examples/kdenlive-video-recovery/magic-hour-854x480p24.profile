@@ -1,0 +1,12 @@
+description=854x480 24.00fps
+frame_rate_num=24
+frame_rate_den=1
+width=854
+height=480
+progressive=1
+bottom_field_first=0
+sample_aspect_num=1
+sample_aspect_den=1
+display_aspect_num=427
+display_aspect_den=240
+colorspace=709
