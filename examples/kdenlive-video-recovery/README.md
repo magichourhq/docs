@@ -2,7 +2,9 @@
 
 Recover a completed video and open its first 121 frames in an editable Kdenlive timeline.
 
-Install Kdenlive and the Magic Hour CLI on Linux, then sign in with `mh login`. [Kdenlive downloads](https://kdenlive.org/download/), [Magic Hour CLI releases](https://github.com/magichourhq/magic-hour-cli/releases)
+Install the Magic Hour CLI on Linux and sign in with `mh login`. [Magic Hour CLI releases](https://github.com/magichourhq/magic-hour-cli/releases)
+
+The launch command below needs a native Kdenlive executable on your PATH. If you download the AppImage, make it executable and replace the final `kdenlive` in the launch command with its quoted absolute path. [Kdenlive downloads](https://kdenlive.org/download/)
 
 From the example folder, use a completed 854 × 480 MP4 at 24 fps with at least 121 frames.
 
