@@ -26,7 +26,9 @@ to compare cost and quality on the user's workload.
 
 1. Check authorization and balance via the MCP account tool or `GET /v1/account`. Check
    [model access and credit costs](https://docs.magichour.ai/api-reference/models.md) for the selected
-   inputs and settings. Generation uses credits. Create media only within the user's authorization.
+   inputs and settings. Use the [read-only credit estimates](https://docs.magichour.ai/billing/overview.md#estimate-your-cost)
+   to price supported settings before submitting. Generation uses credits. Create media only within
+   the user's authorization.
 2. Follow the [input and output guide](https://docs.magichour.ai/integration/inputs-and-outputs.md)
    for assets. A local path is not a Magic Hour asset. Upload through the supported client path and
    pass the returned `file_path` when the tool asks for it.
