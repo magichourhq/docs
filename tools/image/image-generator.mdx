@@ -87,6 +87,9 @@ Set the `aspect_ratio` parameter to control the output shape:
 
 ### Basic Image Generation
 
+Generate one image with Z-Image Turbo at `640px` for 5 credits. These settings work on the
+Free plan with [enough credits](/api-reference/account/get-account-details).
+
 <CodeGroup>
 
 ```python Python
@@ -98,6 +101,8 @@ client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 result = client.v1.ai_image_generator.generate(
     image_count=1,
     aspect_ratio="16:9",
+    model="z-image-turbo",
+    resolution="640px",
     style={
         "prompt": "A serene mountain landscape at sunset with vibrant colors",
         "tool": "ai-photo-generator"
@@ -108,14 +113,11 @@ result = client.v1.ai_image_generator.generate(
     download_directory="."
 )
 
-if result.status == "complete":
-    print(f"✅ Image complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {result.id}: {result.status}. No image saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -127,6 +129,8 @@ const result = await client.v1.aiImageGenerator.generate(
   {
     imageCount: 1,
     aspectRatio: "16:9",
+    model: "z-image-turbo",
+    resolution: "640px",
     style: {
       prompt: "A serene mountain landscape at sunset with vibrant colors",
       tool: "ai-photo-generator",
@@ -140,12 +144,18 @@ const result = await client.v1.aiImageGenerator.generate(
   }
 );
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${result.id}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
+}
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
 console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+If the render completed but the file could not be saved, use
+[Get Image Details](/api-reference/image-projects/get-image-details) with the same project ID.
 
 ### Square image
 
