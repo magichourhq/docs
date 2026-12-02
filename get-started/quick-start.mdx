@@ -174,8 +174,8 @@ exact request fields. To get a finished image, follow these three steps:
 1. **Request accepted:** Creating an image returns a project ID and `credits_charged`. This is not
    a completed image yet.
 2. **Queued or rendering:** [Check the image project's status](/api-reference/image-projects/get-image-details)
-   until it is `complete`, `error`, or `canceled`. The Python and Node.js `generate()` examples
-   handle polling for you; the other examples show how to pause between status checks.
+   until it is `complete`, `error`, or `canceled`. The Python and Node.js examples use the SDK
+   to check the project and download the result. The other examples show how to pause between status checks.
 3. **Result ready:** On `complete`, use the returned download URL (or the SDK's downloaded file)
    and check the charged credits. `error` and `canceled` are terminal states, not download-ready
    results.
@@ -926,7 +926,9 @@ If an example stops before saving a file, use the printed project ID with
 [Get Image Details](/api-reference/image-projects/get-image-details) or
 [Get Video Details](/api-reference/video-projects/get-video-details). If the create request times
 out before it returns an ID, check your [library](https://magichour.ai/my-library). Running a
-creation example again submits another job.
+creation example again submits another job. For production integrations,
+[use an idempotency key for safe retries](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+when you first submit the request.
 
 ## Generate from your terminal
 
@@ -961,7 +963,7 @@ mh image download PROJECT_ID
 
 Replace `PROJECT_ID` with your existing image project ID. These commands do not create another
 generation. An errored or canceled project cannot be resumed this way. If creation times out
-before returning an ID, check your [dashboard](https://magichour.ai/create) before retrying.
+before returning an ID, check Images in your [Library](https://magichour.ai/my-library) before retrying.
 
 ## Troubleshooting
 
