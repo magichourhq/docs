@@ -394,28 +394,29 @@ Payload: {
 
 ## Step 5: Download Your Result
 
-Your webhook received the download URL. Let's grab the generated image:
+Copy the full `payload.downloads[0].url` from your `image.completed` event, including the query
+string. Paste it in place of `PASTE_FULL_DOWNLOAD_URL`.
+For Python, install Requests with `pip install requests`.
 
 <CodeGroup>
 
 ```python Python
 import requests
 
-# Extract download URL from webhook payload
-download_url = "https://videos.magichour.ai/id/output.png"
+download_url = "PASTE_FULL_DOWNLOAD_URL"
 
-# Download the image
-response = requests.get(download_url)
+response = requests.get(download_url, timeout=30)
+response.raise_for_status()
 with open("generated_image.png", "wb") as f:
     f.write(response.content)
 
-print("✅ Image downloaded as generated_image.png")
+print("Saved generated_image.png")
 ```
 
 ```bash cURL
-# Use the URL from your webhook payload
-curl -o generated_image.png "https://videos.magichour.ai/id/output.png"
-echo "✅ Image downloaded as generated_image.png"
+curl --fail --silent --show-error --location \
+  --output generated_image.png 'PASTE_FULL_DOWNLOAD_URL' &&
+  printf '%s\n' 'Saved generated_image.png'
 ```
 
 </CodeGroup>

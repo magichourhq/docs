@@ -294,15 +294,16 @@ except Exception as e:
 
 ### Step 3: Move to Production
 
-Switch to `create()` + webhooks for production:
+Use `create()` with webhooks in production. Save the project ID when you submit the job.
 
 ```python
-# Create job
 job = client.v1.ai_image_generator.create(...)
-
-# Webhook handles completion notification
-# (no polling needed)
+project_id = job.id
 ```
+
+If the expected webhook misses your app's deadline, use
+[Get Image Details](/api-reference/image-projects/get-image-details) with that same ID. Status reads
+also detect [canceled jobs](/integration/webhook/event-types#event-naming-convention).
 
 ## Testing Without Credits
 
