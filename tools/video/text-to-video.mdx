@@ -1,14 +1,15 @@
 ---
 title: Text to Video API
 sidebarTitle: Text to Video
-description: Generate complete video content from text descriptions using AI.
+description: Generate and download a video from a text prompt using the Magic Hour API. Get Python and Node.js examples, credit costs, and download recovery steps.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Text to Video generates complete video content from text descriptions using advanced AI video synthesis. The API creates original video scenes, animations, and visual narratives based on detailed text prompts with customizable styles and durations.
+Turn a text prompt into a video. Start with the [five-second example](#basic-text-to-video)
+or [estimate credits for your settings](/api-reference/video-projects/estimate-video-credits).
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -105,9 +106,12 @@ combining reference media. Video references can also change the
 
 ### Basic Text to Video
 
-This example uses LTX 2.5 at 480p to request a five-second MP4 with generated audio. It uses 120 credits and works
-on the Free plan if your [account has enough credits](/api-reference/account/get-account-details).
-See [model credit costs](/api-reference/models) before changing the settings.
+This example uses LTX 2.5 at 480p to request a five-second MP4 with generated audio. It uses
+120 credits and works on the Free plan if your [account has enough credits](/api-reference/account/get-account-details).
+Follow the [Quickstart setup](/get-started/quick-start#1-create-your-api-key) to get an API key and
+install the Python or Node.js SDK.
+
+Both examples print the project ID before waiting and save the MP4 in the current directory.
 
 <CodeGroup>
 
@@ -117,7 +121,7 @@ import os
 
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.text_to_video.generate(
+job = client.v1.text_to_video.create(
     end_seconds=5,
     aspect_ratio="16:9",
     style={
@@ -127,19 +131,22 @@ result = client.v1.text_to_video.generate(
     model="ltx-2.5",
     resolution="480p",
     audio=True,
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.video_projects.check_result(
+    id=job.id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Video complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No video saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -147,36 +154,42 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.textToVideo.generate(
-  {
-    endSeconds: 5,
-    aspectRatio: "16:9",
-    style: {
-      prompt:
-        "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion",
-    },
-    name: "Nature Video",
-    model: "ltx-2.5",
-    resolution: "480p",
-    audio: true,
+const job = await client.v1.textToVideo.create({
+  endSeconds: 5,
+  aspectRatio: "16:9",
+  style: {
+    prompt:
+      "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion",
   },
+  name: "Nature Video",
+  model: "ltx-2.5",
+  resolution: "480p",
+  audio: true,
+});
+console.log(`Project ID: ${job.id}`);
+
+const result = await client.v1.videoProjects.checkResult(
+  { id: job.id },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-if (result.status === "complete") {
-  console.log(`✅ Video complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${job.id}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
+console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+After ten minutes, the SDK stops waiting. If the video is still rendering or no file was saved,
+[recover the existing project by ID](/get-started/starter-recipes#recover-a-result-without-generating-again).
 
 ## Generated Audio in Make.com or HTTP Requests
 
