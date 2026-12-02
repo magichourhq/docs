@@ -1,6 +1,6 @@
 ---
 title: "API Reference"
-description: "Browse every Magic Hour API endpoint by media type."
+description: "Find Magic Hour API endpoints for media creation, project status, uploads, and credit estimates."
 ---
 
 Magic Hour APIs create and manage video, image, and audio projects. Most creation endpoints return
@@ -58,6 +58,16 @@ and [saved library assets](/integration/inputs-and-outputs#reuse-saved-assets).
   New to the API? Start with image generation. It is the fastest, lowest-cost way to verify your API
   key, request handling, job completion, and downloads end to end.
 </Tip>
+
+## Estimate credits
+
+Estimate a request before submitting a job. Each endpoint returns `estimated_credits` without
+spending credits. Check [model availability](/api-reference/models) and your
+[credit balance](/api-reference/account/get-account-details) before generating.
+
+- [`GET /v1/estimate/image`](/api-reference/image-projects/estimate-image-credits)
+- [`GET /v1/estimate/video`](/api-reference/video-projects/estimate-video-credits)
+- [`GET /v1/estimate/audio`](/api-reference/audio-projects/estimate-audio-credits)
 
 ## Account
 
@@ -120,6 +130,8 @@ and [saved library assets](/integration/inputs-and-outputs#reuse-saved-assets).
 - [`POST /v1/photo-colorizer`](/api-reference/image-projects/photo-colorizer) — Photo Colorizer
 
 ## Audio projects
+
+- [`GET /v1/voices`](/api-reference/audio-projects/list-voices) lists the preset voices for speech generation.
 
 ### Manage projects
 
