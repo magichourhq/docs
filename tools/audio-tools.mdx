@@ -6,6 +6,9 @@ description: Explore music generation, voice generation, and voice cloning APIs.
 Use Magic Hour's audio tools to generate music, synthesize speech from text, or create a reusable voice from a reference recording.
 
 <CardGroup cols={2}>
+  <Card title="AI Voice Generator" icon="waveform" href="/tools/audio/voice-generator">
+    Generate speech from text with available voices.
+  </Card>
   <Card
     title="AI Music Generator"
     icon="music"
@@ -15,9 +18,6 @@ Use Magic Hour's audio tools to generate music, synthesize speech from text, or 
   </Card>
   <Card title="AI Voice Cloner" icon="microphone-lines" href="/tools/audio/voice-cloner">
     Clone a voice from a reference audio sample.
-  </Card>
-  <Card title="AI Voice Generator" icon="waveform" href="/tools/audio/voice-generator">
-    Generate speech from text with available voices.
   </Card>
 </CardGroup>
 
@@ -29,3 +29,38 @@ Music costs 1 credit per requested second. Set `duration` and `style.prompt`; us
 The create response returns a project ID. Keep it and poll
 [Get Audio Details](/api-reference/audio-projects/get-audio-details) until the project is
 `complete`, then retrieve the result from `downloads`.
+
+### Create and save a track
+
+After [setting up your API key and Python SDK](/get-started/quick-start), run this example to save
+a 15-second instrumental track for 15 credits.
+
+```python Python
+from os import getenv
+from magic_hour import Client
+
+client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+
+job = client.v1.ai_music_generator.create(
+    duration=15,
+    style={"prompt": "Mellow piano with soft brushed drums", "instrumental": True},
+    name="First music track",
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.audio_projects.check_result(
+    id=job.id,
+    wait_for_completion=True,
+    download_outputs=True,
+    download_directory=".",
+    max_wait_seconds=600,
+)
+
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No audio saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+```
+
+If waiting or downloading stops, use [Get Audio Details](/api-reference/audio-projects/get-audio-details)
+with the printed project ID to retrieve the same track.
