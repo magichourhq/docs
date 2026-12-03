@@ -36,227 +36,33 @@ These are scheduled delays, not guaranteed delivery times. The expiry is measure
 
 ## Production Handler Examples
 
-<Warning>
-  These examples omit signature verification. Before accepting events, [verify the signature and
-  timestamp](/integration/webhook/secure-handler) against the raw body. Save the verified event to a
-  database or durable queue before returning 2xx. A restart can lose in-process background tasks
-  after Magic Hour considers delivery complete.
-</Warning>
+Use the [Python or Node.js signature verification examples](/integration/webhook/secure-handler#complete-secure-handler-implementation) to verify the timestamp and exact raw body. Then save the verified event before acknowledging it.
 
-<CodeGroup>
+This request handler outline uses an inbox table with a unique key. Use the same sequence with your database or durable queue.
 
-```python Python (FastAPI + Database)
-from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
-from sqlalchemy.orm import Session
-from datetime import datetime
-import logging
-import json
-import time
-
-app = FastAPI()
-logger = logging.getLogger(__name__)
-
-@app.post("/webhook")
-async def webhook_handler(
-    request: Request,
-    background_tasks: BackgroundTasks
-):
-    try:
-        # Get event data
-        event = await request.json()
-        event_type = event.get('type')
-        payload = event.get('payload', {})
-
-        # Log the event
-        logger.info(f"Received webhook: {event_type}", extra={
-            'event_type': event_type,
-            'job_id': payload.get('id'),
-            'status': payload.get('status')
-        })
-
-        # Process in background to respond quickly
-        background_tasks.add_task(process_webhook_event, event)
-
-        return {"success": True, "timestamp": int(time.time())}
-
-    except Exception as e:
-        logger.error(f"Webhook processing failed: {str(e)}")
-        raise HTTPException(status_code=500, detail="Internal server error")
-
-async def process_webhook_event(event: dict):
-    """Process webhook event in background"""
-    try:
-        event_type = event['type']
-        payload = event['payload']
-        job_id = payload['id']
-
-        # Update database record
-        with get_db_session() as db:
-            job = db.query(Job).filter(Job.magic_hour_id == job_id).first()
-            if not job:
-                logger.warning(f"Job {job_id} not found in database")
-                return
-
-            if event_type == 'video.completed':
-                job.status = 'completed'
-                job.download_url = payload['downloads'][0]['url']
-                job.completed_at = datetime.utcnow()
-
-                # Notify user (email, push notification, etc.)
-                await notify_user_completion(job.user_id, job)
-
-            elif event_type == 'video.errored':
-                job.status = 'failed'
-                job.error_message = payload['error']['message']
-                job.failed_at = datetime.utcnow()
-
-                # Notify user of failure
-                await notify_user_error(job.user_id, job)
-
-            db.commit()
-            logger.info(f"Updated job {job_id} status to {job.status}")
-
-    except Exception as e:
-        logger.error(f"Background processing failed: {str(e)}")
+```text
+Verify the signature and timestamp against the raw request body.
+Parse the verified event.
+Use the project ID and event type as the key.
+Save the event if the key is new, and wait for the commit.
+Return HTTP 204 once the event is saved or its key already exists.
 ```
 
-```typescript Node.js (Express + Redis)
-const express = require("express");
-const redis = require("redis");
-const { createLogger, format, transports } = require("winston");
+If the save fails, return a 5xx so Magic Hour can retry delivery.
 
-const app = express();
-const redisClient = redis.createClient();
-
-// Setup logging
-const logger = createLogger({
-  level: "info",
-  format: format.combine(format.timestamp(), format.errors({ stack: true }), format.json()),
-  transports: [new transports.File({ filename: "webhook.log" }), new transports.Console()],
-});
-
-app.use(express.json());
-
-app.post("/webhook", async (req, res) => {
-  try {
-    const { type, payload } = req.body;
-    const jobId = payload.id;
-
-    // Log the event
-    logger.info("Received webhook", {
-      eventType: type,
-      jobId: jobId,
-      status: payload.status,
-    });
-
-    // Respond immediately
-    res.status(200).json({
-      success: true,
-      timestamp: Math.floor(Date.now() / 1000),
-    });
-
-    // Process asynchronously
-    processWebhookEvent(type, payload);
-  } catch (error) {
-    logger.error("Webhook processing failed", { error: error.message });
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
-
-async function processWebhookEvent(type, payload) {
-  try {
-    const jobId = payload.id;
-
-    // Update job status in Redis
-    const jobKey = `job:${jobId}`;
-
-    switch (type) {
-      case "video.started":
-        await redisClient.hSet(jobKey, {
-          status: "processing",
-          startedAt: new Date().toISOString(),
-        });
-        break;
-
-      case "video.completed":
-        await redisClient.hSet(jobKey, {
-          status: "completed",
-          downloadUrl: payload.downloads[0].url,
-          completedAt: new Date().toISOString(),
-        });
-
-        // Notify user via WebSocket, email, etc.
-        await notifyUserCompletion(jobId, payload);
-        break;
-
-      case "video.errored":
-        await redisClient.hSet(jobKey, {
-          status: "failed",
-          error: JSON.stringify(payload.error),
-          failedAt: new Date().toISOString(),
-        });
-
-        await notifyUserError(jobId, payload);
-        break;
-    }
-
-    logger.info(`Updated job ${jobId} status`, { type, status: payload.status });
-  } catch (error) {
-    logger.error("Background processing failed", { error: error.message });
-  }
-}
-
-const port = process.env.PORT || 8000;
-app.listen(port, () => {
-  logger.info(`Webhook server running on port ${port}`);
-});
-```
-
-</CodeGroup>
+Process saved events in a separate worker. Claim each inbox record atomically, and use the same key to make project updates and notifications safe to retry. On completion, save the media before notifying your user. If the download link is missing or expired, [retrieve the same project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
 
 ## Best Practices
 
 ### 1. Deduplicate Webhook Deliveries
 
-Magic Hour may retry delivery, so detect and skip repeated events:
+Magic Hour may deliver the same event more than once. Use its project ID and event type as a unique key. Let the database enforce uniqueness so simultaneous deliveries create one inbox record.
 
-```python
-# Webhook payloads don't include an event ID, so build a dedup key
-# from the project ID and event type
-dedup_key = f"{event['payload']['id']}:{event['type']}"
-
-if await is_event_processed(dedup_key):
-    logger.info(f"Event {dedup_key} already processed, skipping")
-    return {"success": True}
-
-# Process event and mark as processed
-await process_event(event)
-await mark_event_processed(dedup_key)
-```
-
-Use an atomic database claim or unique constraint for the deduplication key so concurrent deliveries
-cannot both process it. Apply job-state changes transactionally and avoid replacing a terminal state
-with a delayed `started` event.
+Apply job-state changes transactionally and avoid replacing a terminal state with a delayed `started` event.
 
 ### 2. Quick Response Times
 
-Acknowledge promptly after signature verification and durable acceptance. Run long processing from the saved event. The abbreviated timing examples below do not implement those production requirements:
-
-```python
-# ✅ Good: Respond immediately, process in background
-@app.post("/webhook")
-async def webhook(request: Request, background_tasks: BackgroundTasks):
-    event = await request.json()
-    background_tasks.add_task(process_event, event)
-    return {"success": True}  # Respond immediately
-
-# ❌ Bad: Long processing blocks response
-@app.post("/webhook")
-async def webhook(request: Request):
-    event = await request.json()
-    await long_running_process(event)  # This might timeout
-    return {"success": True}
-```
+Keep the save step short. Run long processing, including media downloads and notifications, from the saved event in your worker.
 
 ### 3. Comprehensive Logging
 
@@ -274,70 +80,15 @@ logger.info("Webhook received", extra={
 
 ### 4. Error Handling
 
-Handle errors gracefully:
-
-```python
-try:
-    await process_webhook(event)
-except ValidationError as e:
-    logger.error(f"Invalid webhook data: {e}")
-    return {"error": "Invalid data"}, 400
-except Exception as e:
-    logger.error(f"Webhook processing failed: {e}")
-    return {"error": "Internal error"}, 500
-```
+Return the appropriate 4xx response for an invalid event or signature. If processing fails after you acknowledged delivery, retry it from the inbox.
 
 ## Local Testing
 
-Test your handler locally before deploying:
+Start with [Testing Your Secure Handler](/integration/webhook/secure-handler#testing-your-secure-handler). Then verify these outcomes against your own storage.
 
-<CodeGroup>
-
-```bash Python
-# Start your server
-uvicorn main:app --reload --port 8000
-
-# In another terminal, send test event
-curl -X POST http://localhost:8000/webhook \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "video.completed",
-    "payload": {
-      "id": "test-job-123",
-      "status": "complete",
-      "downloads": [
-        {
-          "url": "https://example.com/video.mp4",
-          "expires_at": "2024-12-01T12:00:00Z"
-        }
-      ]
-    }
-  }'
-```
-
-```bash Node.js
-# Start your server
-node server.js
-
-# In another terminal, send test event
-curl -X POST http://localhost:8000/webhook \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "image.completed",
-    "payload": {
-      "id": "test-job-456",
-      "status": "complete",
-      "downloads": [
-        {
-          "url": "https://example.com/image.png",
-          "expires_at": "2024-12-01T12:00:00Z"
-        }
-      ]
-    }
-  }'
-```
-
-</CodeGroup>
+- Deliver the same signed event twice. Both requests should succeed and the inbox should contain one record.
+- Make the inbox save fail. The handler should return 5xx.
+- Restart the worker after a successful response. The saved event should still be available to process.
 
 ## Deployment Considerations
 
@@ -367,25 +118,7 @@ async def health_check():
 
 ### Monitoring
 
-Monitor webhook delivery and processing:
-
-```python
-# Track metrics
-webhook_counter = Counter('webhooks_received_total', ['event_type'])
-processing_time = Histogram('webhook_processing_seconds')
-
-@app.post("/webhook")
-async def webhook(request: Request):
-    start_time = time.time()
-    event = await request.json()
-
-    webhook_counter.labels(event_type=event['type']).inc()
-
-    # Process event...
-
-    processing_time.observe(time.time() - start_time)
-    return {"success": True}
-```
+Track accepted events by type, inbox save failures, and how long the worker takes to process saved events. Use the project ID to match delivery logs with your worker logs.
 
 ## Next Steps
 
