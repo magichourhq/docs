@@ -70,7 +70,7 @@ After creating a job, store its project ID and monitor the corresponding image, 
 project until it reaches a terminal status.
 
 - Prefer [webhooks](/integration/webhook/overview) for production and higher-volume integrations.
-- If polling, use [exponential backoff](/integration/adding-api-to-your-app#option-1-polling) instead
+- If polling, use [exponential backoff](/integration/adding-api-to-your-app#option-2-polling-good-for-simple-use-cases) instead
   of a tight fixed interval.
 - Handle `complete`, `error`, and `canceled` explicitly. Continue waiting while a job is `queued` or
   `rendering`.

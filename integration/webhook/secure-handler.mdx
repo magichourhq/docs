@@ -527,7 +527,6 @@ async def secure_webhook(request: Request):
     # Parse verified payload
     event = json.loads(raw_payload)
     print(f"✅ Verified webhook: {event['type']}")
-    print(f"📦 Payload: {json.dumps(event['payload'], indent=2)}")
 
     return {"success": True}
 
@@ -631,7 +630,8 @@ except Exception as e:
 
 ### 3. Logging
 
-Log security events for monitoring:
+Record the event type and verification result for monitoring. Keep raw webhook bodies, signature
+headers and the signing secret out of logs. Completed events can contain signed media download links.
 
 ```python
 # Log successful verifications
@@ -686,23 +686,23 @@ async def webhook_handler(request: Request):
 
 - ✅ Verify webhook is registered correctly in Magic Hour
 - ✅ Check that your endpoint URL is correct
-- ✅ Ensure headers are being received (log all headers for debugging)
+- ✅ Check whether the signature and timestamp headers are present
 
 ### Debug Mode
 
-Add debug logging to troubleshoot signature issues:
+Log whether the required headers were present and whether the signature matched:
 
 ```python
 def debug_signature_verification(signature, timestamp, raw_payload, secret):
+    if not signature or not timestamp:
+        print("Webhook signature or timestamp header missing")
+        return False
+
     signed_payload = f"{timestamp}.{raw_payload.decode('utf-8')}"
     expected = hmac.new(secret.encode(), signed_payload.encode(), hashlib.sha256).hexdigest()
-
-    print(f"🔍 Debug Info:")
-    print(f"   Received signature: {signature}")
-    print(f"   Timestamp: {timestamp}")
-    print(f"   Match: {hmac.compare_digest(signature, expected)}")
-
-    return hmac.compare_digest(signature, expected)
+    matches = hmac.compare_digest(signature, expected)
+    print(f"Webhook signature matched: {matches}")
+    return matches
 ```
 
 ## Next Steps

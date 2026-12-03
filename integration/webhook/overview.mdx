@@ -13,7 +13,9 @@ By the end of this guide, you'll have:
 
 ## How Webhooks Work
 
-Webhooks let you receive real-time notifications when your API requests complete, instead of polling for status updates.
+Webhooks send job updates so you can reduce routine polling. Keep the project ID and poll its details
+with backoff if you miss an expected event or need to detect a
+[canceled job](/integration/webhook/event-types#event-naming-convention).
 
 ```mermaid
 sequenceDiagram
@@ -31,6 +33,9 @@ sequenceDiagram
 
 First, let's create a simple webhook handler that can receive and process events.
 
+These examples log the event type. Keep raw bodies and headers out of logs. Completed events can
+contain signed media download links.
+
 <Note>
 
 **Using Jupyter/Colab?** The server examples below are for standalone deployment. For notebook
@@ -47,7 +52,6 @@ testing:
 
 ```python Python (FastAPI)
 from fastapi import FastAPI, Request
-import json
 
 app = FastAPI()
 
@@ -56,9 +60,8 @@ async def webhook_handler(request: Request):
     # Get the event data
     event = await request.json()
 
-    # Log the event for testing
+    # Log the event type for testing
     print(f"Received event: {event['type']}")
-    print(f"Payload: {json.dumps(event['payload'], indent=2)}")
 
     # Handle different event types
     match event['type']:
@@ -89,11 +92,10 @@ const app = express();
 app.use(express.json());
 
 app.post("/webhook", (req, res) => {
-  const { type, payload } = req.body;
+  const { type } = req.body;
 
-  // Log the event for testing
+  // Log the event type for testing
   console.log(`Received event: ${type}`);
-  console.log(`Payload:`, JSON.stringify(payload, null, 2));
 
   // Handle different event types
   switch (type) {
@@ -102,7 +104,7 @@ app.post("/webhook", (req, res) => {
       break;
     case "video.completed":
       console.log("✅ Video processing completed");
-      // Download URL available in payload.downloads
+      // Download URL available in req.body.payload.downloads
       break;
     case "video.errored":
       console.log("❌ Video processing failed");
@@ -128,7 +130,6 @@ app.listen(port, () => {
 ```python Colab/Jupyter
 # Notebook-friendly webhook server
 from fastapi import FastAPI, Request
-import json
 import nest_asyncio
 import threading
 import uvicorn
@@ -147,9 +148,8 @@ async def webhook_handler(request: Request):
     # Get the event data
     event = await request.json()
 
-    # Log the event for testing
+    # Log the event type for testing
     print(f"Received event: {event['type']}")
-    print(f"Payload: {json.dumps(event['payload'], indent=2)}")
 
     # Handle different event types
     match event['type']:
