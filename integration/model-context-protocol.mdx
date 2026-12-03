@@ -284,9 +284,11 @@ Published examples record their validation limits; tool availability alone does 
 
 Media creation is asynchronous. The audio helpers also retrieve existing API audio projects:
 
-Before creating a project, use `estimate_image`, `estimate_video`, or `estimate_audio` to check the
-credit estimate without spending credits. The estimate does not confirm plan access or your balance.
-See [how API costs are estimated](/billing/overview#estimate-your-cost).
+For supported tools, use `estimate_image`, `estimate_video`, or `estimate_audio` before creating a
+project. For Lip Sync, budget from the expected rendered frame count and the
+[per-frame rate for the mode](/tools/video/lip-sync#pricing).
+Check plan access and your available balance separately. See
+[how API costs are estimated](/billing/overview#estimate-your-cost).
 
 1. A creation tool starts the job and immediately returns a project `id` and `credits_charged`.
 2. The assistant calls the matching `wait_for_image_project`, `wait_for_video_project`, or
