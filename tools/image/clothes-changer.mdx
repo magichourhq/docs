@@ -86,8 +86,8 @@ client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
 result = client.v1.ai_clothes_changer.generate(
     assets={
-        "person_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/freedom.jpg",
-        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png",
+        "person_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
+        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp",
         "garment_type": "upper_body"
     },
     name="Clothes Changer image",
@@ -137,13 +137,15 @@ console.log(`Downloaded to: ${result.downloadedPaths}`);
 
 ### Different Garment
 
+Keep the same person photo and try a different garment. This runs a separate generation and uses credits.
+
 <CodeGroup>
 
 ```python Python
 result = client.v1.ai_clothes_changer.generate(
     assets={
         "person_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
-        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp",
+        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png",
         "garment_type": "upper_body"
     },
     name="Clothes Changer image",
@@ -163,13 +165,13 @@ else:
 ```
 
 ```javascript Node.js
-const result = await client.v1.aiClothesChanger.generate(
+const alternateResult = await client.v1.aiClothesChanger.generate(
   {
     assets: {
       personFilePath:
         "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
       garmentFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp",
+        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png",
       garmentType: "upper_body",
     },
     name: "Clothes Changer image",
@@ -181,7 +183,7 @@ const result = await client.v1.aiClothesChanger.generate(
   }
 );
 
-console.log(`✅ Downloaded to: ${result.downloadedPaths}`);
+console.log(`✅ Downloaded to: ${alternateResult.downloadedPaths}`);
 ```
 
 </CodeGroup>
