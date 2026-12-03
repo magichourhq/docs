@@ -55,6 +55,17 @@ asynchronously, and duration varies with the input, selected settings, and queue
 - **Use descriptive language** - Clear descriptions work best
 - **Reference locations** - Specify where changes should occur
 
+### Masks and exact preservation
+
+The [Image Editor request](/api-reference/image-projects/ai-image-editor) accepts source images in
+`assets.image_file_paths` and an edit instruction in `style.prompt`. It does not expose a mask
+field. Describing a region in the prompt does not guarantee that pixels outside it stay unchanged.
+
+If part of the source must remain pixel-identical, composite the generated region with the
+original in your own image editor, then compare the protected pixels before delivery. This
+compositing step is separate from the API request. The same applies when extending a canvas while
+preserving its original center.
+
 ### Image Requirements
 
 | Requirement | Details                                                           |
