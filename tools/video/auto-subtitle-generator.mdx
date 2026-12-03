@@ -73,7 +73,7 @@ from os import getenv
 
 client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.auto_subtitle_generator.generate(
+job = client.v1.auto_subtitle_generator.create(
     assets={
         "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/jude_bellingham_greeting.mp4"
     },
@@ -81,19 +81,22 @@ result = client.v1.auto_subtitle_generator.generate(
     end_seconds=8,
     style={"template": "karaoke"},
     name="Subtitled Video",
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.video_projects.check_result(
+    id=job.id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Subtitles complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No video saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -101,34 +104,41 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.autoSubtitleGenerator.generate(
-  {
-    assets: {
-      videoFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-    },
-    startSeconds: 0,
-    endSeconds: 2,
-    style: { template: "karaoke" },
-    name: "Subtitled Video",
+const job = await client.v1.autoSubtitleGenerator.create({
+  assets: {
+    videoFilePath:
+      "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
   },
+  startSeconds: 0,
+  endSeconds: 2,
+  style: { template: "karaoke" },
+  name: "Subtitled Video",
+});
+console.log(`Project ID: ${job.id}`);
+
+const result = await client.v1.videoProjects.checkResult(
+  { id: job.id },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-if (result.status === "complete") {
-  console.log(`✅ Subtitles complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${job.id}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
+console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+If polling times out or the download fails,
+[recover the video with the saved project ID](/get-started/starter-recipes#recover-a-result-without-generating-again).
+In Node.js, call `checkResult` again with that ID.
 
 ## Output Format
 
