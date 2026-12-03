@@ -411,7 +411,11 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
-              "if (pm.response.code === 200) { const item = pm.response.json().items[0]; pm.environment.set(\"upload_url\", item.upload_url); pm.environment.set(\"image_url\", item.file_path); }"
+              "if (pm.response.code === 200) {",
+              "  const item = pm.response.json().items[0];",
+              "  pm.environment.set(\"upload_url\", item.upload_url);",
+              "  pm.environment.set(\"upload_file_path\", item.file_path);",
+              "}"
             ]
           }
         }
@@ -443,8 +447,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "if (!pm.environment.get(\"upload_url\")) { console.error(\"Run request 08 before uploading.\"); pm.execution.skipRequest(); }",
-              "if (!pm.request.body || !pm.request.body.file || !pm.request.body.file.src) { console.error(\"Choose a PNG in Body → binary before uploading.\"); pm.execution.skipRequest(); }"
+              "const uploadUrl = pm.environment.get(\"upload_url\");",
+              "const uploadFilePath = pm.environment.get(\"upload_file_path\");",
+              "if (!uploadUrl || !uploadFilePath) { console.error(\"Run request 08 before uploading.\"); pm.execution.skipRequest(); }",
+              "if (!pm.request.body || !pm.request.body.file || !pm.request.body.file.src) { console.error(\"Choose a PNG in Body → binary before uploading.\"); pm.execution.skipRequest(); }",
+              "pm.variables.set(\"upload_url\", uploadUrl);",
+              "pm.variables.set(\"upload_file_path\", uploadFilePath);"
             ]
           }
         },
@@ -453,7 +461,10 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+              "pm.test(\"Request succeeded\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.code >= 200 && pm.response.code < 300) {",
+              "  pm.environment.set(\"image_url\", pm.variables.get(\"upload_file_path\"));",
+              "}"
             ]
           }
         }
