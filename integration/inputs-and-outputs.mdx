@@ -244,7 +244,11 @@ func main() {
 		return
 	}
 
-	fileClient := &http.Client{}
+	fileClient := &http.Client{
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 	uploadResponse, err := fileClient.Do(req)
 	if err != nil {
 		fmt.Println(err)
@@ -268,25 +272,36 @@ func main() {
 ```rust Rust SDK
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut client = magic_hour::Client::default()
-        .with_bearer_auth(&std::env::var("MAGIC_HOUR_API_KEY")?);
+    let mut client =
+        magic_hour::Client::default().with_bearer_auth(&std::env::var("MAGIC_HOUR_API_KEY")?);
 
     // Step 1: Request upload URL
-    let response = client.v1().files().upload_urls()
-        .create(magic_hour::resources::v1::files::upload_urls::CreateRequest {
-            items: vec![magic_hour::models::V1FilesUploadUrlsCreateBodyItemsItem {
-                extension: "mp4".to_string(),
-                type_: magic_hour::models::V1FilesUploadUrlsCreateBodyItemsItemTypeEnum::Video,
-            }],
-        }).await?;
+    let response = client
+        .v1()
+        .files()
+        .upload_urls()
+        .create(
+            magic_hour::resources::v1::files::upload_urls::CreateRequest {
+                items: vec![magic_hour::models::V1FilesUploadUrlsCreateBodyItemsItem {
+                    extension: "mp4".to_string(),
+                    type_: magic_hour::models::V1FilesUploadUrlsCreateBodyItemsItemTypeEnum::Video,
+                }],
+            },
+        )
+        .await?;
 
     // Step 2: Upload raw bytes to the signed URL without the API bearer token
     let bytes = std::fs::read("/path/to/file/video.mp4")?;
-    reqwest::Client::new()
+    let upload_response = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?
         .put(&response.items[0].upload_url)
         .body(bytes)
-        .send().await?
-        .error_for_status()?;
+        .send()
+        .await?;
+    if !upload_response.status().is_success() {
+        return Err(format!("Upload failed: HTTP {}", upload_response.status()).into());
+    }
 
     // Step 3: Use file_path in API calls
     let file_path = &response.items[0].file_path;
