@@ -164,6 +164,7 @@ import os
 import time
 import requests
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from dotenv import load_dotenv
 from magic_hour import Client
 
@@ -273,17 +274,17 @@ def download_image(url, job_id):
         output_dir = Path("outputs")
         output_dir.mkdir(exist_ok=True)
 
-        # Download the file
-        response = requests.get(url, stream=True, timeout=30)
-        response.raise_for_status()
-
-        # Save with job ID in filename
         filename = f"generated_image_{job_id}.png"
         filepath = output_dir / filename
 
-        with open(filepath, "wb") as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
+        with requests.get(url, stream=True, timeout=30) as response:
+            response.raise_for_status()
+            with TemporaryDirectory(dir=output_dir) as temp_dir:
+                partial_path = Path(temp_dir) / filename
+                with partial_path.open("wb") as output:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        output.write(chunk)
+                partial_path.replace(filepath)
 
         file_size = filepath.stat().st_size
         file_size_mb = file_size / (1024 * 1024)
