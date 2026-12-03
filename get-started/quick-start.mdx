@@ -223,19 +223,23 @@ import os
 # Use environment variable for security
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-project = client.v1.ai_image_generator.create(
-    image_count=1,
-    model="z-image-turbo",
-    aspect_ratio="16:9",
-    resolution="640px",
-    style={
-        "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
-    },
-)
-print(f"Project ID: {project.id}", flush=True)
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if not project_id:
+    project = client.v1.ai_image_generator.create(
+        image_count=1,
+        model="z-image-turbo",
+        aspect_ratio="16:9",
+        resolution="640px",
+        style={
+            "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
+        },
+    )
+    project_id = project.id
+
+print(f"Project ID: {project_id}", flush=True)
 
 result = client.v1.image_projects.check_result(
-    id=project.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -244,11 +248,11 @@ result = client.v1.image_projects.check_result(
 
 if result.status != "complete" or not result.downloaded_paths:
     raise RuntimeError(
-        f"Project {project.id} did not save an output (status: {result.status}). "
+        f"Project {project_id} did not save an output (status: {result.status}). "
         "Retrieve this project before creating another request."
     )
 
-print(f"created image with id {project.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
+print(f"Saved outputs for project {project_id}. This project used {result.credits_charged} credits. Files: {result.downloaded_paths}")
 ```
 
 ```typescript Node SDK
@@ -258,19 +262,24 @@ import { Client } from "magic-hour";
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
-  const project = await client.v1.aiImageGenerator.create({
-    imageCount: 1,
-    model: "z-image-turbo",
-    aspectRatio: "16:9",
-    resolution: "640px",
-    style: {
-      prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
-    },
-  });
-  console.log(`Project ID: ${project.id}`);
+  let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+  if (!projectId) {
+    const project = await client.v1.aiImageGenerator.create({
+      imageCount: 1,
+      model: "z-image-turbo",
+      aspectRatio: "16:9",
+      resolution: "640px",
+      style: {
+        prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
+      },
+    });
+    projectId = project.id;
+  }
+
+  console.log(`Project ID: ${projectId}`);
 
   const result = await client.v1.imageProjects.checkResult(
-    { id: project.id },
+    { id: projectId },
     {
       waitForCompletion: true,
       downloadOutputs: true,
@@ -281,12 +290,12 @@ async function main() {
 
   if (result.status !== "complete" || !result.downloadedPaths?.length) {
     throw new Error(
-      `Project ${project.id} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
+      `Project ${projectId} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
     );
   }
 
   console.log(
-    `created image with id ${project.id}, spent ${result.creditsCharged} credits. Outputs are saved at ${result.downloadedPaths}`
+    `Saved outputs for project ${projectId}. This project used ${result.creditsCharged} credits. Files: ${result.downloadedPaths}`
   );
 }
 
@@ -318,31 +327,37 @@ func main() {
 		sdk.WithBearerAuth(os.Getenv("MAGIC_HOUR_API_KEY")),
 		sdk.WithHTTPClient(&http.Client{Timeout: 30 * time.Second}),
 	)
-	createRes, err := client.V1.AiImageGenerator.Create(ai_image_generator.CreateRequest{
-		ImageCount:  1,
-		Model: nullable.NewValue(types.V1AiImageGeneratorCreateBodyModelEnumZImageTurbo),
-		AspectRatio: nullable.NewValue(types.V1AiImageGeneratorCreateBodyAspectRatioEnum169),
-		Resolution:  nullable.NewValue(types.V1AiImageGeneratorCreateBodyResolutionEnum640px),
-		Style: types.V1AiImageGeneratorCreateBodyStyle{
-			Prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
-		},
-	})
+	projectID := os.Getenv("MAGIC_HOUR_PROJECT_ID")
+	if projectID == "" {
+		createRes, err := client.V1.AiImageGenerator.Create(ai_image_generator.CreateRequest{
+			ImageCount:  1,
+			Model: nullable.NewValue(types.V1AiImageGeneratorCreateBodyModelEnumZImageTurbo),
+			AspectRatio: nullable.NewValue(types.V1AiImageGeneratorCreateBodyAspectRatioEnum169),
+			Resolution:  nullable.NewValue(types.V1AiImageGeneratorCreateBodyResolutionEnum640px),
+			Style: types.V1AiImageGeneratorCreateBodyStyle{
+				Prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'",
+			},
+		})
 
-	if err != nil {
-		log.Fatal(err)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		projectID = createRes.Id
+		fmt.Printf("queued image with id %s, spent %d credits\n", createRes.Id, createRes.CreditsCharged)
+	} else {
+		fmt.Printf("Checking project %s\n", projectID)
 	}
 
-	fmt.Printf("queued image with id %s, spent %d credits\n", createRes.Id, createRes.CreditsCharged)
-
 	for deadline := time.Now().Add(3 * time.Minute); time.Now().Before(deadline); {
-		res, err := client.V1.ImageProjects.Get(image_projects.GetRequest{Id: createRes.Id})
+		res, err := client.V1.ImageProjects.Get(image_projects.GetRequest{Id: projectID})
 		if err != nil {
 			log.Fatal(err)
 		}
 		if res.Status == "complete" {
 			println("render complete!")
 			if len(res.Downloads) == 0 || res.Downloads[0].Url == "" {
-				log.Fatalf("No download URL for project %s. Retrieve that project again.", createRes.Id)
+				log.Fatalf("No download URL for project %s. Retrieve that project again.", projectID)
 			}
 			url := res.Downloads[0].Url
 			outputFile := "output.png"
@@ -372,18 +387,18 @@ func main() {
 			}
 			if saveErr != nil {
 				_ = os.Remove(out.Name())
-				log.Fatalf("download failed for project %s: %v", createRes.Id, saveErr)
+				log.Fatalf("download failed for project %s: %v", projectID, saveErr)
 			}
 			fmt.Printf("file downloaded successfully to %s\n", outputFile)
 			return
 		} else if res.Status == "error" || res.Status == "canceled" {
-			log.Fatalf("Project %s ended with status %s.", createRes.Id, res.Status)
+			log.Fatalf("Project %s ended with status %s.", projectID, res.Status)
 		} else {
 			fmt.Printf("render in progress: %s\n", res.Status)
 			time.Sleep(1 * time.Second)
 		}
 	}
-	log.Fatalf("Stopped waiting for project %s. Check its status before submitting another job.", createRes.Id)
+	log.Fatalf("Stopped waiting for project %s. Check its status before submitting another job.", projectID)
 }
 ```
 
@@ -500,27 +515,33 @@ STATUS_URL="https://api.magichour.ai/v1/image-projects"
 API_KEY="$MAGIC_HOUR_API_KEY"
 OUTPUT_PATH="output.png"
 
-create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
-  --request POST \
-  --header "Content-Type: application/json" \
-  --header "Authorization: Bearer $API_KEY" \
-  --data '{
-    "image_count": 1,
-    "model": "z-image-turbo",
-    "aspect_ratio": "16:9",
-    "resolution": "640px",
-    "style": {
-      "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says \"Magic Hour\""
+project_id="${MAGIC_HOUR_PROJECT_ID:-}"
+if [ -z "$project_id" ]; then
+    create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
+      --request POST \
+      --header "Content-Type: application/json" \
+      --header "Authorization: Bearer $API_KEY" \
+      --data '{
+        "image_count": 1,
+        "model": "z-image-turbo",
+        "aspect_ratio": "16:9",
+        "resolution": "640px",
+        "style": {
+          "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says \"Magic Hour\""
+        }
+      }') || {
+        printf '%s\n' "$create_response" >&2
+        exit 1
     }
-  }') || {
-    printf '%s\n' "$create_response" >&2
-    exit 1
-}
 
-project_id=$(echo "$create_response" | jq -er '.id')
-credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
+    project_id=$(echo "$create_response" | jq -er '.id')
+    credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
 
-echo "queued image with id $project_id, spent $credits_charged credits"
+    echo "queued image with id $project_id, spent $credits_charged credits"
+else
+    echo "Checking project $project_id"
+fi
+
 deadline=$((SECONDS + 180))
 while (( SECONDS < deadline )); do
     status_response=$(curl -fsS --max-time 15 "$STATUS_URL/$project_id" --header "Authorization: Bearer $API_KEY")
@@ -555,7 +576,7 @@ exit 1
 **Expected output for Python and Node.js:**
 
 ```
-created image with id clx1234567890, spent 5 credits. Outputs are saved at ['./output-0.png']
+Saved outputs for project clx1234567890. This project used 5 credits. Files: ['./output-0.png']
 ```
 
 **Expected output for Go, Rust, and cURL:**
@@ -583,20 +604,24 @@ import os
 # Use environment variable for security
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-project = client.v1.face_swap.create(
-    name="Swap Tom Cruise into Iron Man scene",
-    assets={
-        "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-        "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
-        "video_source": "file",
-    },
-    start_seconds=2.3,
-    end_seconds=8.5,
-)
-print(f"Project ID: {project.id}", flush=True)
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if not project_id:
+    project = client.v1.face_swap.create(
+        name="Swap Tom Cruise into Iron Man scene",
+        assets={
+            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
+            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "video_source": "file",
+        },
+        start_seconds=2.3,
+        end_seconds=8.5,
+    )
+    project_id = project.id
+
+print(f"Project ID: {project_id}", flush=True)
 
 result = client.v1.video_projects.check_result(
-    id=project.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -605,11 +630,11 @@ result = client.v1.video_projects.check_result(
 
 if result.status != "complete" or not result.downloaded_paths:
     raise RuntimeError(
-        f"Project {project.id} did not save an output (status: {result.status}). "
+        f"Project {project_id} did not save an output (status: {result.status}). "
         "Retrieve this project before creating another request."
     )
 
-print(f"created face swap video with id {project.id}, spent {result.credits_charged} credits. Outputs are saved at {result.downloaded_paths}")
+print(f"Saved outputs for project {project_id}. This project used {result.credits_charged} credits. Files: {result.downloaded_paths}")
 ```
 
 ```typescript Node SDK
@@ -619,20 +644,25 @@ import { Client } from "magic-hour";
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
-  const project = await client.v1.faceSwap.create({
-    name: "Swap Tom Cruise into Iron Man scene",
-    assets: {
-      imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-      videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
-      videoSource: "file",
-    },
-    startSeconds: 2.3,
-    endSeconds: 8.5,
-  });
-  console.log(`Project ID: ${project.id}`);
+  let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+  if (!projectId) {
+    const project = await client.v1.faceSwap.create({
+      name: "Swap Tom Cruise into Iron Man scene",
+      assets: {
+        imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
+        videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+        videoSource: "file",
+      },
+      startSeconds: 2.3,
+      endSeconds: 8.5,
+    });
+    projectId = project.id;
+  }
+
+  console.log(`Project ID: ${projectId}`);
 
   const result = await client.v1.videoProjects.checkResult(
-    { id: project.id },
+    { id: projectId },
     {
       waitForCompletion: true,
       downloadOutputs: true,
@@ -643,12 +673,12 @@ async function main() {
 
   if (result.status !== "complete" || !result.downloadedPaths?.length) {
     throw new Error(
-      `Project ${project.id} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
+      `Project ${projectId} did not save an output (status: ${result.status}). Retrieve this project before creating another request.`
     );
   }
 
   console.log(
-    `created face swap video with id ${project.id}, spent ${result.creditsCharged} credits. Outputs are saved at ${result.downloadedPaths}`
+    `Saved outputs for project ${projectId}. This project used ${result.creditsCharged} credits. Files: ${result.downloadedPaths}`
   );
 }
 
@@ -680,31 +710,37 @@ func main() {
 		sdk.WithBearerAuth(os.Getenv("MAGIC_HOUR_API_KEY")),
 		sdk.WithHTTPClient(&http.Client{Timeout: 30 * time.Second}),
 	)
-	createRes, err := client.V1.FaceSwap.Create(face_swap.CreateRequest{
-		Name: nullable.NewValue("Swap Tom Cruise into Iron Man scene"),
-		Assets: types.V1FaceSwapCreateBodyAssets{
-			ImageFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/tom-cruise.png"),
-			VideoFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/iron-man.mp4"),
-			VideoSource:   types.V1FaceSwapCreateBodyAssetsVideoSourceEnumFile,
-		},
-		StartSeconds: 2.3,
-		EndSeconds:   8.5,
-	})
-	if err != nil {
-		log.Fatal(err)
+	projectID := os.Getenv("MAGIC_HOUR_PROJECT_ID")
+	if projectID == "" {
+		createRes, err := client.V1.FaceSwap.Create(face_swap.CreateRequest{
+			Name: nullable.NewValue("Swap Tom Cruise into Iron Man scene"),
+			Assets: types.V1FaceSwapCreateBodyAssets{
+				ImageFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/tom-cruise.png"),
+				VideoFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/iron-man.mp4"),
+				VideoSource:   types.V1FaceSwapCreateBodyAssetsVideoSourceEnumFile,
+			},
+			StartSeconds: 2.3,
+			EndSeconds:   8.5,
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		projectID = createRes.Id
+		fmt.Printf("queued video with id %s, spent %d estimated credits. The final charge is available after rendering.\n", createRes.Id, createRes.CreditsCharged)
+	} else {
+		fmt.Printf("Checking project %s\n", projectID)
 	}
 
-	fmt.Printf("queued video with id %s, spent %d estimated credits. The final charge is available after rendering.\n", createRes.Id, createRes.CreditsCharged)
-
 	for deadline := time.Now().Add(10 * time.Minute); time.Now().Before(deadline); {
-		res, err := client.V1.VideoProjects.Get(video_projects.GetRequest{Id: createRes.Id})
+		res, err := client.V1.VideoProjects.Get(video_projects.GetRequest{Id: projectID})
 		if err != nil {
 			log.Fatal(err)
 		}
 		if res.Status == "complete" {
 			fmt.Printf("render complete! Final credits charged is %d, actual fps is %f.\n", res.CreditsCharged, res.Fps)
 			if len(res.Downloads) == 0 || res.Downloads[0].Url == "" {
-				log.Fatalf("No download URL for project %s. Retrieve that project again.", createRes.Id)
+				log.Fatalf("No download URL for project %s. Retrieve that project again.", projectID)
 			}
 			url := res.Downloads[0].Url
 			outputFile := "output.mp4"
@@ -734,18 +770,18 @@ func main() {
 			}
 			if saveErr != nil {
 				_ = os.Remove(out.Name())
-				log.Fatalf("download failed for project %s: %v", createRes.Id, saveErr)
+				log.Fatalf("download failed for project %s: %v", projectID, saveErr)
 			}
 			fmt.Printf("file downloaded successfully to %s\n", outputFile)
 			return
 		} else if res.Status == "error" || res.Status == "canceled" {
-			log.Fatalf("Project %s ended with status %s.", createRes.Id, res.Status)
+			log.Fatalf("Project %s ended with status %s.", projectID, res.Status)
 		} else {
 			fmt.Printf("render in progress: %s\n", res.Status)
 			time.Sleep(1 * time.Second)
 		}
 	}
-	log.Fatalf("Stopped waiting for project %s. Check its status before submitting another job.", createRes.Id)
+	log.Fatalf("Stopped waiting for project %s. Check its status before submitting another job.", projectID)
 }
 ```
 
@@ -871,28 +907,34 @@ STATUS_URL="https://api.magichour.ai/v1/video-projects"
 API_KEY="$MAGIC_HOUR_API_KEY"
 OUTPUT_PATH="output.mp4"
 
-create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
-  --request POST \
-  --header "Content-Type: application/json" \
-  --header "Authorization: Bearer $API_KEY" \
-  --data '{
-    "name": "Swap Tom Cruise into Iron Man scene",
-    "assets": {
-        "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-        "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
-        "video_source": "file"
-    },
-    "start_seconds": 2.3,
-    "end_seconds": 8.5
-  }') || {
-    printf '%s\n' "$create_response" >&2
-    exit 1
-}
+project_id="${MAGIC_HOUR_PROJECT_ID:-}"
+if [ -z "$project_id" ]; then
+    create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
+      --request POST \
+      --header "Content-Type: application/json" \
+      --header "Authorization: Bearer $API_KEY" \
+      --data '{
+        "name": "Swap Tom Cruise into Iron Man scene",
+        "assets": {
+            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
+            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "video_source": "file"
+        },
+        "start_seconds": 2.3,
+        "end_seconds": 8.5
+      }') || {
+        printf '%s\n' "$create_response" >&2
+        exit 1
+    }
 
-project_id=$(echo "$create_response" | jq -er '.id')
-credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
+    project_id=$(echo "$create_response" | jq -er '.id')
+    credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
 
-echo "queued face swap video with id $project_id, spent $credits_charged estimated credits. The final charge is available after rendering."
+    echo "queued face swap video with id $project_id, spent $credits_charged estimated credits. The final charge is available after rendering."
+else
+    echo "Checking project $project_id"
+fi
+
 deadline=$((SECONDS + 600))
 while (( SECONDS < deadline )); do
     status_response=$(curl -fsS --max-time 15 "$STATUS_URL/$project_id" --header "Authorization: Bearer $API_KEY")
@@ -929,7 +971,7 @@ exit 1
 **Expected output for Python and Node.js:**
 
 ```
-created face swap video with id clx1234567890, spent 186 credits. Outputs are saved at ['./output.mp4']
+Saved outputs for project clx1234567890. This project used 186 credits. Files: ['./output.mp4']
 ```
 
 </Tab>
@@ -969,11 +1011,13 @@ bash generate.sh
 
 </CodeGroup>
 
-If an example stops before saving a file, use the printed project ID with
-[Get Image Details](/api-reference/image-projects/get-image-details) or
-[Get Video Details](/api-reference/video-projects/get-video-details). If the create request times
-out before it returns an ID, check your [library](https://magichour.ai/my-library). Running a
-creation example again submits another job. For production integrations,
+If a Python, Node.js, Go, or cURL example stops after printing a project ID, set
+`MAGIC_HOUR_PROJECT_ID` to that ID and run the same example again. It checks the existing project
+and downloads the result when it is ready. Clear the variable before starting a new project.
+
+For Rust, use the printed ID with [Get Image Details](/api-reference/image-projects/get-image-details)
+or [Get Video Details](/api-reference/video-projects/get-video-details). If the create request times
+out before it returns an ID, check your [library](https://magichour.ai/my-library). For production integrations,
 [use an idempotency key for safe retries](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
 when you first submit the request.
 
