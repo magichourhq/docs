@@ -659,13 +659,14 @@ Different subscription tiers have different upload limits:
 ```python
 # Upload once, reuse while the file remains available
 file_path = client.v1.files.upload_file("image.jpg")
-
-# Use the available file in multiple API calls
-result1 = client.v1.face_swap_photo.create(assets={"source_file_path": file_path, ...})
-result2 = client.v1.ai_clothes_changer.create(assets={"image_file_path": file_path, ...})
 ```
 
-**Best practice:** Reuse the same available `file_path` for multiple API calls to avoid duplicate uploads.
+You can reuse that available `file_path` in either request:
+
+- [Face Swap Photo](/api-reference/image-projects/face-swap-photo) uses it as
+  `assets.source_file_path`. Supply a separate `assets.target_file_path` for the photo to edit.
+- [AI Clothes Changer](/api-reference/image-projects/ai-clothes-changer) uses it as
+  `assets.person_file_path`. Supply `assets.garment_file_path` for the garment image.
 
 ### Generated Files (Outputs)
 
