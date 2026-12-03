@@ -78,7 +78,9 @@ in [Authentication](/get-started/authentication).
 
 The remaining requests require media you supply. The upload flow is useful when
 you do not want to expose a public input URL: choose a PNG as the binary body of
-request 09 only after request 08 has created `upload_url` and `image_url`.
+request 09 after request 08 creates the upload URL. Once request 09 succeeds,
+`image_url` points to the uploaded PNG. If the upload fails, retry request 09 or
+run request 08 again if the upload URL expired.
 
 ## Credential and output hygiene
 
