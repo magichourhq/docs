@@ -91,6 +91,8 @@ seconds. A still portrait, including one saved as a static video, should use
 
 ### Basic Lip Sync
 
+Keep the project ID printed by either example. If waiting or downloading stops, set `MAGIC_HOUR_PROJECT_ID` to that ID and rerun the example to download the same result.
+
 <CodeGroup>
 
 ```python Python
@@ -99,32 +101,36 @@ import os
 
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.lip_sync.generate(
-    assets={
-        "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
-        "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sideeyegirl.mp4",
-        "video_source": "file"
-    },
-    end_seconds=2,
-    start_seconds=0,
-    max_fps_limit=30,
-    style={
-        "generation_mode": "lite"
-    },
-    name="Side Eye Girl Code Lip Sync",
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if not project_id:
+    project_id = client.v1.lip_sync.create(
+        assets={
+            "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
+            "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sideeyegirl.mp4",
+            "video_source": "file",
+        },
+        end_seconds=2,
+        start_seconds=0,
+        max_fps_limit=30,
+        style={"generation_mode": "lite"},
+        name="Side Eye Girl Code Lip Sync",
+    ).id
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.video_projects.check_result(
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Lip sync complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    message = result.error.message if result.error else "No file was saved."
+    raise RuntimeError(f"Project {project_id} ({result.status}): {message}")
+
+print(f"Downloaded to: {result.downloaded_paths}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -132,8 +138,9 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.lipSync.generate(
-  {
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (!projectId) {
+  const { id } = await client.v1.lipSync.create({
     assets: {
       audioFilePath:
         "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
@@ -144,25 +151,29 @@ const result = await client.v1.lipSync.generate(
     endSeconds: 2,
     startSeconds: 0,
     maxFpsLimit: 30,
-    style: {
-      generationMode: "lite",
-    },
+    style: { generationMode: "lite" },
     name: "Obama Code Lip Sync",
-  },
+  });
+  projectId = id;
+}
+
+console.log("Project ID:", projectId);
+const result = await client.v1.videoProjects.checkResult(
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-if (result.status === "complete") {
-  console.log(`✅ Lip sync complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  const message = result.error?.message ?? "No file was saved.";
+  throw new Error(`Project ${projectId} (${result.status}): ${message}`);
 }
+
+console.log("Downloaded to:", result.downloadedPaths);
 ```
 
 </CodeGroup>
