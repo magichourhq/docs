@@ -1,0 +1,18 @@
+{
+  "overlay": "1.0.0",
+  "info": {
+    "title": "Upload API help",
+    "version": "1.0.0"
+  },
+  "extends": "./openapi.json",
+  "actions": [
+    {
+      "target": "$.paths['/v1/files/upload-urls'].post",
+      "update": {
+        "x-mint": {
+          "content": "## Input file\n\nUse a public URL, a saved asset, or a file you upload. See [how to provide input files](/integration/inputs-and-outputs#input-files).\n\n<span id=\"response-items-file-path\" />\n\nAfter uploading, pass the returned `file_path` in your generation request."
+        }
+      }
+    }
+  ]
+}
