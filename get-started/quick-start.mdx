@@ -451,9 +451,12 @@ async fn main() {
                             .create_new(true)
                             .open(&partial_path)
                             .unwrap();
-                        std::io::copy(&mut response, &mut output_file).unwrap();
+                        let copied = std::io::copy(&mut response, &mut output_file);
                         drop(output_file);
-                        std::fs::rename(&partial_path, output_path).unwrap();
+                        if let Err(error) = copied.and_then(|_| std::fs::rename(&partial_path, output_path)) {
+                            let _ = std::fs::remove_file(&partial_path);
+                            panic!("Failed to save {output_path}: {error}");
+                        }
                         println!("file downloaded successfully to {}", output_path);
                     } else {
                         eprintln!("Failed to download file: {}. Retrieve the same project again.", response.status());
@@ -819,9 +822,12 @@ async fn main() {
                             .create_new(true)
                             .open(&partial_path)
                             .unwrap();
-                        std::io::copy(&mut response, &mut output_file).unwrap();
+                        let copied = std::io::copy(&mut response, &mut output_file);
                         drop(output_file);
-                        std::fs::rename(&partial_path, output_path).unwrap();
+                        if let Err(error) = copied.and_then(|_| std::fs::rename(&partial_path, output_path)) {
+                            let _ = std::fs::remove_file(&partial_path);
+                            panic!("Failed to save {output_path}: {error}");
+                        }
                         println!("file downloaded successfully to {}", output_path);
                     } else {
                         eprintln!("Failed to download file: {}. Retrieve the same project again.", response.status());
