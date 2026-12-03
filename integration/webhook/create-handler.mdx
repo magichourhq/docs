@@ -66,7 +66,8 @@ Keep the save step short. Run long processing, including media downloads and not
 
 ### 3. Comprehensive Logging
 
-Log all events for debugging:
+Record event types and job IDs for debugging. Keep raw webhook bodies, signature headers and signed
+media download links out of logs.
 
 ```python
 logger.info("Webhook received", extra={
