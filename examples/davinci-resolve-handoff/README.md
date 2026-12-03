@@ -1,10 +1,10 @@
 # Hand off a Magic Hour shot to DaVinci Resolve
 
-Bring one finished Magic Hour shot into an editable Resolve timeline. The handoff keeps the original video, cut points, review note and project ID together.
+Create a one-shot FCPXML handoff for DaVinci Resolve. The handoff references your original video and carries the cut points, review note and project ID.
 
 Offline checks cover the FCPXML 1.9 schema and frame selection. Resolve import and round-trip verification are pending.
 
-Use a local, video-only MP4 or MOV at exactly 24 fps. The source must be progressive, use square pixels and have continuous frame timestamps starting at zero. You’ll need Python 3.10+ and `ffprobe` on your PATH. If you already have the video, start with that copy.
+Use a local, video-only MP4 or MOV at exactly 24 fps. Use an unrotated, progressive source with square pixels and continuous frame timestamps starting at zero. You’ll need Python 3.10+ and `ffprobe` on your PATH. If you already have the video, start with that copy.
 
 ```bash
 mh video download COMPLETED_VIDEO_PROJECT_ID --output original.mp4
