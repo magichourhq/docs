@@ -296,26 +296,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 ```bash cURL
-# Step 1: Request upload URL
-response=$(curl -fsS https://api.magichour.ai/v1/files/upload-urls \
-  --request POST \
-  --header 'Authorization: Bearer YOUR_API_KEY' \
-  --header 'Content-Type: application/json' \
-  --data '{
-    "items": [
-      { "type": "video", "extension": "mp4" }
-    ]
-  }')
+(
+  set -euo pipefail
 
-# Step 2: Upload file to the URL
-upload_url=$(echo "$response" | jq -r '.items[0].upload_url')
-curl -fsS "$upload_url" \
-  --request PUT \
-  --data-binary @/path/to/file/video.mp4
+  # Step 1: Request upload URL
+  response=$(curl -fsS https://api.magichour.ai/v1/files/upload-urls \
+    --request POST \
+    --header 'Authorization: Bearer YOUR_API_KEY' \
+    --header 'Content-Type: application/json' \
+    --data '{
+      "items": [
+        { "type": "video", "extension": "mp4" }
+      ]
+    }')
 
-# Step 3: Extract file_path for API calls
-file_path=$(echo "$response" | jq -r '.items[0].file_path')
-echo "File uploaded: $file_path"
+  # Step 2: Upload raw file bytes to the signed URL
+  upload_url=$(jq -er '.items[0].upload_url | strings | select(length > 0)' <<< "$response")
+  upload_status=$(curl -fsS "$upload_url" \
+    --request PUT \
+    --data-binary @/path/to/file/video.mp4 \
+    --output /dev/null \
+    --write-out '%{http_code}')
+  case "$upload_status" in
+    2??) ;;
+    *) printf 'Upload failed: HTTP %s\n' "$upload_status" >&2; exit 1 ;;
+  esac
+
+  # Step 3: Use file_path after a successful upload
+  file_path=$(jq -er '.items[0].file_path | strings | select(length > 0)' <<< "$response")
+  printf 'File uploaded: %s\n' "$file_path"
+)
 ```
 
 </CodeGroup>
