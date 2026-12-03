@@ -25,6 +25,7 @@ By the end of this guide, you'll have:
 
 - API key from [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app)
 - Your preferred SDK installed or direct HTTP client ready
+- For the Python download examples, install `requests` with `python -m pip install requests`.
 
 <Warning>
   **Security:** Never expose your API key in client-side code. Always keep it secure on your server
@@ -348,30 +349,40 @@ export async function downloadVideo(downloadInfo, outputDir = "./downloads") {
 
 **What this does:** Combines all steps into a complete workflow function
 
+These examples use the public sample media above. The first run starts a Face Swap job and uses
+credits. If polling or downloading stops, set `MAGIC_HOUR_PROJECT_ID` to the printed ID and rerun
+the example to continue that project.
+
 <CodeGroup>
 
 ```python Python
 # main.py - Complete workflow
 from services.video_processor import create_face_swap, check_job_status
 from services.file_manager import download_video
+import os
 import time
 
-def process_face_swap(face_image_url, video_url):
+def process_face_swap(face_image_url, video_url, project_id=None):
     """Complete face swap workflow"""
     print("🚀 Starting face swap...")
 
     # Step 1: Create the job
-    job = create_face_swap(face_image_url, video_url)
-    print(f"✅ Job created: {job['project_id']} (Cost: {job['credits_charged']} credits)")
+    if not project_id:
+        job = create_face_swap(face_image_url, video_url)
+        project_id = job["project_id"]
+        print(f"Credits charged: {job['credits_charged']}")
+    print(f"Project ID: {project_id}")
 
     # Step 2: Wait for completion
     print("⏳ Waiting for completion...")
-    while True:
-        status = check_job_status(job['project_id'])
+    for _ in range(60):
+        status = check_job_status(project_id)
         print(f"Status: {status['status']}")
 
         if status['status'] == 'complete':
-            print("🎉 Job completed successfully!")
+            if not status["downloads"]:
+                print(f"Project {project_id} is complete. Check the same ID for a download link.")
+                return None
 
             # Step 3: Download result
             result = download_video(status['downloads'][0])
@@ -388,11 +399,15 @@ def process_face_swap(face_image_url, video_url):
 
         time.sleep(5)  # Wait 5 seconds before checking again
 
+    print(f"Still waiting for project {project_id}. Set MAGIC_HOUR_PROJECT_ID to resume.")
+    return None
+
 # Usage
 if __name__ == "__main__":
     result = process_face_swap(
-        "https://example.com/face.jpg",
-        "https://example.com/video.mp4"
+        "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
+        "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
+        project_id=os.getenv("MAGIC_HOUR_PROJECT_ID"),
     )
 ```
 
@@ -401,21 +416,28 @@ if __name__ == "__main__":
 import { createFaceSwap, checkJobStatus } from "./services/videoProcessor.js";
 import { downloadVideo } from "./services/fileManager.js";
 
-export async function processFaceSwap(faceImageUrl, videoUrl) {
+export async function processFaceSwap(faceImageUrl, videoUrl, projectId) {
   console.log("🚀 Starting face swap...");
 
   // Step 1: Create the job
-  const job = await createFaceSwap(faceImageUrl, videoUrl);
-  console.log(`✅ Job created: ${job.projectId} (Cost: ${job.creditsCharged} credits)`);
+  if (!projectId) {
+    const job = await createFaceSwap(faceImageUrl, videoUrl);
+    projectId = job.projectId;
+    console.log(`Credits charged: ${job.creditsCharged}`);
+  }
+  console.log(`Project ID: ${projectId}`);
 
   // Step 2: Wait for completion
   console.log("⏳ Waiting for completion...");
-  while (true) {
-    const status = await checkJobStatus(job.projectId);
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const status = await checkJobStatus(projectId);
     console.log(`Status: ${status.status}`);
 
     if (status.status === "complete") {
-      console.log("🎉 Job completed successfully!");
+      if (!status.downloads?.length) {
+        console.log(`Project ${projectId} is complete. Check the same ID for a download link.`);
+        return null;
+      }
 
       // Step 3: Download result
       const result = await downloadVideo(status.downloads[0]);
@@ -433,10 +455,17 @@ export async function processFaceSwap(faceImageUrl, videoUrl) {
 
     await new Promise((resolve) => setTimeout(resolve, 5000)); // Wait 5 seconds
   }
+
+  console.log(`Still waiting for project ${projectId}. Set MAGIC_HOUR_PROJECT_ID to resume.`);
+  return null;
 }
 
 // Usage
-processFaceSwap("https://example.com/face.jpg", "https://example.com/video.mp4").then((result) => {
+processFaceSwap(
+  "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
+  "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
+  process.env.MAGIC_HOUR_PROJECT_ID
+).then((result) => {
   console.log("Final result:", result);
 });
 ```
