@@ -161,6 +161,12 @@ video already contains the speech to translate. Supply `assets.video_file_path`,
 and the selected `start_seconds`/`end_seconds` interval. Read the endpoint's parameter definitions
 for supported languages, duration, resolution and plan constraints.
 
+Before creating the job, [estimate the credits](/api-reference/video-projects/estimate-video-credits)
+with the same time range and resolution. For a five-second dub at 480p, pass
+`tool=ai-video-translator`, `start_seconds=0`, `end_seconds=5`, and `resolution=480p`.
+The estimate returns `estimated_credits: 240` for those settings. Check your plan and balance
+before creating the project.
+
 Translation, preservation of the speaker's voice and lip synchronization are included in one
 job. Separate voice cloning and Lip Sync calls are unnecessary for the same dub. Retain the
 returned project ID, poll [video project details](/api-reference/video-projects/get-video-details)
