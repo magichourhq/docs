@@ -302,6 +302,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	sdk "github.com/magichourhq/magic-hour-go/client"
@@ -356,15 +357,22 @@ func main() {
 				log.Fatalf("download failed: HTTP %d; retrieve the same project again for a fresh URL\n", resp.StatusCode)
 			}
 
-			out, err := os.Create(outputFile)
+			out, err := os.CreateTemp(filepath.Dir(outputFile), ".magichour-*.part")
 			if err != nil {
 				log.Fatal(err)
 			}
-			defer out.Close()
 
-			_, err = io.Copy(out, resp.Body)
-			if err != nil {
-				log.Fatal(err)
+			_, saveErr := io.Copy(out, resp.Body)
+			closeErr := out.Close()
+			if saveErr == nil {
+				saveErr = closeErr
+			}
+			if saveErr == nil {
+				saveErr = os.Rename(out.Name(), outputFile)
+			}
+			if saveErr != nil {
+				_ = os.Remove(out.Name())
+				log.Fatalf("download failed for project %s: %v", createRes.Id, saveErr)
 			}
 			fmt.Printf("file downloaded successfully to %s\n", outputFile)
 			return
@@ -437,8 +445,18 @@ async fn main() {
                     let mut response = reqwest::blocking::get(url).unwrap();
                     let output_path = "output.png";
                     if response.status().is_success() {
-                        let mut output_file = std::fs::File::create(output_path).unwrap();
-                        std::io::copy(&mut response, &mut output_file).unwrap();
+                        let partial_path = format!("{output_path}.{}.part", std::process::id());
+                        let mut output_file = std::fs::OpenOptions::new()
+                            .write(true)
+                            .create_new(true)
+                            .open(&partial_path)
+                            .unwrap();
+                        let copied = std::io::copy(&mut response, &mut output_file);
+                        drop(output_file);
+                        if let Err(error) = copied.and_then(|_| std::fs::rename(&partial_path, output_path)) {
+                            let _ = std::fs::remove_file(&partial_path);
+                            panic!("Failed to save {output_path}: {error}");
+                        }
                         println!("file downloaded successfully to {}", output_path);
                     } else {
                         eprintln!("Failed to download file: {}. Retrieve the same project again.", response.status());
@@ -646,6 +664,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	sdk "github.com/magichourhq/magic-hour-go/client"
@@ -700,15 +719,22 @@ func main() {
 				log.Fatalf("download failed: HTTP %d; retrieve the same project again for a fresh URL\n", resp.StatusCode)
 			}
 
-			out, err := os.Create(outputFile)
+			out, err := os.CreateTemp(filepath.Dir(outputFile), ".magichour-*.part")
 			if err != nil {
 				log.Fatal(err)
 			}
-			defer out.Close()
 
-			_, err = io.Copy(out, resp.Body)
-			if err != nil {
-				log.Fatal(err)
+			_, saveErr := io.Copy(out, resp.Body)
+			closeErr := out.Close()
+			if saveErr == nil {
+				saveErr = closeErr
+			}
+			if saveErr == nil {
+				saveErr = os.Rename(out.Name(), outputFile)
+			}
+			if saveErr != nil {
+				_ = os.Remove(out.Name())
+				log.Fatalf("download failed for project %s: %v", createRes.Id, saveErr)
 			}
 			fmt.Printf("file downloaded successfully to %s\n", outputFile)
 			return
@@ -790,8 +816,18 @@ async fn main() {
                     let mut response = reqwest::blocking::get(url).unwrap();
                     let output_path = "output.mp4";
                     if response.status().is_success() {
-                        let mut output_file = std::fs::File::create(output_path).unwrap();
-                        std::io::copy(&mut response, &mut output_file).unwrap();
+                        let partial_path = format!("{output_path}.{}.part", std::process::id());
+                        let mut output_file = std::fs::OpenOptions::new()
+                            .write(true)
+                            .create_new(true)
+                            .open(&partial_path)
+                            .unwrap();
+                        let copied = std::io::copy(&mut response, &mut output_file);
+                        drop(output_file);
+                        if let Err(error) = copied.and_then(|_| std::fs::rename(&partial_path, output_path)) {
+                            let _ = std::fs::remove_file(&partial_path);
+                            panic!("Failed to save {output_path}: {error}");
+                        }
                         println!("file downloaded successfully to {}", output_path);
                     } else {
                         eprintln!("Failed to download file: {}. Retrieve the same project again.", response.status());
