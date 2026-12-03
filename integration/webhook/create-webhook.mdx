@@ -414,7 +414,7 @@ If you're using webhook.site, open the received request to see its JSON body.
 If your endpoint doesn't respond with a 2xx status code, Magic Hour will retry delivery:
 
 - **Duration**: Up to 24 hours
-- **Pattern**: Exponential backoff (1s, 2s, 4s, 8s, ...)
+- **Backoff** starts at 1 minute and doubles after each failed retry, up to 60 minutes.
 - **After 24 hours**: Event marked as failed, no more retries
 
 <Info>
