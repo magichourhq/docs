@@ -88,6 +88,27 @@ The [product-source prompts](https://github.com/magichourhq/ai-video-model-bench
 deliberately exclude readable words and logos, so this run does not establish readable-label or
 logo preservation.
 
+## Check hard output requirements first
+
+Separate visual similarity from requirements you can check exactly before choosing an endpoint.
+
+| Required output                       | What to check                                                         | Magic Hour workflow                                                                                                                                  |
+| :------------------------------------ | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unchanged pixels outside an edit      | Compare protected pixels with the original                            | Image Editor has no mask request field. Composite the accepted region onto the original in your application.                                         |
+| Transparent PNG                       | Inspect actual alpha values and edges on light and dark backgrounds   | Use [Background Remover](/api-reference/image-projects/image-background-remover); inspect the cutout before delivery.                                |
+| Exact headline, supplied font or logo | Check copy, font, layout and original asset identity                  | Generate only the creative imagery, then render authoritative brand elements with a layout tool.                                                     |
+| Editable SVG                          | Inspect vector paths and shapes, rather than an embedded raster image | [Image Generator](/api-reference/image-projects/ai-image-generator) has no SVG output setting. Use a vector-producing workflow for this requirement. |
+
+When the source image, layout and brand assets already satisfy the brief, render them directly.
+A new generation adds cost and may change details the user wanted to preserve.
+
+For an agent integration, record where the agent started: web search, a connected tool catalog,
+the documentation index, an installed skill or an API schema. Check whether it found the correct
+operation, preserved the user's inputs and explicit settings, understood the payment commitment,
+and saved an accepted file. A documented route or a schema-valid request is not a completed task.
+Use the [creation MCP](/integration/model-context-protocol) to run media tools; the
+[API Docs MCP](/integration/api-docs-mcp) searches documentation.
+
 ## Set up a fair pilot
 
 1. Select representative cases before looking at provider outputs. Include ordinary inputs and

@@ -44,6 +44,20 @@ asynchronously, and duration varies with the input, selected settings, and queue
 - **Style changes** - Modify image aesthetics
 - **Content addition** - Add new elements to images
 
+### Preserve exact pixels and brand assets
+
+The [Image Editor request](/api-reference/image-projects/ai-image-editor) accepts source images and
+a prompt. It does not expose a mask field. Describing a region in the prompt does not guarantee
+that pixels outside that region stay identical.
+
+If unchanged pixels are a requirement, composite the accepted edit onto the original with your
+mask, then compare the protected pixels. Render exact lettering, supplied fonts and logos with
+your original assets in a layout tool.
+
+For a transparent cutout, use [Background Remover](/api-reference/image-projects/image-background-remover).
+Check the downloaded file's alpha channel and inspect its edges on light and dark backgrounds.
+A transparent PNG can still have halos or missing foreground detail.
+
 ## Best Practices
 
 ### Editing Instructions
