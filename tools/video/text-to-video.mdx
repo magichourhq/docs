@@ -241,7 +241,7 @@ Text to Video pricing depends on the model, resolution, and duration you choose.
 
 ## Resolution Limits
 
-Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your subscription tier. For example, `kling-3.0` supports 4k. Output defaults to `720p` on paid tiers and `480p` on the free tier. See [Resolution Limits](/billing/resolution-limits) for tier details.
+Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your subscription tier. For example, `kling-3.0` supports 4k. When you leave out both `resolution` and `style.quality_mode`, Free requests use `480p` if `model` is omitted or set to `default`. With an explicit model, the omitted resolution is `720p`. On Free, set a supported resolution such as `480p` for `ltx-2.5`. See [Resolution Limits](/billing/resolution-limits) for tier details.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
