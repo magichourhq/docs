@@ -29,7 +29,7 @@ Body Swap places the person from one image into another scene. The API combines 
 
 1. **Upload a scene image** - Choose the image whose existing person will be replaced
 2. **Upload a person image** - Provide the person you want to place into the scene
-3. **Choose a resolution** - Select 640px, 1k, 2k, or 4k
+3. **Choose a resolution** - Free supports 640px. Higher resolutions depend on your plan.
 4. **Create the job** - Submit both file paths to the API
 5. **Download the result** - Poll until complete and retrieve the generated image
 
@@ -67,7 +67,7 @@ curl --request POST \
   --data '
 {
   "name": "My Body Swap image",
-  "resolution": "1k",
+  "resolution": "640px",
   "assets": {
     "person_file_path": "api-assets/id/1234.png",
     "scene_file_path": "api-assets/id/5678.png"
