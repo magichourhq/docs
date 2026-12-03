@@ -613,7 +613,9 @@ try {
 
 Project create endpoints accept an `Idempotency-Key` header, so you can safely retry a request after a timeout or connection error. Repeating a key within 24 hours returns the original project instead of creating and charging for a new one.
 
-Keys are shared across all video, image, and audio endpoints on your account. Use a new key, such as a UUID, for each project, and reuse it only to retry that request.
+Keys are shared across all video, image, and audio endpoints on your account. A key reused for a different project can return the earlier project. Generate and save a unique key before the first submission. Keep it with the original request so a retry sends the same key and request.
+
+The examples read that saved key from `MAGIC_HOUR_REQUEST_ID`. Set it to a fresh UUID for each new project. Keep its original value when retrying the same project. If 24 hours have passed, check your [library](https://magichour.ai/my-library) for the original project before submitting again.
 
 <CodeGroup>
 
@@ -622,33 +624,47 @@ curl --request POST \
   --url https://api.magichour.ai/v1/ai-image-generator \
   --header 'authorization: Bearer <token>' \
   --header 'content-type: application/json' \
-  --header 'Idempotency-Key: 5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10' \
+  --header "Idempotency-Key: ${MAGIC_HOUR_REQUEST_ID:?Set it to the saved key for this project}" \
   --data '{"image_count": 1, "style": {"prompt": "Cool image"}}'
 ```
 
 ```python Python SDK
+import os
+
+request_id = os.environ.get("MAGIC_HOUR_REQUEST_ID")
+if not request_id:
+    raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
+
 client.v1.ai_image_generator.create(
     image_count=1,
     style={"prompt": "Cool image"},
-    request_options={"additional_headers": {"Idempotency-Key": "5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10"}},
+    request_options={"additional_headers": {"Idempotency-Key": request_id}},
 )
 ```
 
 ```typescript Node.js SDK
+const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
+if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+
 await client.v1.aiImageGenerator.create(
   { imageCount: 1, style: { prompt: "Cool image" } },
-  { additionalHeaders: { "Idempotency-Key": "5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10" } },
+  { additionalHeaders: { "Idempotency-Key": requestId } },
 );
 ```
 
 ```go Go SDK
+// Requires the fmt, net/http, and os packages.
 res, err := client.V1.AiImageGenerator.Create(
 	ai_image_generator.CreateRequest{
 		ImageCount: 1,
 		Style:      types.V1AiImageGeneratorCreateBodyStyle{Prompt: "Cool image"},
 	},
 	func(req *http.Request) error {
-		req.Header.Set("Idempotency-Key", "5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10")
+		requestID := os.Getenv("MAGIC_HOUR_REQUEST_ID")
+		if requestID == "" {
+			return fmt.Errorf("set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
+		}
+		req.Header.Set("Idempotency-Key", requestID)
 		return nil
 	},
 )
@@ -661,17 +677,26 @@ The Python and Node.js SDKs also accept the header in `generate()`:
 <CodeGroup>
 
 ```python Python SDK
+import os
+
+request_id = os.environ.get("MAGIC_HOUR_REQUEST_ID")
+if not request_id:
+    raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
+
 client.v1.ai_image_generator.generate(
     image_count=1,
     style={"prompt": "Cool image"},
-    request_options={"additional_headers": {"Idempotency-Key": "5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10"}},
+    request_options={"additional_headers": {"Idempotency-Key": request_id}},
 )
 ```
 
 ```typescript Node.js SDK
+const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
+if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+
 await client.v1.aiImageGenerator.generate(
   { imageCount: 1, style: { prompt: "Cool image" } },
-  { additionalHeaders: { "Idempotency-Key": "5f3c1b9e-8a41-4a0e-9d3e-2f6a1c7b9e10" } },
+  { additionalHeaders: { "Idempotency-Key": requestId } },
 );
 ```
 
