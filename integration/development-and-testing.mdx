@@ -157,14 +157,15 @@ try:
 
 except ApiError as e:
     code = e.status_code
-    detail = e.response.text[:300]
+    body = e.body if isinstance(e.body, dict) else {}
+    detail = body.get("message") or f"HTTP {code}"
 
     if code == 401:
         print("❌ Invalid API key. Check your credentials.")
     elif code == 402:
-        print("❌ Payment required. Add credits, subscribe, or upgrade the plan named by the error code.")
+        print(f"❌ {body.get('code') or 'Payment required'}. {detail}")
     elif code in (400, 422):
-        print(f"❌ Invalid parameters: {detail}")
+        print(f"❌ Invalid parameters. {detail}")
     elif code == 404:
         print("❌ Route or project not found. Check the resource ID.")
     elif code >= 500:
@@ -192,14 +193,15 @@ try {
 } catch (error) {
   if (!(error instanceof ApiError)) throw error;
   const statusCode = error.response.status;
+  const body = await error.response.json().catch(() => null);
+  const detail = typeof body?.message === "string" ? body.message : error.message;
   if (statusCode === 401) {
     console.log("❌ Invalid API key. Check your credentials.");
   } else if (statusCode === 402) {
-    console.log(
-      "❌ Payment required. Add credits, subscribe, or upgrade the plan named by the error code."
-    );
+    const code = typeof body?.code === "string" ? body.code : "Payment required";
+    console.log(`❌ ${code}. ${detail}`);
   } else if (statusCode === 400 || statusCode === 422) {
-    console.log(`❌ Invalid parameters: ${error.message}`);
+    console.log(`❌ Invalid parameters. ${detail}`);
     // Fix your request parameters
   } else if (statusCode === 404) {
     console.log("❌ Route or project not found. Check the resource ID.");
@@ -208,7 +210,7 @@ try {
       "❌ Server error. Check for an accepted project before retrying this creation request."
     );
   } else {
-    console.log(`❌ API error: ${error.message}`);
+    console.log(`❌ API error. ${detail}`);
     // Log error and alert monitoring system
   }
 }
