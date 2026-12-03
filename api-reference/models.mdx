@@ -260,8 +260,13 @@ duration limits and subject selection.
 
 ## Estimating before you build
 
+- **Estimate one request.** Use the read-only [video estimate](/api-reference/video-projects/estimate-video-credits),
+  [image estimate](/api-reference/image-projects/estimate-image-credits), or
+  [audio estimate](/api-reference/audio-projects/estimate-audio-credits) for a supported tool.
+  Pass the settings you intend to submit. The quote covers the credit cost of those settings.
+  Check the model and resolution limits for your plan before creating a project.
 - **Credits to dollars** — [usage-based rates](/billing/usage-based-pricing#rates-and-volume-discounts) give the per-credit price for each tier, including volume discounts.
 - **Cost calculator** — [model your monthly spend](https://magichour.ai/api?ref=docs-models#api-cost-calculator) across endpoints and volumes.
 - **Mock server** — [develop against sample responses](/integration/development-and-testing#mock-server-recommended-for-development) without spending credits.
-- **Current balance** — call [`GET /v1/account`](/api-reference/account/get-account-details) to read
-  the credits currently available to the API key's account.
+- **Current tier and balance.** Call [`GET /v1/account`](/api-reference/account/get-account-details)
+  to see the active subscription tier and available credits for the API key's account.
