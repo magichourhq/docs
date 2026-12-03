@@ -20,6 +20,7 @@ with another provider.
 | Edit a product image or campaign asset | Source images and editing instruction                 | [AI Image Editor](https://magichour.ai/products/ai-image-editor)       | [AI Image Editor](/api-reference/image-projects/ai-image-editor) | Unchanged regions, packaging, logos and text                    |
 | Animate a product photo                | Reference image and motion instruction                | [Image-to-Video](https://magichour.ai/products/image-to-video)         | [Image-to-Video](/api-reference/video-projects/image-to-video)   | Product geometry, readable labels and useful motion             |
 | Generate a scene from a brief          | Text prompt                                           | [AI Video Generator](https://magichour.ai/products/ai-video-generator) | [Text-to-Video](/api-reference/video-projects/text-to-video)     | Prompt adherence, continuity and required output settings       |
+| Dub an existing video into another language | Video with spoken dialogue and a target language | [AI Video Translator](https://magichour.ai/products/ai-video-translator) | [AI Video Translator](/api-reference/video-projects/ai-video-translator) | Meaning, names, voice and lip timing |
 | Sync footage to a new voiceover        | Existing video and replacement audio                  | [Lip Sync](https://magichour.ai/products/lip-sync)                     | [Lip Sync](/api-reference/video-projects/lip-sync)               | Mouth timing, identity, pauses and cuts                         |
 | Make a portrait speak                  | Portrait and supported speech input                   | [Talking Photo](https://magichour.ai/products/ai-talking-photo)        | [Talking Photo](/api-reference/video-projects/ai-talking-photo)  | Facial motion, identity and speech timing                       |
 | Create a presenter-style product ad    | Prepared presenter/product image, script and duration | [AI UGC Generator](https://magichour.ai/products/ai-ugc-ad-generator)  | [UGC API contract](/api-reference/video-projects/ai-ugc-ad-generator)            | Accuracy of claims, disclosure and suitability for the campaign |
@@ -53,9 +54,19 @@ appearance and claims before accepting the result.
 
 ## Localization: existing footage or a still portrait?
 
+Use [AI Video Translator](/api-reference/video-projects/ai-video-translator) to dub an existing
+video into another language. To dub a training video into Spanish, set `target_language` to
+`Spanish`. The completed project provides a dubbed video with lip sync. The
+[dubbing recipe](/get-started/starter-recipes#dub-an-existing-video-into-another-language)
+shows how to estimate the cost for a short section and retrieve the result.
+
 Choose lip sync when you already have a video and replacement audio. Choose talking photo when
 you start with a still portrait. Translating a script and producing the approved voiceover are
 separate decisions from matching a speaker's mouth to audio.
+
+For captions embedded in the dub, pass the completed video to
+[Auto Subtitle Generator](/tools/video/auto-subtitle-generator). Choose a subtitle workflow
+that exports SRT or VTT if you need a separate subtitle file for your training platform.
 
 For client work, follow the [agency lip-sync pilot](/integration/agency-lip-sync). Test difficult
 shots separately rather than assuming results on a clear front-facing speaker transfer to cuts,
