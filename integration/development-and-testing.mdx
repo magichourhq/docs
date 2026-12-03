@@ -236,6 +236,10 @@ while time.monotonic() < deadline:
     status = client.v1.image_projects.get(id=job_id)
 
     if status.status == "complete":
+        if not status.downloads:
+            raise RuntimeError(
+                f"Job {job_id} completed without a download link. Check the same project in Magic Hour."
+            )
         download_url = status.downloads[0].url
         break
 
@@ -276,7 +280,9 @@ while (Date.now() < deadline) {
   const status = await client.v1.imageProjects.get({ id: jobId });
 
   if (status.status === "complete") {
-    // Success - download result
+    if (status.downloads.length === 0) {
+      throw new Error(`Job ${jobId} completed without a download link. Check the same project in Magic Hour.`);
+    }
     downloadUrl = status.downloads[0].url;
     break;
   } else if (status.status === "error" || status.status === "canceled") {
