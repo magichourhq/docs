@@ -181,8 +181,12 @@ done < targets.txt
 
 Each `batch-logs/000.log` file contains the project ID, final charge, and expiring download URL, or
 the error that needs review. A matching `.complete` marker appears only after the single-photo script
-exits successfully. Completed items are skipped on rerun. A log without a completion marker stops
-the batch so an uncertain submission is not silently repeated.
+exits successfully. A log without a completion marker stops the batch so an uncertain submission is
+not silently repeated.
+
+To resume, use the same source face and keep `targets.txt` unchanged. The runner uses row numbers
+to find completed items. If you change either input, reconcile any pending jobs in the original folder
+before starting the new batch in a separate folder.
 
 Download each completed output before its URL expires. Keep failed, timed-out, and completed work in
 distinct states.
