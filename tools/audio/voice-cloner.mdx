@@ -1,7 +1,7 @@
 ---
 title: AI Voice Cloner API
 sidebarTitle: Voice Cloner
-description: Clone any voice and generate realistic speech audio from text using custom voice samples.
+description: Generate speech from text with a voice recording you have permission to use.
 ---
 
 ## Overview
@@ -10,9 +10,11 @@ AI Voice Cloner creates realistic speech audio from text by cloning voices from 
 
 The API accepts a voice sample and text in `style.prompt` (up to 5,000 characters). Optional `style.language` accepts a canonical lowercase language name and defaults to `auto`; optional `style.speed` accepts 0.75–1.30 and defaults to 1. See the [endpoint reference](/api-reference/audio-projects/ai-voice-cloner) for current language options.
 
+Use a recording you have permission to use. Obtain any rights and consents required for the voice under the [Terms of Service](https://magichour.ai/terms-of-service).
+
 ## How It Works
 
-1. **Upload voice sample** - Provide an audio file of the voice you want to clone
+1. **Provide a voice sample** - Use a direct audio URL, an uploaded file path, or an audio asset you have saved
 2. **Write the text** - Enter the text you want spoken in the cloned voice
 3. **API clones and generates** - AI analyzes the voice and synthesizes speech
 4. **Download the result** - Retrieve your audio file with the cloned voice
@@ -20,11 +22,17 @@ The API accepts a voice sample and text in `style.prompt` (up to 5,000 character
 ## Use Cases
 
 - **Content creation** - Clone your own voice for consistent narration
-- **Voice preservation** - Preserve voices of loved ones or historical figures
+- **Voice preservation** - Preserve a voice recording you have permission to use
 - **Multilingual content** - Create content in your voice across languages
 - **Personalized assistants** - Custom voice for virtual assistants and chatbots
 - **Accessibility** - Text-to-speech with your own voice
 - **Entertainment** - Create audio content with specific voice characteristics
+
+## Reuse a saved voice recording
+
+Call [`GET /v1/saved-items?type=voice`](/api-reference/files/list-saved-items) with the API key for the account that saved the voice. Select the audio asset and pass its `file_path` to `assets.audio_file_path`. The clone request returns an audio project ID for the generated speech.
+
+For a preset voice in [Voice Generator](/api-reference/audio-projects/ai-voice-generator), get its ID from [`GET /v1/voices`](/api-reference/audio-projects/list-voices) and pass it to `style.voice_name`.
 
 ## Voice Sample Requirements
 
