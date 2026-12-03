@@ -377,22 +377,15 @@ print("Check your webhook.site browser tab for the webhook delivery!")
 </Step>
 
 <Step title="Verify webhook delivery">
-Within seconds, you should see webhook events in your console:
+If you're using a sample server, its console shows the completion event.
 
 ```
 Received event: image.completed
 🖼️ Image processing completed
-Payload: {
-  "id": "clx7uu86w0a5qp55yxz315r6r",
-  "status": "complete",
-  "downloads": [
-    {
-      "url": "https://videos.magichour.ai/id/output.png",
-      "expires_at": "2024-10-19T05:16:19.027Z"
-    }
-  ]
-}
 ```
+
+If you're using webhook.site, open the received request and look for `"type": "image.completed"`
+in its JSON body.
 
 **Success!** 🎉 Your webhook is working end-to-end.
 
@@ -401,8 +394,13 @@ Payload: {
 
 ## Step 5: Download Your Result
 
-Copy the full `payload.downloads[0].url` from your `image.completed` event, including the query
-string. Paste it in place of `PASTE_FULL_DOWNLOAD_URL`.
+- **Sample server**. Copy the image project ID from the response to your test API call. Pass it to
+  [Get image details](/api-reference/image-projects/get-image-details) with the same account's API
+  key. Once `status` is `complete`, copy `downloads[0].url` from the response.
+- **webhook.site**. Copy `payload.downloads[0].url` from the JSON body of the `image.completed`
+  event.
+
+Paste the full URL, including its query string, in place of `PASTE_FULL_DOWNLOAD_URL`.
 For Python, install Requests with `pip install requests`.
 
 <CodeGroup>
