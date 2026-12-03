@@ -119,7 +119,7 @@ import os
 
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
-result = client.v1.image_to_video.generate(
+job = client.v1.image_to_video.create(
     assets={
         "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg"
     },
@@ -130,19 +130,22 @@ result = client.v1.image_to_video.generate(
     name="Sunset Animation",
     model="ltx-2.5",
     resolution="480p",
+)
+print(f"Project ID: {job.id}", flush=True)
+
+result = client.v1.video_projects.check_result(
+    id=job.id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Video complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {job.id}: {result.status}. No video saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -150,37 +153,42 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.imageToVideo.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg",
-    },
-    style: {
-      prompt:
-        "Sunset landscape with subtle camera movement, gentle parallax effect, cinematic depth",
-    },
-    endSeconds: 5,
-    name: "Sunset Animation",
-    model: "ltx-2.5",
-    resolution: "480p",
+const job = await client.v1.imageToVideo.create({
+  assets: {
+    imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg",
   },
+  style: {
+    prompt:
+      "Sunset landscape with subtle camera movement, gentle parallax effect, cinematic depth",
+  },
+  endSeconds: 5,
+  name: "Sunset Animation",
+  model: "ltx-2.5",
+  resolution: "480p",
+});
+console.log(`Project ID: ${job.id}`);
+
+const result = await client.v1.videoProjects.checkResult(
+  { id: job.id },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-if (result.status === "complete") {
-  console.log(`✅ Video complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${job.id}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
+console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+If polling times out or the file does not save, [recover the video with the same project ID](/get-started/starter-recipes#recover-a-result-without-generating-again). In Node.js, call `checkResult` with that ID again.
 
 ## Pricing
 
@@ -190,7 +198,7 @@ For example, the five-second `ltx-2.5` request at `480p` without audio above use
 
 ## Resolution Limits
 
-Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your subscription tier. For example, `kling-3.0` supports 4k. Output defaults to `720p` on paid tiers and `480p` on the free tier. See [Resolution Limits](/billing/resolution-limits) for tier details.
+Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your subscription tier. For example, `kling-3.0` supports 4k. If you omit both `resolution` and the legacy quality override, the default is `720p`. On the Free plan, leaving `model` unset or set to `default` uses `480p` instead. When you choose a model explicitly on Free, pass a supported resolution such as `480p` for `ltx-2.5`. See [Resolution Limits](/billing/resolution-limits) for tier details.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
