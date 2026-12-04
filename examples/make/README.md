@@ -2,7 +2,11 @@
 
 Production module definitions for the Magic Hour custom app. Each module directory contains Communication, Mappable parameters (`expect.json`), and Interface blocks for the Make Apps Editor. Connection authorization, API errors, and log sanitization are inherited from the app Base. Keep the Base fixed to Magic Hour and redact the Authorization header. All module requests disable GET and non-GET redirects.
 
-## Configure in the Make Apps Editor
+## Use the verified Make app
+
+In the Make scenario editor, search for **Magic Hour** and add a generation action. Connect your Magic Hour API key when Make prompts you, then follow [Create and retrieve a generation](#create-and-retrieve-a-generation). Find the verified app in the [Make integrations directory](https://www.make.com/integrations/magic-hour).
+
+## Configure a private app in the Make Apps Editor
 
 Create a private app named Magic Hour. Paste `base.json` into Base. Add an API Key connection and paste `connection/communication.json` into Communication and `connection/parameters.json` into Parameters. Do not put an API key in Base, Common data, or any source file. Connection metadata identifies the authenticated account by email, falling back to its account ID when email is unavailable.
 
@@ -18,7 +22,7 @@ Create the modules below using Blank Module and attach the API Key connection. F
 | `getGenerationStatus` | Get generation status      | Action           |
 | `makeApiCall`         | Make an API call           | Universal / REST |
 
-After changing these definitions, re-run the native scenarios for every module, including an API error and a universal-module POST with an object body, before requesting Make review. These definitions do not imply a public Marketplace listing.
+After changing these definitions, re-run the native scenarios for every module, including an API error and a universal-module POST with an object body, before requesting Make review.
 
 ## Create and retrieve a generation
 
