@@ -89,13 +89,16 @@ falls below the threshold, Auto Reload buys the credits using your saved payment
 balance is already below the threshold when you save, the first reload is charged right away. You
 can change the settings or turn it off in the same place.
 
-Set the threshold to at least the cost of your largest request. A reload starts only after a charge
-takes the balance below the threshold. If a request costs more than your remaining balance while the
-balance is still above the threshold, the request is rejected and no reload starts.
+Auto Reload starts a reload when you save the settings with your balance below the threshold, or
+when a charge leaves your balance below it. A rejected request is never charged, so it never starts
+a reload. Set the threshold to at least the cost of your largest request so a single large request
+is not rejected while your balance is still above the threshold.
 
-If a request is rejected for insufficient credits, check the balance and Auto Reload status with
-[`GET /v1/account`](/api-reference/account/get-account-details). If no reload is pending, buy credits
-or lower the request cost before trying again.
+If a request is rejected for insufficient credits, call
+[`GET /v1/account`](/api-reference/account/get-account-details). While `auto_reload.status` is
+`auto_reload_pending`, check again shortly. Resubmit the request once `credits` reaches the
+rejection's `credits_required`. If the balance is still short and no reload is pending, buy credits
+or lower the request cost.
 
 ## Estimate Your Cost
 
