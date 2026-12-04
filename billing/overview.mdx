@@ -83,12 +83,19 @@ workloads keep running without manual top-ups. It works with or without a subscr
 To turn it on, open **Pay as you go** in
 [Developer Hub → Analytics & Billing](https://magichour.ai/developer?tab=analytics-billing), or
 open **My Plan** in [Settings](https://magichour.ai/settings) and choose **Auto Reload**. Set a
-low-balance threshold, choose the packs to add, and set a monthly spending limit. When your balance
-falls below the threshold, Auto Reload buys the selected packs using your saved payment method. You
+low-balance threshold and the **Credits per reload** to add. The reload must add at least as many
+credits as the threshold. You can also set an optional monthly spending limit. When your balance
+falls below the threshold, Auto Reload buys the credits using your saved payment method. If your
+balance is already below the threshold when you save, the first reload is charged right away. You
 can change the settings or turn it off in the same place.
 
+Set the threshold to at least the cost of your largest request. A reload starts only after a charge
+takes the balance below the threshold. If a request costs more than your remaining balance while the
+balance is still above the threshold, the request is rejected and no reload starts.
+
 If a request is rejected for insufficient credits, check the balance and Auto Reload status with
-[`GET /v1/account`](/api-reference/account/get-account-details) before trying again.
+[`GET /v1/account`](/api-reference/account/get-account-details). If no reload is pending, buy credits
+or lower the request cost before trying again.
 
 ## Estimate Your Cost
 
