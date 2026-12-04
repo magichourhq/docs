@@ -76,11 +76,12 @@ in [Authentication](/get-started/authentication).
    until the status is `complete`, `error`, or `canceled`.
 3. When complete, use the temporary URL in `downloads` before it expires.
 
-The remaining requests require media you supply. The upload flow is useful when
-you do not want to expose a public input URL: choose a PNG as the binary body of
-request 09 after request 08 creates the upload URL. Once request 09 succeeds,
-`image_url` points to the uploaded PNG. If the upload fails, retry request 09 or
-run request 08 again if the upload URL expired.
+The remaining requests require media you supply. To upload a local PNG, use
+requests 08 and 09 from the
+[downloadable collection](/postman/magic-hour.postman_collection.json). Request 08
+creates the upload URL. In request 09, select the PNG as the binary body. This
+collection updates `image_url` only after request 09 succeeds. If the upload fails,
+retry request 09 or run request 08 again if the upload URL expired.
 
 ## Credential and output hygiene
 
