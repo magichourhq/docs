@@ -86,7 +86,8 @@ open **My Plan** in [Settings](https://magichour.ai/settings) and choose **Auto 
 low-balance threshold and the **Credits per reload** to add. The reload must add at least as many
 credits as the threshold. You can also set an optional monthly spending limit. When your balance
 falls below the threshold, Auto Reload buys the credits using your saved payment method. If your
-balance is already below the threshold when you save, the first reload is charged right away. You
+balance is already below the threshold when you save, a reload starts right away and the credits
+appear once payment succeeds. You
 can change the settings or turn it off in the same place.
 
 Auto Reload starts a reload when you save the settings with your balance below the threshold, or
@@ -97,8 +98,8 @@ is not rejected while your balance is still above the threshold.
 If a request is rejected for insufficient credits, call
 [`GET /v1/account`](/api-reference/account/get-account-details). While `auto_reload.status` is
 `auto_reload_pending`, check again shortly. Resubmit the request once `credits` reaches the
-rejection's `credits_required`. If the balance is still short and no reload is pending, buy credits
-or lower the request cost.
+rejection's `credits_required`. If the balance is still short and no reload is pending, wait a few
+seconds and check again before you buy credits or lower the request cost.
 
 ## Estimate Your Cost
 
