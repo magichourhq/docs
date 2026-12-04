@@ -1,7 +1,7 @@
 ---
 title: Magic Hour API Pricing
 sidebarTitle: Pricing Overview
-description: Understand API credits and choose a subscription, one-time credit packs, or usage-based billing.
+description: Understand API credits and choose a subscription or one-time credit packs with optional Auto Reload.
 ---
 
 ## How API Pricing Works
@@ -10,28 +10,26 @@ Every generation uses credits. The number of credits depends on the model, outpu
 resolution, and other request options. See [models and credit costs](/api-reference/models) for the
 exact cost of each endpoint.
 
-You can fund API usage in three ways:
+You can fund API usage in two ways:
 
 - **Subscription plans** include prepaid credits and plan benefits for a fixed monthly or annual
   price.
-- **Credit packs** are one-time prepaid top-ups with no recurring subscription.
-- **Usage-based billing** invoices the credits you actually use each month and applies graduated
-  volume discounts. It currently requires setup assistance.
+- **Credit packs** are one-time prepaid top-ups with no recurring subscription. Turn on
+  [Auto Reload](#auto-reload) to buy packs automatically when your balance runs low.
 
 Unused prepaid credits from subscriptions and credit packs never expire.
 
 ## Choose a Payment Method
 
-|                      | Subscription plans                | Credit packs                              | Usage-based billing                 |
-| :------------------- | :-------------------------------- | :---------------------------------------- | :---------------------------------- |
-| **Payment timing**   | Before use                        | Before use                                | After use                           |
-| **Billing**          | Monthly or annual                 | One-time purchase                         | Monthly invoice                     |
-| **Best for**         | Predictable, ongoing usage        | One-time work or occasional spikes        | Variable or high-volume usage       |
-| **Credits**          | Included with each billing period | Added immediately                         | Charged as consumed                 |
-| **Unused credits**   | Never expire                      | Never expire                              | Not applicable                      |
-| **Volume discounts** | Annual plan discount              | Varies by active offer                    | Graduated monthly usage discounts   |
-| **Plan benefits**    | Included                          | Watermark-free exports and commercial use | Based on the selected usage tier    |
-| **Availability**     | Self-serve                        | Self-serve                                | Setup assistance currently required |
+|                      | Subscription plans                | Credit packs                                      |
+| :------------------- | :-------------------------------- | :------------------------------------------------ |
+| **Payment timing**   | Before use                        | Before use                                        |
+| **Billing**          | Monthly or annual                 | One-time purchase, or automatic with Auto Reload  |
+| **Best for**         | Predictable, ongoing usage        | One-time work, occasional spikes, variable volume |
+| **Credits**          | Included with each billing period | Added immediately                                 |
+| **Unused credits**   | Never expire                      | Never expire                                      |
+| **Volume discounts** | Annual plan discount              | Varies by active offer                            |
+| **Plan benefits**    | Included                          | Watermark-free exports and commercial use         |
 
 ### Subscription Plans
 
@@ -67,15 +65,8 @@ single pixel cap for the whole plan. See [resolution](/billing/resolution-limits
 
 Buy credits once without starting a subscription. Packs work well for one-time projects,
 occasional usage, or temporary spikes. Credits are added immediately and never expire.
-
-If Auto Reload is available on your account, sign in and open **My Plan** in
-[Settings](https://magichour.ai/settings). Choose **Auto Reload**, set a low-balance threshold,
-choose the packs to add, and set a monthly spending limit. When your balance falls below the
-threshold, Auto Reload can buy the selected packs using your saved payment method. You can change
-the settings or turn it off in My Plan.
-
-If a request is rejected for insufficient credits, check the balance and Auto Reload status with
-[`GET /v1/account`](/api-reference/account/get-account-details) before trying again.
+In [Developer Hub → Analytics & Billing](https://magichour.ai/developer?tab=analytics-billing),
+choose **Buy credits** for a one-time purchase.
 
 Pack sizes, prices, and discounts vary by active offer. Check the pricing page
 and final checkout for the current offer.
@@ -83,25 +74,39 @@ and final checkout for the current offer.
 Credit packs include watermark-free exports and commercial use, subject to the
 [Terms of Service](https://magichour.ai/terms-of-service) and applicable content rights. A pack alone
 does not unlock models, resolutions, upload limits, or web concurrency reserved for a paid plan.
-In [Developer Hub → Analytics & Billing](https://magichour.ai/developer?tab=analytics-billing),
-choose **Buy credits** for a one-time purchase or turn on **Pay as you go** for automatic refills.
 
-### Usage-Based Billing
+### Auto Reload
 
-Pay monthly for the credits you use. Rates use graduated bands, so credits in higher-volume bands
-cost less. This option fits variable or high-volume API workloads that are difficult to prepay.
+Auto Reload buys credit packs for you when your balance runs low, so variable or high-volume API
+workloads keep running without manual top-ups. It works with or without a subscription.
 
-Usage-based billing is currently available by request. Contact
-[support@magichour.ai](mailto:support@magichour.ai) or use the website chat for setup assistance.
+To turn it on, open **Pay as you go** in
+[Developer Hub → Analytics & Billing](https://magichour.ai/developer?tab=analytics-billing), or
+open **My Plan** in [Settings](https://magichour.ai/settings) and choose **Auto Reload**. Set a
+low-balance threshold and the **Credits per reload** to add. The reload must add at least as many
+credits as the threshold. You can also set an optional monthly spending limit. When your balance
+falls below the threshold, Auto Reload buys the credits using your saved payment method. If your
+balance is already below the threshold when you save, a reload starts right away and the credits
+appear once payment succeeds. You can change the settings or turn it off in the same place.
 
-<Card
-  title="Usage-Based Billing Details"
-  icon="chart-line"
-  href="/billing/usage-based-pricing"
-  horizontal
->
-  View per-credit rates, volume discounts, and setup steps
-</Card>
+Auto Reload starts a reload when you save the settings with your balance below the threshold, or
+when a charge leaves your balance below it. A rejected request is never charged, so it never starts
+a reload. Set the threshold to at least the cost of your largest request so a single large request
+is not rejected while your balance is still above the threshold.
+
+If a request is rejected for insufficient credits, call
+[`GET /v1/account`](/api-reference/account/get-account-details). While `auto_reload.status` is
+`auto_reload_pending`, check again shortly. Resubmit the request once `credits` covers its cost: the
+rejection's `credits_required`, or a [credit estimate](#run-a-credit-estimate) for the same request
+if the rejection omits it. If the balance is still short and no reload is pending, wait a few
+seconds and check again before you buy credits or lower the request cost.
+
+Two statuses mean Auto Reload is blocked until you act:
+
+- `payment_failed`: the last reload payment failed, and Auto Reload is paused. Update your payment
+  method in [Settings](https://magichour.ai/settings) to resume it.
+- `spending_limit_reached`: the next reload would pass your monthly spending limit. Raise the limit
+  in your Auto Reload settings, or buy credits manually until the next month.
 
 ## Estimate Your Cost
 
@@ -114,8 +119,7 @@ Usage-based billing is currently available by request. Contact
    For video tools billed by the frame, the submission estimate may differ from the final charge.
 2. Multiply by your expected monthly generations, including higher-resolution or longer outputs.
 3. Use the [API cost calculator](https://magichour.ai/api?ref=docs-billing-overview#api-cost-calculator)
-   to estimate your credit use and review prepaid options. For monthly invoicing, see the
-   [usage-based billing rates and setup steps](/billing/usage-based-pricing).
+   to estimate your credit use and compare subscriptions with credit packs.
 
 <Info>
   **Not sure?** Start with the Free tier. Starter credits and account-specific rewards may be
