@@ -149,10 +149,14 @@ guidance, not a guarantee that labels, logos, or product details remain exact.
    100 five-second Kling 3.0 clips use 30,000 credits. Three attempts per SKU use 90,000 credits.
 5. Download completed outputs to your own storage and review each clip before marking the SKU ready.
 
-The endpoint creates one project per image; it does not accept a catalog in one request. A request
-timeout can conceal an accepted job, so reconcile the project before retrying to avoid duplicate
-spend. For a production catalog, use a durable queue, bounded concurrency, webhooks, and explicit
-per-item state in your database.
+The endpoint creates one project per image; it does not accept a catalog in one request.
+If a create request times out, use the
+[safe retry steps](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+to find the original project. Before starting another batch, check `credits_charged` for every
+project and count any charge still reported on failed jobs. Check your
+[account balance](/api-reference/account/get-account-details) and leave room for frame-based
+charges that can still change. For a production catalog, use a durable queue, bounded concurrency,
+webhooks, and explicit per-item state in your database.
 
 ## Dub an existing video into another language
 
