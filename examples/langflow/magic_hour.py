@@ -20,7 +20,7 @@ class MagicHourMCPComponent(MCPToolsComponent):
         SecretStrInput(
             name="api_key",
             display_name="Magic Hour API Key",
-            info="Create a key at https://magichour.ai/developer. Generations consume credits.",
+            info="Open API Keys at https://magichour.ai/developer?tab=api-keys to create a key. Generations consume credits.",
             required=True,
             real_time_refresh=True,
         ),
