@@ -345,7 +345,7 @@ export function App({
       <Button
         variant="tertiary"
         onClick={() =>
-          openLink("https://magichour.ai/developer?utm_source=canva&utm_medium=integration")
+          openLink("https://magichour.ai/developer?tab=api-keys&utm_source=canva&utm_medium=integration")
         }
       >
         {formatMessage({

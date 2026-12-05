@@ -5,7 +5,7 @@ export const apiKey = {
   label: "Magic Hour API Key",
   secret: true,
   description:
-    "Create a key in [Developer Hub](https://magichour.ai/developer?utm_source=pipedream&utm_medium=integration&utm_campaign=api_distribution). API calls use your Magic Hour credits.",
+    "Create a key in [Developer Hub](https://magichour.ai/developer?tab=api-keys&utm_source=pipedream&utm_medium=integration&utm_campaign=api_distribution). API calls use your Magic Hour credits.",
 };
 
 export const name = { type: "string", label: "Project Name", optional: true };

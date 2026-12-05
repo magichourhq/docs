@@ -28,7 +28,7 @@ Your API key stays in the plugin UI's session memory. Only the selected layer is
 
 **Setup instructions:** https://docs.magichour.ai/integration/figma
 
-**Get an API key:** https://magichour.ai/developer?utm_source=figma&utm_medium=integration
+**Get an API key:** https://magichour.ai/developer?tab=api-keys&utm_source=figma&utm_medium=integration
 
 **Support:** support@magichour.ai
 

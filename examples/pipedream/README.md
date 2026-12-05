@@ -6,7 +6,7 @@ Generate images, animate product photos, edit images, swap faces, and create tal
 
 ## Install
 
-Requires Node.js 22+, a Pipedream workspace, and a [Magic Hour API key](https://magichour.ai/developer?utm_source=pipedream&utm_medium=integration&utm_campaign=api_distribution). Generation consumes Magic Hour credits; Pipedream execution has its own plan limits and pricing.
+Requires Node.js 22+, a Pipedream workspace, and a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys&utm_source=pipedream&utm_medium=integration&utm_campaign=api_distribution). Generation consumes Magic Hour credits; Pipedream execution has its own plan limits and pricing.
 
 ```sh
 git clone https://github.com/magichourhq/docs.git
