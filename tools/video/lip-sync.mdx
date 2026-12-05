@@ -5,6 +5,7 @@ description: Synchronize lip movements in videos with new audio tracks.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
+import { VideoPlayer } from "/snippets/video-player.mdx";
 
 ## Overview
 
@@ -52,6 +53,41 @@ For a complete voice-to-video workflow, follow the [lip-sync starter recipe](/ge
 - **Accessibility** - Add voiceovers to silent video content
 
 For client localization projects, use the [agency lip-sync pilot](/integration/agency-lip-sync) to compare matched clips, review outputs and track delivery cost.
+
+## Replace dialogue in the same language
+
+Use Lip Sync when you have an existing speaker video and a newly recorded line, including an
+English video with replacement English WAV audio. Translation is optional. Supply the approved
+recording as `assets.audio_file_path`; Lip Sync uses that audio to animate the mouth.
+
+1. In your video editor, export a short single-speaker clip containing the line to replace. Keep
+   the original clip and surrounding shots in your timeline.
+2. Record the replacement line to fit that clip, including its pauses. Follow the
+   [video and audio requirements](#best-practices) below, and check that the final word fits.
+3. Use the [starter recipe](/get-started/starter-recipes) with your
+   exported video and replacement recording. Set `start_seconds=0` and `end_seconds` to the
+   exported clip's duration. Start with one short test and a fixed retry allowance using the
+   [per-frame rates](#pricing).
+4. Watch the returned clip with sound. Check mouth timing, identity, scene details, duration and
+   the complete final word before placing it back into your original edit. Retain your original
+   music and effects tracks separately for the final mix.
+
+For example, a corrected product name in one shot can be tested as its own clip while the other
+approved shots stay in your editor. Review the generated clip before replacing anything; matching
+the new speech does not guarantee that every visual detail or the original timing is preserved.
+
+### Supplied-audio example
+
+This fictional presenter says, "Our new offer starts on Friday." The source is a silent synthetic
+video; the result demonstrates lip sync to supplied English audio, rather than replacement of
+existing speech. It uses the first two seconds of the
+[source clip](/integration/images/agency-lip-sync-source.mp4).
+
+<VideoPlayer src="/integration/images/supplied-english-lip-sync.mp4" />
+
+The Standard Lip Sync job rendered 48 frames at 24 fps and charged 48 credits. Generating the
+replacement speech used another 4 credits, for 52 credits total. This is one synthetic example;
+test your own footage and recording before committing to a larger batch.
 
 ## Best Practices
 
