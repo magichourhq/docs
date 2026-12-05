@@ -121,7 +121,7 @@
                         "cancel_at_period_end"
                       ],
                       "nullable": true,
-                      "description": "Details of the account's subscription plan. `null` if the account has no subscription, e.g. a free account, an account that only purchased credit packs, or an account on usage-based API pricing.\n\nReflects the plan currently configured on the subscription. If a plan change is scheduled, `tier` stays on the current plan until the next payment succeeds, so `tier` and `name` can briefly disagree."
+                      "description": "Details of the account's subscription plan. `null` if the account has no subscription, e.g. a free account or an account that only purchased credit packs.\n\nReflects the plan currently configured on the subscription. If a plan change is scheduled, `tier` stays on the current plan until the next payment succeeds, so `tier` and `name` can briefly disagree."
                     },
                     "auto_reload": {
                       "type": "object",
@@ -2351,12 +2351,12 @@
                     "width": {
                       "type": "integer",
                       "description": "The width of the final output video. A value of -1 indicates the width can be ignored.",
-                      "example": 512
+                      "example": 1200
                     },
                     "height": {
                       "type": "integer",
                       "description": "The height of the final output video. A value of -1 indicates the height can be ignored.",
-                      "example": 960
+                      "example": 674
                     },
                     "enabled": {
                       "type": "boolean",
@@ -2413,12 +2413,12 @@
                           "url": {
                             "type": "string",
                             "format": "uri",
-                            "example": "https://videos.magichour.ai/id/output.mp4"
+                            "example": "https://d28dkohlqf5vwj.cloudfront.net/api-assets/examples/face-swap-compressed.mp4"
                           },
                           "expires_at": {
                             "type": "string",
                             "format": "date-time",
-                            "example": "2024-10-19T05:16:19.027Z"
+                            "example": "2099-01-01T00:00:00.000Z"
                           }
                         },
                         "required": ["url", "expires_at"],
@@ -8329,12 +8329,12 @@
                           "url": {
                             "type": "string",
                             "format": "uri",
-                            "example": "https://videos.magichour.ai/id/output.png"
+                            "example": "https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png"
                           },
                           "expires_at": {
                             "type": "string",
                             "format": "date-time",
-                            "example": "2024-10-19T05:16:19.027Z"
+                            "example": "2099-01-01T00:00:00.000Z"
                           }
                         },
                         "required": ["url", "expires_at"],
@@ -11775,7 +11775,7 @@
                   "resolution": {
                     "type": "string",
                     "enum": ["640px", "1k", "2k", "4k"],
-                    "description": "Output resolution. Determines credits charged for the run.",
+                    "description": "Output resolution. On Free, use 640px. Resolution determines the credits charged.",
                     "example": "640px"
                   },
                   "assets": {
@@ -13282,12 +13282,12 @@
                           "url": {
                             "type": "string",
                             "format": "uri",
-                            "example": "https://videos.magichour.ai/id/output.wav"
+                            "example": "https://docs.magichour.ai/get-started/images/voicegeneratorexample1.mp3"
                           },
                           "expires_at": {
                             "type": "string",
                             "format": "date-time",
-                            "example": "2024-10-19T05:16:19.027Z"
+                            "example": "2099-01-01T00:00:00.000Z"
                           }
                         },
                         "required": ["url", "expires_at"],
@@ -15447,7 +15447,6 @@
                           "Dan Le Batard",
                           "Slash (musician)",
                           "James Hetfield",
-                          "Dave Grohl",
                           "Chris Cornell",
                           "Axl Rose",
                           "Robert Plant",
