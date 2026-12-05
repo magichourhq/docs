@@ -16,7 +16,7 @@ The shared REST transport is bundled from `../vercel-ai-sdk/src/client.ts`, so k
 1. In **Figma Desktop**, choose **Plugins → Development → New Plugin**, select a plugin with a UI, and create it to obtain your own Figma-assigned plugin ID.
 2. Add that assigned `id` to this directory's `manifest.json`. Do not invent an ID or reuse another publisher's ID.
 3. Import this directory's manifest through **Plugins → Development → Import plugin from manifest**. Run the plugin in a Design file.
-4. Enter your [Magic Hour API key](https://magichour.ai/developer?utm_source=figma&utm_medium=integration), describe the image, choose a model/resolution, and generate. Each generation consumes API credits. The key stays in the UI's session memory; it is not embedded in source, stored in client storage, or sent to the canvas bridge.
+4. Enter your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys&utm_source=figma&utm_medium=integration), describe the image, choose a model/resolution, and generate. Each generation consumes API credits. The key stays in the UI's session memory; it is not embedded in source, stored in client storage, or sent to the canvas bridge.
 5. For editing, select one exportable layer, choose **Edit selection**, and describe the edit. The selected layer is uploaded as PNG. **Replace the original layer's fill** is opt-in; otherwise insertion creates a new image. Replacement uses the captured original layer ID even if the selection changes while waiting.
 
 The MVP offers Flux 2 Klein and Qwen Image 2.1 at 640px/1K/2K, with square, landscape, and portrait output. It handles images only. Model/plan availability is checked by the API.

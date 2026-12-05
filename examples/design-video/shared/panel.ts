@@ -17,7 +17,7 @@ export function mountPanel(host: EditorHost, requireGenerationConsent = false) {
   <section id="result" hidden aria-label="Generated video"><video id="video" controls muted loop playsinline></video><button id="insert">Add video to design</button></section>
   <details id="recovery"><summary>Resume an existing generation</summary><label>Video project ID<input id="project" autocomplete="off" spellcheck="false"></label><button id="resume" class="secondary">Resume generation</button><p class="hint">Retrieves the existing project without another generation charge. Stop waiting leaves the server job running.</p></details>
   <button id="reset" class="quiet" hidden>New generation</button>
-  <footer><a href="https://magichour.ai/developer?utm_source=design-integration&utm_medium=integration" target="_blank" rel="noreferrer">Get API key</a><a href="https://docs.magichour.ai/pricing" target="_blank" rel="noreferrer">API pricing</a><a href="https://magichour.ai/privacy-policy" target="_blank" rel="noreferrer">Privacy</a><a href="mailto:support@magichour.ai">Support</a></footer>
+  <footer><a href="https://magichour.ai/developer?tab=api-keys&utm_source=design-integration&utm_medium=integration" target="_blank" rel="noreferrer">Get API key</a><a href="https://docs.magichour.ai/pricing" target="_blank" rel="noreferrer">API pricing</a><a href="https://magichour.ai/privacy-policy" target="_blank" rel="noreferrer">Privacy</a><a href="mailto:support@magichour.ai">Support</a></footer>
   <p class="hint">Your prompt and chosen image go to Magic Hour. The finished video is copied into your design when you click Add.</p></main>`;
   const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const key = el<HTMLInputElement>("key"),
