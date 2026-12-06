@@ -94,7 +94,7 @@ you intend to submit.
 
 ### Environment Configuration
 
-Use environment variables to switch between mock and production:
+These examples use the mock server unless you explicitly set `ENV=production` (Python) or `NODE_ENV=production` (Node.js); production generation requests can spend credits.
 
 <CodeGroup>
 
@@ -105,7 +105,7 @@ from magic_hour.environment import Environment
 
 # Switch environments based on ENV variable
 # Environment.ENVIRONMENT is the production API (https://api.magichour.ai)
-env = Environment.MOCK_SERVER if os.getenv("ENV") == "development" else Environment.ENVIRONMENT
+env = Environment.ENVIRONMENT if os.getenv("ENV") == "production" else Environment.MOCK_SERVER
 
 client = Client(
     token=os.getenv("MAGIC_HOUR_API_KEY"),
@@ -119,7 +119,7 @@ import { Client, Environment } from "magic-hour";
 // Switch environments based on NODE_ENV
 // Environment.Environment is the production API (https://api.magichour.ai)
 const environment =
-  process.env.NODE_ENV === "development" ? Environment.MockServer : Environment.Environment;
+  process.env.NODE_ENV === "production" ? Environment.Environment : Environment.MockServer;
 
 const client = new Client({
   token: process.env.MAGIC_HOUR_API_KEY,
