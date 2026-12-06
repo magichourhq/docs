@@ -321,6 +321,9 @@ Now let's verify everything works by making a real API call and watching for the
 <Step title="Make a test API call">
 Create a simple image to trigger webhook events:
 
+Use `create` to get the project ID as soon as the request is accepted. The Python SDK's `generate`
+helper waits for completion by default; the webhook handles completion in this example.
+
 <CodeGroup>
 
 ```python Python/Colab
@@ -328,8 +331,8 @@ from magic_hour import Client
 
 client = Client(token="your-api-key")
 
-# Create a simple AI image - this will trigger webhooks
-result = client.v1.ai_image_generator.generate(
+# Submit a simple AI image - this will trigger webhooks
+result = client.v1.ai_image_generator.create(
     image_count=1,
     aspect_ratio="1:1",
     style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
@@ -363,7 +366,7 @@ from magic_hour import Client
 
 client = Client(token="your-api-key")
 
-result = client.v1.ai_image_generator.generate(
+result = client.v1.ai_image_generator.create(
     image_count=1,
     aspect_ratio="1:1",
     style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
