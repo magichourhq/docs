@@ -661,19 +661,9 @@ console.log(`Downloaded to: ${result.downloadedPaths}`);
 
 ### File Size Limits
 
-Different subscription tiers have different upload limits:
-
-| Tier         | Maximum Upload Size |
-| :----------- | :------------------ |
-| **Free**     | 200 MB              |
-| **Creator**  | 2 GB                |
-| **Pro**      | 5 GB                |
-| **Business** | 10 GB               |
-
-<Info>
-  **Upgrade for Larger Files**: If you need to process files larger than your current limit, upgrade
-  your subscription tier.
-</Info>
+An upload URL allows the transfer; it does not guarantee that the file meets the selected tool's
+input or processing requirements. Check the endpoint's supported formats, duration, and other limits
+before submitting. Web app upload prompts and plan benefits do not establish API file-size limits.
 
 ## Retention & Storage Policies
 
@@ -735,7 +725,7 @@ const freshUrl = status.downloads[0].url;
 ❌ **Don't:**
 
 - Upload the same file repeatedly (reuse the `file_path`)
-- Exceed your tier's file size limits
+- Submit files that exceed the selected endpoint's input requirements
 - Assume uploaded files remain available indefinitely
 
 ### For Downloads
@@ -766,8 +756,8 @@ const freshUrl = status.downloads[0].url;
 
 **"File too large" error:**
 
-- Check your subscription tier's upload limit
-- Compress the file or upgrade your subscription
+- Read the error and check the selected endpoint's input requirements
+- Reduce the file size or selected duration if needed
 - Split large videos into smaller segments
 
 **Upload timeout:**

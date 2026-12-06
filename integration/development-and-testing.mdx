@@ -465,20 +465,21 @@ def test_with_mock_server():
 
 Before going live, test with minimal credits:
 
-1. **Use Free Tier Credits**: Test with daily free credits
+1. **Use Available Credits**: Check your account balance and choose a model and resolution available on your plan. Account-specific rewards may be available.
 2. **Small Test Jobs**: Use minimum resolution/duration
 3. **Single Job Tests**: Test one job at a time initially
 4. **Monitor Credits**: Track credit usage during testing
 
 ```python
-# Minimal credit test
+# One image with settings available on Free and paid plans
 result = client.v1.ai_image_generator.create(
     image_count=1,
+    model="z-image-turbo",
     aspect_ratio="1:1",
-    resolution="1k",
+    resolution="640px",
     style={"prompt": "Simple test"}
 )
-# Uses ~5 credits
+# Uses 5 credits at these settings; check the current model rates before testing.
 ```
 
 ## Development Workflow
