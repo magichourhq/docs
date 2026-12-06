@@ -464,6 +464,7 @@ before writing; it is not a memory-efficient streaming implementation.
 ```python Python
 import requests
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import time
 
 def download_file(url, output_path, max_retries=3):
@@ -476,13 +477,16 @@ def download_file(url, output_path, max_retries=3):
         try:
             print(f"Downloading (attempt {attempt + 1}/{max_retries})...")
 
-            response = requests.get(url, stream=True, timeout=60)
-            response.raise_for_status()
+            with requests.get(url, stream=True, timeout=60) as response:
+                response.raise_for_status()
 
-            # Stream download for large files
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
+                # Publish the file only after the whole response is downloaded.
+                with TemporaryDirectory(dir=Path(output_path).parent) as temp_dir:
+                    partial_path = Path(temp_dir) / "download"
+                    with partial_path.open("wb") as f:
+                        for chunk in response.iter_content(chunk_size=8192):
+                            f.write(chunk)
+                    partial_path.replace(output_path)
 
             file_size = Path(output_path).stat().st_size
             print(f"✅ Downloaded: {output_path} ({file_size:,} bytes)")
