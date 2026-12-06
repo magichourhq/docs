@@ -267,17 +267,14 @@ to retrieve a video without creating a new job.
 ```python Python
 # services/file_manager.py
 import requests
-import os
-import time
 from pathlib import Path
 
-def download_video(download_info, output_dir="./downloads"):
+def download_video(download_info, project_id, output_dir="./downloads"):
     """Download completed video to local storage"""
     # Create output directory if it doesn't exist
     Path(output_dir).mkdir(exist_ok=True)
 
-    # Generate unique filename
-    filename = f"face_swap_{int(time.time())}.mp4"
+    filename = f"face_swap_{project_id}.mp4"
     filepath = Path(output_dir) / filename
 
     try:
@@ -307,14 +304,13 @@ def download_video(download_info, output_dir="./downloads"):
 import fs from "fs";
 import path from "path";
 
-export async function downloadVideo(downloadInfo, outputDir = "./downloads") {
+export async function downloadVideo(downloadInfo, projectId, outputDir = "./downloads") {
   // Create output directory if it doesn't exist
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
-  // Generate unique filename
-  const filename = `face_swap_${Date.now()}.mp4`;
+  const filename = `face_swap_${projectId}.mp4`;
   const filepath = path.join(outputDir, filename);
 
   try {
@@ -385,7 +381,7 @@ def process_face_swap(face_image_url, video_url, project_id=None):
                 return None
 
             # Step 3: Download result
-            result = download_video(status['downloads'][0])
+            result = download_video(status['downloads'][0], project_id)
             if result['success']:
                 print(f"📁 Video downloaded: {result['filepath']}")
                 return result['filepath']
@@ -440,7 +436,7 @@ export async function processFaceSwap(faceImageUrl, videoUrl, projectId) {
       }
 
       // Step 3: Download result
-      const result = await downloadVideo(status.downloads[0]);
+      const result = await downloadVideo(status.downloads[0], projectId);
       if (result.success) {
         console.log(`📁 Video downloaded: ${result.filepath}`);
         return result.filepath;
