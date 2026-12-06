@@ -648,7 +648,7 @@ if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for 
 
 await client.v1.aiImageGenerator.create(
   { imageCount: 1, style: { prompt: "Cool image" } },
-  { additionalHeaders: { "Idempotency-Key": requestId } },
+  { additionalHeaders: { "Idempotency-Key": requestId } }
 );
 ```
 
@@ -696,7 +696,7 @@ if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for 
 
 await client.v1.aiImageGenerator.generate(
   { imageCount: 1, style: { prompt: "Cool image" } },
-  { additionalHeaders: { "Idempotency-Key": requestId } },
+  { additionalHeaders: { "Idempotency-Key": requestId } }
 );
 ```
 
@@ -824,13 +824,14 @@ import os
 import time
 from pathlib import Path
 
-def download_result(download_info, output_dir="./downloads"):
+def download_result(download_info, output_dir="./downloads", filename=None):
     # Create output directory
-    Path(output_dir).mkdir(exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
 
-    # Generate filename from URL or use timestamp
+    # Keep the requested filename, or use a timestamp for a single output
     url = download_info.url
-    filename = f"result_{int(time.time())}.mp4"  # or extract from URL
+    if filename is None:
+        filename = f"result_{int(time.time())}.mp4"
     filepath = Path(output_dir) / filename
 
     try:
@@ -855,14 +856,16 @@ def download_result(download_info, output_dir="./downloads"):
 import fs from "fs";
 import path from "path";
 
-async function downloadResult(downloadInfo: any, outputDir = "./downloads") {
+async function downloadResult(
+  downloadInfo: any,
+  outputDir = "./downloads",
+  filename = `result_${Date.now()}.mp4`
+) {
   // Create output directory
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
-  // Generate filename
-  const filename = `result_${Date.now()}.mp4`;
   const filepath = path.join(outputDir, filename);
 
   try {
@@ -894,17 +897,22 @@ async function downloadResult(downloadInfo: any, outputDir = "./downloads") {
 Some tools generate multiple files (e.g., multiple images):
 
 <CodeGroup>
+
 ```python Python SDK
+from urllib.parse import urlsplit
+
 # Handle multiple downloads
 for i, download in enumerate(status_res.downloads):
-    filename = f"output_{i+1}.{'mp4' if 'video' in download.url else 'jpg'}"
-    download_result(download, filename)
+    extension = Path(urlsplit(download.url).path).suffix or ".bin"
+    filename = f"output_{i+1}{extension}"
+    download_result(download, filename=filename)
 ```
 
 ```typescript Node SDK
 for (const [i, download] of statusRes.downloads.entries()) {
-  const filename = `output_${i + 1}.${download.url.includes("video") ? "mp4" : "jpg"}`;
-  downloadResult(download, filename);
+  const extension = path.extname(new URL(download.url).pathname) || ".bin";
+  const filename = `output_${i + 1}${extension}`;
+  await downloadResult(download, "./downloads", filename);
 }
 ```
 
