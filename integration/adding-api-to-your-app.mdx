@@ -321,9 +321,15 @@ export async function downloadVideo(downloadInfo, projectId, outputDir = "./down
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
-    // Save to disk
     const arrayBuffer = await response.arrayBuffer();
-    fs.writeFileSync(filepath, Buffer.from(arrayBuffer));
+    const tempDir = fs.mkdtempSync(path.join(outputDir, ".face-swap-"));
+    try {
+      const partialPath = path.join(tempDir, "video.mp4");
+      fs.writeFileSync(partialPath, Buffer.from(arrayBuffer));
+      fs.renameSync(partialPath, filepath);
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
 
     const stats = fs.statSync(filepath);
     return {
