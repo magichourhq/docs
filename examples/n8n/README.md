@@ -7,7 +7,7 @@ For a new self-hosted n8n setup, go to **Settings → Community Nodes → Instal
 - [Animate an image](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/image-to-video.example.json). Starts an image-to-video job and downloads the finished MP4.
 - [Recover a saved image with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/recover-project-with-ai.example.json). Uses Ollama and an existing image project ID.
 
-Import the JSON in self-hosted n8n and select your Magic Hour credential. See the [workflow setup steps](https://github.com/magichourhq/n8n-nodes-magichour/tree/0.3.2/workflows).
+Import the JSON in self-hosted n8n and select your Magic Hour credential. See the [workflow setup steps](https://github.com/magichourhq/n8n-nodes-magichour/blob/0.3.3/workflows/README.md).
 
 ## Workflows for the legacy node
 
