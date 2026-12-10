@@ -299,6 +299,10 @@ Check plan access and your available balance separately. See
 
 Compatible clients can also receive completed media inline from the wait and download helpers.
 
+If you no longer have a video project ID, call `list_video_projects` with `status: "complete"`
+and `limit: 1` to find your latest finished video. Pass the returned ID to `get_video_project`
+for its download URLs. Listing existing projects starts no render and spends no credits.
+
 ## Using input files
 
 In ChatGPT, attach your files and tell the assistant which file to use for each input. For example,
