@@ -9,8 +9,8 @@ once, then ask for an image, video, music, or speech result in plain English. Th
 starts jobs, waits for renders, and returns the finished files.
 
 Connect [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code), [Codex CLI](#codex-cli),
-[Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request)
-or [animate a product photo](#animate-a-product-photo).
+[Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request),
+[animate a product photo](#animate-a-product-photo), or [make the next shot](#make-the-next-shot).
 
 ```text Hosted MCP endpoint
 https://mcp.magichour.ai/
@@ -180,7 +180,8 @@ No API key setup is needed. Generations use your Magic Hour credits.
    Use Magic Hour to create a square product image of a fictional reusable water bottle on a sunlit kitchen counter. Wait for completion and show the finished image.
    ```
 
-Already have a product photo? [Turn it into a five-second video](#animate-a-product-photo).
+Already made a video? [Pick up where it ends](#make-the-next-shot), even in a new chat.
+You can also [animate a product photo](#animate-a-product-photo).
 
 The plugin bundles the `create-with-magic-hour` skill, so ChatGPT users can start with it directly.
 It does not include the other skills in the [Magic Hour skills
@@ -256,6 +257,36 @@ Other examples:
 | Animate a still      | `Turn this image into a five-second video with gentle camera movement.`         |
 | Swap faces           | `Swap this source face onto the person in this target image.`                   |
 | Make a talking photo | `Make this portrait speak using my audio file.`                                 |
+
+## Make the next shot
+
+Keep the take you like and decide what happens next. You can start from the
+[ramen clip above](#try-a-first-request) or reopen a finished Magic Hour video in a new chat.
+[Connect Magic Hour](#chatgpt) and use this prompt to find the clip without starting a render.
+
+```text
+Show me my most recent finished Magic Hour video. Don't create anything.
+```
+
+Check that it's the right clip. If you want a different take, ask to see your last five
+finished videos. For the ramen clip, you could pick up the action like this.
+
+```text
+Start a new five-second clip from the last frame of this video. A pair of chopsticks
+lifts the noodles out of the steam. Keep the camera still. Show me the cost first
+and wait for my approval.
+```
+
+You'll get a separate clip. The original stays intact. Only the picture carries over, so
+check the motion across the cut and handle audio separately. For a different setting or
+camera angle, start from a reference image that shows the new composition instead.
+
+If you're calling the tools directly, `get_last_frame` uploads the last frame of the project's
+first video file to your Magic Hour account. It accepts completed videos up to 200 MiB and
+uses no generation credits. Check the cost with `estimate_video` before creating the next shot.
+Pass the returned frame's `file_path` to `create_video_from_image` as `assets.image_file_path`.
+This render uses credits and has its own project ID. If it times out,
+[resume that project](#how-render-jobs-work).
 
 ## Animate a product photo
 
