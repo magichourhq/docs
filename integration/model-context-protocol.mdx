@@ -9,7 +9,8 @@ once, then ask for an image, video, music, or speech result in plain English. Th
 starts jobs, waits for renders, and returns the finished files.
 
 Connect [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code), [Codex CLI](#codex-cli),
-[Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request).
+[Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request)
+or [animate a product photo](#animate-a-product-photo).
 
 ```text Hosted MCP endpoint
 https://mcp.magichour.ai/
@@ -23,8 +24,8 @@ Find Magic Hour in the [official MCP Registry](https://registry.modelcontextprot
   href="https://magichour.ai/developer?tab=api-keys&ref=docs-mcp&utm_source=docs&utm_medium=referral&utm_campaign=mcp"
   horizontal
 >
-  Create a key for the Claude Code, Codex CLI, Hermes Agent, and Manus setups below. For ChatGPT
-  and Claude OAuth connectors, sign in to Magic Hour and authorize the connection.
+  For ChatGPT and Claude OAuth connectors, sign in to Magic Hour. You don’t need an API key. Create
+  a key for the Claude Code, Codex CLI, Hermes Agent, and Manus setups below.
 </Card>
 
 <Note>
@@ -179,6 +180,8 @@ No API key setup is needed. Generations use your Magic Hour credits.
    Use Magic Hour to create a square product image of a fictional reusable water bottle on a sunlit kitchen counter. Wait for completion and show the finished image.
    ```
 
+Already have a product photo? [Turn it into a five-second video](#animate-a-product-photo).
+
 The plugin bundles the `create-with-magic-hour` skill, so ChatGPT users can start with it directly.
 It does not include the other skills in the [Magic Hour skills
 cookbook](https://github.com/magichourhq/skills); install those separately in other clients. Plugin
@@ -254,20 +257,13 @@ Other examples:
 | Swap faces           | `Swap this source face onto the person in this target image.`                   |
 | Make a talking photo | `Make this portrait speak using my audio file.`                                 |
 
-## Add media generation workflows
+## Animate a product photo
 
-The MCP gives your assistant access to Magic Hour tools. The [Magic Hour skills
-cookbook](https://github.com/magichourhq/skills) adds workflows and published examples for
-prompting, tool sequencing, output review, and recovery without duplicate paid jobs.
+The video keeps the shape of your photo. Start with a vertical shot for a Reel, or try this
+[landscape photo of a skincare bottle](https://raw.githubusercontent.com/magichourhq/ai-video-model-benchmark/v1.0.0/assets/inputs/skincare-orbit.png).
 
-For a product photo you want to animate, install the Image-to-Video skill and choose your agent
-in the installer.
-
-```bash
-npx skills add magichourhq/skills --skill magic-hour-image-to-video
-```
-
-Give your agent the photo using the [input file flow below](#using-input-files), then try this request:
+In ChatGPT, attach the photo to your message. You don't need to install another skill.
+In other clients, [upload the photo](#using-input-files) first.
 
 ```text
 Turn this product photo into a five-second video with a slow camera push-in.
@@ -275,7 +271,24 @@ Wait for the render and return the finished MP4.
 ```
 
 Generation uses credits. Check the [model and credit table](/api-reference/models) for
-current settings, plan requirements, and costs.
+current settings, plan requirements, and costs. Before posting, compare the label, colors and
+product shape with the original photo.
+
+To make product clips in your app, use the [Python recipe](/get-started/starter-recipes#product-photo-→-five-second-video)
+or [open it in Colab](https://colab.research.google.com/github/magichourhq/docs/blob/main/notebooks/product-video.ipynb).
+
+## Add media generation workflows
+
+The MCP gives your assistant access to Magic Hour tools. The [Magic Hour skills
+cookbook](https://github.com/magichourhq/skills) adds workflows and published examples for
+prompting, tool sequencing, output review, and recovery without duplicate paid jobs.
+
+For example, to add the Image-to-Video skill to a coding agent, run this command and choose
+your agent in the installer.
+
+```bash
+npx skills add magichourhq/skills --skill magic-hour-image-to-video
+```
 
 To install the full cookbook, run `npx skills add magichourhq/skills --skill '*'`.
 Published examples record their validation limits; tool availability alone does not establish output quality.
@@ -291,9 +304,11 @@ Check plan access and your available balance separately. See
 [how API costs are estimated](/billing/overview#estimate-your-cost).
 
 1. A creation tool starts the job and immediately returns a project `id` and `credits_charged`.
-2. The assistant calls the matching `wait_for_image_project`, `wait_for_video_project`, or
-   `wait_for_audio_project` helper.
-3. The wait helper stops when the project is complete, has an error, is canceled, or times out.
+2. If ChatGPT shows a video card, follow the render there until **Play** and **Download** appear.
+   If there's no card or you ask the assistant to wait, it calls `wait_for_video_project`.
+   For images and audio, it calls `wait_for_image_project` or `wait_for_audio_project`.
+3. The wait helper stops on completion, error, cancellation or timeout. If it times out, call it
+   again with the same project ID. Creating a new project can spend credits twice.
 4. Completed projects return `exact_download_urls`. Those signed URLs must be used exactly as
    returned without removing query parameters or appending expiration metadata.
 
@@ -307,10 +322,11 @@ credits.
 ## Using input files
 
 In ChatGPT, attach your files and tell the assistant which file to use for each input. For example,
-name the source photo and the target video for a face swap. Compatible creation tools accept native
-attachments. If the tool needs an uploaded path, the assistant can call `upload_chatgpt_media` with
-the native attachment and its `media_type`, then use the returned `file_path`. This helper accepts
-files up to 20 MiB.
+name the source photo and the target video for a face swap. For Image-to-Video, the assistant passes
+the attachment directly in the `image` field of `create_video_from_image`. If a tool needs a path,
+use `upload_chatgpt_image` for a photo or `upload_chatgpt_media` with the matching `media_type`
+for video or audio. Pass the returned `file_path` to the creation tool. Each attachment can be
+up to 20 MiB.
 
 For local files in other clients, upload the bytes first. The hosted server cannot read files from a
 path on your computer.
