@@ -96,6 +96,8 @@ you intend to submit.
 
 These examples use the mock server unless you explicitly set `ENV=production` (Python) or `NODE_ENV=production` (Node.js); production generation requests can spend credits.
 
+Mock mode uses the placeholder token `mock`. Set `MAGIC_HOUR_API_KEY` for production calls.
+
 <CodeGroup>
 
 ```python Python
@@ -108,7 +110,7 @@ from magic_hour.environment import Environment
 env = Environment.ENVIRONMENT if os.getenv("ENV") == "production" else Environment.MOCK_SERVER
 
 client = Client(
-    token=os.getenv("MAGIC_HOUR_API_KEY"),
+    token=os.getenv("MAGIC_HOUR_API_KEY") if env == Environment.ENVIRONMENT else "mock",
     environment=env
 )
 ```
@@ -122,7 +124,7 @@ const environment =
   process.env.NODE_ENV === "production" ? Environment.Environment : Environment.MockServer;
 
 const client = new Client({
-  token: process.env.MAGIC_HOUR_API_KEY,
+  token: environment === Environment.Environment ? process.env.MAGIC_HOUR_API_KEY : "mock",
   environment,
 });
 ```
