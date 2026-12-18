@@ -27,9 +27,9 @@ first error. Start with one image before running a batch.
 ## Before you start
 
 1. [Create an API key](https://magichour.ai/developer?tab=api-keys) and set `MAGIC_HOUR_API_KEY`.
-2. Download the matching companion worker from this guide's [versioned source](https://github.com/magichourhq/docs/tree/e5d62a0e81205cb1241480a73584dc30622e10c5/examples/bulk-face-swap):
+2. Download the matching companion worker from this guide's [versioned source](https://github.com/magichourhq/docs/tree/77f017f65200e343cc3886b02b812428f51e303f/examples/bulk-face-swap):
    `example.py`, `example.mjs`, or `example.sh`. These workers read `SOURCE_FACE_URL` and
-   `TARGET_IMAGE_URL`, print `PROJECT_ID` before polling, and support `PROJECT_ID` recovery.
+   `TARGET_IMAGE_URL`, print `PROJECT_ID` before polling, and save the photo when `OUTPUT_PATH` is set.
 3. Run that example with one source and one target. Confirm the output and credit charge before
    continuing.
 4. Create `targets.txt` beside the script with one direct HTTPS target-image URL per line. Use 1-100
@@ -77,15 +77,16 @@ Path("batch-logs").mkdir(exist_ok=True)
 for index, target in enumerate(targets):
     log = Path(f"batch-logs/{index:03d}.log")
     complete = log.with_suffix(".complete")
+    photo = log.with_suffix(".png")
     if complete.exists():
-        if not log.exists():
-            raise SystemExit(f"Completion marker is missing its log: {complete}")
+        if not log.is_file() or not photo.is_file() or not photo.stat().st_size:
+            raise SystemExit(f"Recover the saved photo before continuing: {log}")
         print(log, "already complete")
         continue
     # A log without a completion marker means submitted OR uncertain.
-    if log.exists():
+    if log.exists() or photo.exists():
         raise SystemExit(f"Review existing log before continuing: {log}")
-    env = dict(os.environ, TARGET_IMAGE_URL=target)
+    env = dict(os.environ, TARGET_IMAGE_URL=target, OUTPUT_PATH=str(photo))
     env.pop("PROJECT_ID", None)
     with log.open("x") as output:
         result = subprocess.run([sys.executable, "example.py"], env=env,
@@ -93,6 +94,8 @@ for index, target in enumerate(targets):
     if result.returncode != 0:
         print(log, "needs review")
         raise SystemExit(result.returncode)  # Reconcile before submitting more.
+    if not photo.is_file() or not photo.stat().st_size:
+        raise SystemExit(f"No saved photo. Update the companion script and recover: {log}")
     complete.touch(exist_ok=False)
     print(log, "complete")
 ```
@@ -100,7 +103,7 @@ for index, target in enumerate(targets):
 ```javascript JavaScript
 // Download this guide's companion example.mjs first.
 // Save this as batch.mjs; run: node batch.mjs
-import { readFileSync, mkdirSync, existsSync, openSync, closeSync } from "node:fs";
+import { readFileSync, mkdirSync, existsSync, openSync, closeSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const targets = readFileSync("targets.txt", "utf8")
@@ -115,13 +118,17 @@ mkdirSync("batch-logs", { recursive: true });
 for (const [index, target] of targets.entries()) {
   const log = "batch-logs/" + String(index).padStart(3, "0") + ".log";
   const complete = log.slice(0, -4) + ".complete";
+  const photo = log.slice(0, -4) + ".png";
   if (existsSync(complete)) {
-    if (!existsSync(log)) throw new Error("Completion marker is missing its log: " + complete);
+    const saved = statSync(photo, { throwIfNoEntry: false });
+    if (!existsSync(log) || !saved?.isFile() || !saved.size)
+      throw new Error("Recover the saved photo before continuing: " + log);
     console.log(log, "already complete");
     continue;
   }
-  if (existsSync(log)) throw new Error("Review existing log before continuing: " + log);
-  const env = { ...process.env, TARGET_IMAGE_URL: target };
+  if (existsSync(log) || existsSync(photo))
+    throw new Error("Review existing log before continuing: " + log);
+  const env = { ...process.env, TARGET_IMAGE_URL: target, OUTPUT_PATH: photo };
   delete env.PROJECT_ID;
   const fd = openSync(log, "wx");
   const result = spawnSync(process.execPath, ["example.mjs"], { env, stdio: ["ignore", fd, fd] });
@@ -130,6 +137,9 @@ for (const [index, target] of targets.entries()) {
     console.log(log, "needs review");
     process.exit(result.status ?? 1);
   }
+  const saved = statSync(photo, { throwIfNoEntry: false });
+  if (!saved?.isFile() || !saved.size)
+    throw new Error("No saved photo. Update the companion script and recover: " + log);
   const completeFd = openSync(complete, "wx");
   closeSync(completeFd);
   console.log(log, "complete");
@@ -156,16 +166,27 @@ while IFS= read -r target || [ -n "$target" ]; do
   [ -z "$target" ] && continue
   log=$(printf 'batch-logs/%03d.log' "$index")
   complete=$(printf 'batch-logs/%03d.complete' "$index")
+  photo=$(printf 'batch-logs/%03d.png' "$index")
   index=$((index + 1))
   if [ -e "$complete" ]; then
-    if [ ! -e "$log" ]; then echo "Completion marker is missing its log: $complete" >&2; exit 1; fi
+    if [ ! -f "$log" ] || [ ! -f "$photo" ] || [ ! -s "$photo" ]; then
+      echo "Recover the saved photo before continuing: $log" >&2
+      exit 1
+    fi
     echo "$log already complete"
     continue
   fi
-  if [ -e "$log" ]; then echo "Review existing log before continuing: $log" >&2; exit 1; fi
+  if [ -e "$log" ] || [ -e "$photo" ]; then
+    echo "Review existing log before continuing: $log" >&2
+    exit 1
+  fi
   # Reserve the log before POST; never overwrite an uncertain submission.
   (set -o noclobber; : > "$log")
-  if env -u PROJECT_ID TARGET_IMAGE_URL="$target" bash example.sh > "$log" 2>&1; then
+  if env -u PROJECT_ID TARGET_IMAGE_URL="$target" OUTPUT_PATH="$photo" bash example.sh > "$log" 2>&1; then
+    if [ ! -f "$photo" ] || [ ! -s "$photo" ]; then
+      echo "No saved photo. Update the companion script and recover: $log" >&2
+      exit 1
+    fi
     (set -o noclobber; : > "$complete")
     echo "$log complete"
   else
@@ -179,24 +200,27 @@ done < targets.txt
 
 ## Expected result
 
-Each `batch-logs/000.log` file contains the project ID, final charge, and expiring download URL, or
-the error that needs review. A matching `.complete` marker appears only after the single-photo script
-exits successfully. A log without a completion marker stops the batch so an uncertain submission is
-not silently repeated.
+Each row saves a photo such as `batch-logs/000.png`. The matching `.log` keeps the project ID and
+credit charge, or the error to review. The runner writes `.complete` only after the photo is saved. If
+the photo is missing, the runner stops so you can recover that project before continuing.
 
 To resume, use the same source face and keep `targets.txt` unchanged. The runner uses row numbers
 to find completed items. If you change either input, reconcile any pending jobs in the original folder
 before starting the new batch in a separate folder.
 
-Download each completed output before its URL expires. Keep failed, timed-out, and completed work in
-distinct states.
-
 ## Recover an interrupted item
 
-If a log contains a project ID, set `PROJECT_ID` to that ID and rerun the single-photo script to
-resume polling without another create request. Append its output to the same log. After it exits
-successfully and you verify that the result belongs to the target, create the matching marker without
-overwriting an existing one:
+If a log contains a project ID, rerun the latest companion script with that `PROJECT_ID` and set
+`OUTPUT_PATH` to the row's missing photo. The script retrieves the same project and uses its current
+download URL. It does not create another project. For example, run this for row `001`:
+
+```bash
+PROJECT_ID=YOUR_PROJECT_ID OUTPUT_PATH=batch-logs/001.png python3 example.py >> batch-logs/001.log 2>&1
+```
+
+Use `node example.mjs` or `bash example.sh` for the other companion scripts. Open the saved photo
+and confirm it matches the target. If the old runner already wrote a marker, reuse it once the photo
+is saved. For an interrupted row without a marker, create one without overwriting an existing one:
 
 ```bash
 python3 -c 'from pathlib import Path; Path("batch-logs/001.complete").touch(exist_ok=False)'
