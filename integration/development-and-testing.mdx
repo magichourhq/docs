@@ -11,7 +11,8 @@ Developing with APIs that charge per request requires careful testing strategies
 
 ### Mock Server (Recommended for Development)
 
-The Magic Hour SDKs can use a hosted mock server that returns sample data without processing jobs or charging credits:
+Save a sample image without an API key or credits. The hosted mock server requires a token, so use
+the literal value `mock`. It returns a preset image regardless of your prompt.
 
 <CodeGroup>
 
@@ -21,7 +22,7 @@ from magic_hour.environment import Environment
 
 # Use mock server for development
 client = Client(
-    token="YOUR_API_KEY",  # Can use any value for mock mode
+    token="mock",
     environment=Environment.MOCK_SERVER
 )
 
@@ -33,8 +34,14 @@ result = client.v1.ai_image_generator.create(
     style={"prompt": "Test image", "tool": "ai-anime-generator"}
 )
 
-print(f"Job ID: {result.id}")  # Returns mock ID
-# No credits charged, no actual processing
+print(f"Job ID: {result.id}")
+sample = client.v1.image_projects.check_result(
+    id=result.id,
+    wait_for_completion=True,
+    download_outputs=True,
+    download_directory="./outputs",
+)
+print(sample.downloaded_paths)
 ```
 
 ```typescript Node.js SDK
@@ -42,7 +49,7 @@ import { Client, Environment } from "magic-hour";
 
 // Use mock server for development
 const client = new Client({
-  token: "YOUR_API_KEY", // Can use any value for mock mode
+  token: "mock",
   environment: Environment.MockServer,
 });
 
@@ -54,8 +61,12 @@ const result = await client.v1.aiImageGenerator.create({
   style: { prompt: "Test image", tool: "ai-anime-generator" },
 });
 
-console.log(`Job ID: ${result.id}`); // Returns mock ID
-// No credits charged, no actual processing
+console.log(`Job ID: ${result.id}`);
+const sample = await client.v1.imageProjects.checkResult(
+  { id: result.id },
+  { waitForCompletion: true, downloadOutputs: true, downloadDirectory: "./outputs" },
+);
+console.log(sample.downloadedPaths);
 ```
 
 </CodeGroup>
@@ -65,8 +76,11 @@ console.log(`Job ID: ${result.id}`); // Returns mock ID
   anime look. Omit it to use the default `general` style.
 </Note>
 
-Use the mock server to check SDK requests and project status. Mock projects never render and can
-return `complete` with a placeholder download link. To test saving a file, use this
+Look in `./outputs` for the sample. To download it again, run only the client setup and the
+`check_result` or `checkResult` call. Replace `result.id` with the printed ID in quotes.
+
+Mock projects never render and can return `complete` with a placeholder download link.
+If the example doesn't save a file, try this
 [public sample image](https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png).
 Use the real API to verify generation quality, account eligibility, credit deductions, and webhook
 delivery.
