@@ -56,14 +56,14 @@ AI Video Editor changes existing footage from a text prompt. Use it to remove or
 
 ## Models and limits
 
-| Model             | Clip duration               | Resolutions           | Plan access             |
+| Model             | Clip duration               | Resolutions           | Model access            |
 | :---------------- | :-------------------------- | :-------------------- | :---------------------- |
-| `ltx-2.5`         | 0.5–60 seconds (30 at 1080p) | 480p, 720p, 1080p     | Free and paid           |
-| `wan-3.0`         | 2–15 seconds                | 480p, 720p, 1080p     | Paid                    |
-| `gemini-omni-1.2` | 3–15 seconds                | 360p, 720p, 1080p, 4k | Paid                    |
-| `kling-4.0`       | 3–30 seconds                | 720p, 1080p           | Paid                    |
+| `ltx-2.5`         | 0.5–60 seconds (30 at 1080p) | 480p, 720p, 1080p     | All accounts            |
+| `wan-3.0`         | 2–15 seconds                | 480p, 720p, 1080p     | Creator or higher       |
+| `gemini-omni-1.2` | 3–15 seconds                | 360p, 720p, 1080p, 4k | Creator or higher       |
+| `kling-4.0`       | 3–30 seconds                | 720p, 1080p           | Creator or higher       |
 
-The default model is `ltx-2.5` on the free tier and `gemini-omni-1.2` on paid tiers. The selected duration is `end_seconds - start_seconds`. Output resolution defaults to `480p` on the free tier and `720p` on paid tiers when the model supports that resolution for your plan. Set `model` and `resolution` explicitly to select a supported combination. The legacy value `ltx-2.3` maps to `ltx-2.5`. Both `gemini-omni` and `gemini-omni-1.1` map to `gemini-omni-1.2`.
+On Free, the defaults start at `ltx-2.5` and `480p`. A qualifying credit pack purchase or a successful Auto Reload gives you Creator-level access. With Creator-level access or higher, the defaults are `gemini-omni-1.2` and `720p`. The selected duration is `end_seconds - start_seconds`. Set `model` and `resolution` explicitly to select a supported combination. The legacy value `ltx-2.3` maps to `ltx-2.5`. Both `gemini-omni` and `gemini-omni-1.1` map to `gemini-omni-1.2`.
 
 ### Reference images
 
