@@ -1063,13 +1063,12 @@ If the download stopped after saving some files, create a new empty directory an
 
 ### Common Issues
 
-**FileNotFoundError when using a custom `download_directory`**
+**Downloads to a custom folder**
 
-The SDK saves outputs into `download_directory` but does **not** create the folder for you. The default (`"."`) always works. If you point it at a folder that doesn't exist yet (e.g. `"outputs"`), create it first:
-
-```bash
-mkdir outputs
-```
+The current Python and Node.js SDKs create missing folders when they save outputs. Set
+`download_directory` in Python or `downloadDirectory` in Node.js to a path your process can write
+to. If an older Python SDK raises `FileNotFoundError`, upgrade it or create the folder before
+downloading.
 
 **Error: MAGIC_HOUR_API_KEY environment variable not set**
 
