@@ -809,7 +809,8 @@ do this lookup once per run. If you need a URL for another API call,
 - Download files immediately after job completion
 - Implement retry logic with exponential backoff
 - Stream large files to avoid memory issues
-- Store files in your own storage for permanent access
+- Copy completed files to your own storage. Start dependent work only after the write
+  succeeds. Pass the storage key or URL to the next worker.
 - Verify file integrity after download
 
 ❌ **Don't:**
