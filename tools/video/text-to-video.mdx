@@ -97,10 +97,19 @@ Name each reference without the `@` prefix and mention it as `@name` in `style.p
 a reference named `hero` must be mentioned as `@hero` in the prompt. Every supplied reference must
 be mentioned, and every reference mention must have a matching entry.
 
-MiniMax H3 accepts up to 10 references, including at most 9 images and 3 videos. Each video must
-be 2–15 seconds long. Keep the combined video length at or below 15 seconds. Check the
-[endpoint reference](/api-reference/video-projects/text-to-video) for other model limits. Video
-references can change the [credit rate](/api-reference/models#video-reference-pricing).
+**HappyWan** accepts up to 10 entries, including at most one video. Include an image or video
+when you supply audio. A video changes the [credit rate](/api-reference/models#video-reference-pricing).
+
+**MiniMax H3** accepts up to 10 entries in `references`. Trim files before you upload them.
+The API uses each clip in full.
+
+- Use up to 9 images, 3 videos, and 3 audio tracks. Include an image or video when you supply audio.
+- Keep each video and audio clip between 2 and 15 seconds. Videos can total up to 15 seconds.
+- Each video soundtrack uses an audio slot. Three videos with sound use all three audio slots.
+  The entries and their soundtracks together can total at most 12 items. If you send 10 entries,
+  at most two videos can have sound.
+
+Check the [endpoint reference](/api-reference/video-projects/text-to-video) for other model limits.
 
 ## Code Examples
 

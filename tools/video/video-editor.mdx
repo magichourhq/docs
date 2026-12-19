@@ -60,6 +60,7 @@ AI Video Editor changes existing footage from a text prompt. Use it to remove or
 | :---------------- | :-------------------------- | :-------------------- | :---------------------- |
 | `ltx-2.5`         | 0.5–60 seconds (30 at 1080p) | 480p, 720p, 1080p     | Free and paid           |
 | `wan-3.0`         | 2–15 seconds                | 480p, 720p, 1080p     | Paid                    |
+| `happywan`        | 2–44 seconds                | 480p, 720p, 1080p     | Creator or higher       |
 | `gemini-omni-1.2` | 3–15 seconds                | 360p, 720p, 1080p, 4k | Paid                    |
 | `kling-4.0`       | 3–30 seconds                | 720p, 1080p           | Paid                    |
 
@@ -67,7 +68,7 @@ The default model is `ltx-2.5` on the free tier and `gemini-omni-1.2` on paid ti
 
 ### Reference images
 
-For `gemini-omni-1.2`, `wan-3.0`, or `kling-4.0`, you can supply up to 10 reference images in `references`. Each entry requires `name` and `file_path`. Use unique names, ignoring case, without `@` in the entry; refer to them as `@name` in `style.prompt`. LTX does not support reference images.
+With `gemini-omni-1.2`, `wan-3.0`, `happywan`, or `kling-4.0`, you can supply up to 10 reference images in `references`. Each entry requires `name` and `file_path`. Give each image a unique name, ignoring case. Leave out the `@` in the name and mention each image as `@name` in `style.prompt`. LTX does not support reference images.
 
 ## Code Example
 
@@ -95,6 +96,9 @@ curl --request POST \
 ```
 
 ## Pricing
+
+For HappyWan, use the [video-reference rate](/api-reference/models#video-reference-pricing) even
+when you leave `references` empty. The source video counts. A 3-second edit at 480p costs 360 credits.
 
 Credits are charged for frames that render. The create response provides an estimate, and the completed job reports the final total in `credits_charged`. See [Billing](/billing/overview) for current rates.
 

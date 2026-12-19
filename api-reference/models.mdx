@@ -46,7 +46,9 @@ credit-cost table below to compare costs.
 | `wan-2.2`           | Strong physics, camera moves, and motion                        | 480p, 720p, 1080p     | 3, 4, 5, 6, 7, 8, 9, 10, 15                                                                          | No                    |
 | `gemini-omni-1.2`   | Precise short clips, first and last frames, and high resolution | 360p, 720p, 1080p, 4k | Any integer from 3 to 15                                                                             | Yes, no extra credits |
 | `wan-3.0`           | Native-audio video, long clips, and end-frame control           | 480p, 720p, 1080p     | Any integer from 2 to 30                                                                             | Yes, no extra credits |
+| `happywan`          | Clips up to 45 seconds with optional end-frame control          | 480p, 720p, 1080p     | Any integer from 2 to 45                                                                             | Yes, no extra credits |
 | `kling-2.6`         | Great for action, motion blur, and camera moves                 | 720p, 1080p           | 5, 10                                                                                                | No                    |
+| `kling-4.5-preview` | Clips with dialogue, music, or sound effects                    | 480p, 1080p           | Any integer from 3 to 45                                                                             | Yes, no extra credits |
 | `kling-4.0`         | Cinematic video with image/video references and optional audio  | 720p, 1080p           | Any integer from 3 to 30                                                                             | Yes, no extra credits |
 | `kling-3.0`         | Best overall quality for cinematic storytelling                 | 720p, 1080p, 4k       | 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15                                                          | Yes, costs extra      |
 | `veo3.1-lite`       | Veo quality at a more accessible cost                           | 720p, 1080p           | 4, 6, 8, 16, 24, 32, 40, 48, 56                                                                      | Yes, costs extra      |
@@ -75,6 +77,10 @@ credit-cost table below to compare costs.
 Credits per second of output. For text-to-video and image-to-video, multiply by `end_seconds` to estimate a job.
 For endpoints that trim an input, the clip duration is `end_seconds - start_seconds`.
 
+HappyWan and Kling 4.5 Preview require Creator-level model access. Both support
+`assets.end_image_file_path` on Image-to-Video. Without a `resolution` or legacy quality override,
+HappyWan defaults to `720p` and Kling 4.5 Preview to `480p`. For `1080p`, set it explicitly.
+
 See a [five-second image-to-video cost example](/integration/evaluating-media-apis#example-budget-a-five-second-product-clip) for how credits translate under different funding arrangements.
 For Kling 3.0, compare the [Creator, Pro and Business annual subscription example](/billing/subscription-pricing#kling-3-0-annual-pricing-example), including the full upfront payment and effective cost at each resolution and audio setting.
 
@@ -85,7 +91,9 @@ For Kling 3.0, compare the [Creator, Pro and Business annual subscription exampl
 | `wan-2.2`           |    — |   24 |   48 |    72 |    — | Not supported                        |
 | `gemini-omni-1.2`   |   30 |    — |   72 |   102 |  192 | Included                             |
 | `wan-3.0`           |    — |   48 |   96 |   180 |    — | Included                             |
+| `happywan`          |    — |   60 |  120 |   240 |    — | Included                             |
 | `kling-2.6`         |    — |    — |   36 |    48 |    — | Not supported                        |
+| `kling-4.5-preview` |    — |   16 |    — |    80 |    — | Included                             |
 | `kling-4.0`         |    — |    — |   80 |   120 |    — | Included                             |
 | `kling-3.0`         |    — |    — |   60 |    72 |  264 | +24 at 720p; +36 at 1080p; +24 at 4k |
 | `veo3.1-lite`       |    — |    — |   48 |    72 |    — | +24                                  |
@@ -108,6 +116,7 @@ rate. For other supported combinations, use the model's base or audio rate.
 | Model               | 360p | 480p | 720p | 1080p |    4k |
 | :------------------ | ---: | ---: | ---: | ----: | ----: |
 | `gemini-omni-1.2`   |   54 |    - |   96 |   126 |   216 |
+| `happywan`          |    - |  120 |  240 |   480 |     - |
 | `kling-4.0`         |    - |    - |   96 |   144 |     - |
 | `kling-3.0`         |    - |    - |  108 |   144 |     - |
 | `seedance-2.0-mini` |    - |   72 |  144 |     - |     - |
@@ -117,6 +126,10 @@ rate. For other supported combinations, use the model's base or audio rate.
 
 A dash means no separate video-reference rate is listed. Check the endpoint reference for supported
 input types and model/resolution combinations.
+
+With HappyWan at 720p, a second of output costs 120 credits without a video reference and 240 with
+one. [AI Video Editor](/tools/video/video-editor#models-and-limits) always uses the video-reference
+rate for HappyWan because you supply a source clip.
 
 ### Legacy model values
 
