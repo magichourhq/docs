@@ -74,7 +74,7 @@ a sign-in page.
 | `invalid_image_path`, `invalid_video_path`, `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) without a browser login. For an upload, use the returned `file_path` after the upload finishes. |
 | `invalid_image_file` | Open the image locally. Export it again as JPEG or PNG and upload the new file. |
 | `invalid_video_file` | Check playback through the requested end time. Re-export as MP4 and upload the new file. |
-| `invalid_audio_file` | Listen to the file. Re-export as MP3 and upload the new file. |
+| `invalid_audio_file` | For [Voice Cloner](/tools/audio/voice-cloner#fix-a-recording-error), listen for clear speech in the first 30 seconds. If decoding fails, export a new MP3 and upload it, even if the original plays locally. |
 | `empty_file`, `upload_failed` | Confirm that the local file has data and the [upload](/integration/inputs-and-outputs#upload-process) finished successfully. |
 | `invalid_youtube_url` | [Switch to an audio or video file](#replace-a-youtube-source) if Magic Hour couldn't fetch the YouTube source. |
 
@@ -122,7 +122,7 @@ use a new key for the changed input.
 
 | `error.code` | What to change |
 | --- | --- |
-| `voice_reference_no_speech` | Use a [clear recording](/tools/audio/voice-cloner#voice-sample-requirements) of speech you have permission to use. |
+| `voice_reference_no_speech` | Use a [permitted recording](/tools/audio/voice-cloner#voice-sample-requirements) with clear speech from the start. Trim silence or music before the speaker begins. |
 | `no_speech_detected`, `video_translate_no_speech` | Listen to the selected time range. Trim it to include audible speech. |
 | `video_translate_missing_audio` | Use a video with an audio track. |
 | `audio_too_short`, `audio_too_long` | Check the tool's duration limits. Choose a longer recording or trim the selection to fit. |
