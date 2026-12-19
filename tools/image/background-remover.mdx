@@ -193,8 +193,11 @@ of URLs or uploaded paths. The script uses the same `background` for every image
 - Within one run, the script skips repeated strings and numbers the remaining inputs in order.
   Three copies of the same URL create one project for 5 credits. Three distinct URLs can cost
   15 credits, even if they point to the same file.
-- The script finishes one image before submitting the next. If it stops, check the last
-  image number and project ID. [Recover that image](#resume-a-download) before continuing.
+- The script finishes one image before submitting the next. If it stops, find the last
+  `Image` line. [Resume that image](#resume-a-download) only with the ID printed **after**
+  that line. An earlier ID belongs to a different image.
+- If no ID follows that line, the API may still have accepted the image. Check
+  [My Library](https://magichour.ai/my-library) before submitting it again.
 - Each `create` run starts at the beginning. Remove every input already submitted from
   `images` before running `create` on the remaining items.
 
