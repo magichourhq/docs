@@ -59,9 +59,13 @@ not as the plan's identity.
 | Pro      | 1472px               |
 | Business | 4096px               |
 
-A few of those tools also have a hard cap regardless of plan: AI Headshot Generator (1344px), AI
-Clothes Changer (about 1MP), AI Talking Photo (720p), Video to Video and Animation (1472px). Video to
-Video additionally requires width and height divisible by 64.
+Some tools have lower caps even on Business. These include AI Headshot Generator (1344px),
+AI Clothes Changer (about 1MP), AI Talking Photo (720p), and Animation (1472px).
+
+Video to Video v1 and v2 cap the longest edge at 1472px or less and ignore `width` and `height`.
+For [v3](/tools/video/video-to-video#version-3-inputs), send the source dimensions in pixels
+without rounding them to multiples of 64. The output is capped at 704px on the longest edge for
+square video and 1024px otherwise.
 
 Those caps are shrinking in importance as more tools move to named resolutions.
 
