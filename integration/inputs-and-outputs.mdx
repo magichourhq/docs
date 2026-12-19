@@ -256,7 +256,13 @@ console.log("Image project ID:", result.id);
 </CodeGroup>
 
 Save the returned ID. [Check that image project](/api-reference/image-projects/get-image-details)
-to download the result. Rerunning the create call starts another paid job.
+to download the result.
+
+If the request times out before you get an ID, check [My Library](https://magichour.ai/my-library).
+The job may already be running. These scripts don't set an idempotency key. Rerunning
+them can start another paid job. If you can't identify the original job, stop and
+[contact support](mailto:support@magichour.ai). For automatic retries, [save a key
+before the first request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ### Manual Upload Process
 
@@ -311,7 +317,7 @@ func main() {
 
 	req, err := http.NewRequest("PUT", response.Items[0].UploadUrl, file)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Println("Could not prepare the upload. Check the signed URL.")
 		return
 	}
 
@@ -322,7 +328,7 @@ func main() {
 	}
 	uploadResponse, err := fileClient.Do(req)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Println("Upload request failed. Check the connection and URL expiry.")
 		return
 	}
 
@@ -369,7 +375,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .put(&response.items[0].upload_url)
         .body(bytes)
         .send()
-        .await?;
+        .await
+        .map_err(|_| "Upload request failed. Check the connection and URL expiry.")?;
     if !upload_response.status().is_success() {
         return Err(format!("Upload failed: HTTP {}", upload_response.status()).into());
     }
