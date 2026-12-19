@@ -81,6 +81,8 @@ might look. It can change small details and can't tell you which size fits.
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
 [set your API key](/get-started/authentication#environment-variables).
 Save one script as `try_on.py` or `try_on.mjs`. Run it from a writable directory.
+With the quickstart's virtual environment, replace `python` in every command below with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
 
 | What you want | Python | Node.js | Credits spent |
 | --- | --- | --- | ---: |
@@ -207,7 +209,7 @@ that original project.
 Each API try-on costs **25 credits**. SDK help text can lag behind pricing, and the
 [sample server](/integration/overview#testing-without-credits) returns example amounts.
 Check the [live estimate](/api-reference/image-projects/estimate-image-credits) before
-generating. This request uses no credits.
+generating. This Bash command uses cURL 7.76 or later and spends no credits.
 
 ```bash cURL
 curl -sS --fail-with-body 'https://api.magichour.ai/v1/estimate/image?tool=ai-clothes-changer' \
