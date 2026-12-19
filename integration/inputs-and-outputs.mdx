@@ -29,10 +29,14 @@ Call [`GET /v1/saved-items`](/api-reference/files/list-saved-items) to list char
 voices, moodboards, and brand kits owned by the account behind your API key. Filter with `type`
 when you need one saved-item category.
 
-Each item contains an `assets` array. Match an asset's `media_kind` to the endpoint's required
-input type, and pass its returned `file_path` to a compatible asset field without uploading again.
-Use the asset path rather than the saved item's `id`. This reuses the file; it does not apply the
-web app's saved-character, moodboard, or brand-kit prompt binding automatically.
+File fields require a path. The saved item's `id` identifies the item but won't load its media.
+
+- **Reuse an individual file.** Choose an entry in `assets` with the required `media_kind`.
+  Pass its `file_path` to a compatible input without uploading it again.
+- **Use a saved reference in Image Editor.** Look for `file_path` on the item itself. If present,
+  put that path in `assets.image_file_paths`. A collage counts as a reference automatically.
+  For a single image, [mention the saved name in your prompt](/tools/image/image-editor#use-a-saved-reference)
+  to use it as a reference. Leave the mention out to edit the image as a photo.
 
 Asset `url` values are temporary preview/download links; use `url_expires_at` to check expiry.
 The saved asset's `file_path` is durable. To continue listing, pass the response's non-null
@@ -133,7 +137,7 @@ const result = await client.v1.faceSwap.create({
   Download URLs are temporary. Check `expires_at` and retrieve project details again for a fresh URL when needed. Keep the complete signed URL, including its query parameters. Reusing a file still requires a compatible media type and supported endpoint inputs.
 </Info>
 
-For saved library assets, use the durable `assets[].file_path` returned by [List saved items](/api-reference/files/list-saved-items), as described [above](#reuse-saved-assets).
+For saved library items, [choose the path for the individual file or the saved reference](#reuse-saved-assets).
 
 ## Option 3: Uploading to Magic Hour Storage
 

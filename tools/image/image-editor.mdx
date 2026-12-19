@@ -31,10 +31,27 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ## How It Works
 
-1. **Upload image** - Provide the image you want to edit
+1. **Choose your image** - Upload a photo or reuse a saved image
 2. **Describe changes** - Use text to specify desired modifications
 3. **AI processes** - AI applies edits intelligently
 4. **Download result** - Retrieve your edited image
+
+### Use a saved reference
+
+Call [List saved items](/api-reference/files/list-saved-items) with the same account you use for
+the edit. For a saved character, image reference, moodboard, or brand kit, look for `file_path`
+on the item itself. Pass that path once in `assets.image_file_paths`.
+
+- **Collage.** Image Editor recognizes the saved reference automatically.
+- **Single image.** Include `@name` in `style.prompt` to use the image as a reference. Put the
+  mention first or after a space. For example, `My Dog` becomes `@MyDog`. Match the capitalization,
+  start at the first letter, and keep only A–Z, a–z, 0–9, hyphens, and underscores.
+- **Edit a photo directly.** Use its individual `assets[].file_path` without the mention. For a
+  collection, this lets you edit one photo without using the whole collage.
+
+The request accepts up to 10 images in total, including up to 5 saved references. The selected
+model can have lower limits or exclude a reference type. If a saved item is missing, check the
+account and follow `next_cursor` to the next page before uploading another copy.
 
 ## Use Cases
 
