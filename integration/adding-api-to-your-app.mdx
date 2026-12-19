@@ -26,7 +26,9 @@ for the language you choose.
   With the [quickstart's virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
   run `.venv/bin/python -m pip install requests` on macOS or Linux, or
   `.\.venv\Scripts\python.exe -m pip install requests` in Windows PowerShell.
-  If your environment is active, use `python -m pip install requests`.
+  Use the same path in place of `python` in every command below, including
+  `python main.py` and `python recover.py`. In an active environment, you can use
+  `python -m pip install requests` and run the commands as written.
 - For **Node.js**, set `"type": "module"` in `package.json`. The streaming example needs Node.js 22 or later.
 
 For live requests, set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables)
@@ -689,7 +691,10 @@ request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
 if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 project = client.v1.ai_image_generator.generate(
     image_count=1,
     style={"prompt": "Cool image"},
