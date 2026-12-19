@@ -1,0 +1,100 @@
+---
+title: AI Video Translator API
+sidebarTitle: Video Translator
+description: Dub a spoken sentence into another language. Choose a clip, estimate credits and download the translated video.
+---
+
+import { ToolSection } from "/snippets/tool-section.mdx";
+
+## Overview
+
+Use Video Translator when you have **a video with speech** and want to hear it in another
+language. One job translates the dialogue, recreates the speaker’s voice and adjusts lip
+movement. If you already have a translated recording, use [Lip Sync](/tools/video/lip-sync).
+For text on screen with the original audio, use [Auto Subtitle Generator](/tools/video/auto-subtitle-generator).
+
+<ToolSection
+  title="AI Video Translator"
+  productSlug="ai-video-translator"
+  apiSlug="ai-video-translator"
+  type="video"
+/>
+
+## Pick one complete sentence
+
+Play the source video and find a line you can check in both languages. Suppose the speaker
+starts after a two-second title and finishes just before second seven.
+
+- Set `start_seconds` to `2` and `end_seconds` to `7`. Both are positions in the original
+  video. Setting the end to `5` would give you only three seconds.
+- For `target_language`, use a [supported language name](/api-reference/video-projects/ai-video-translator)
+  such as `Spanish`. A language code like `es` will fail validation.
+
+## Check the cost
+
+At `480p`, the five seconds from 2 to 7 cost **240 credits**. Translation rounds the clip
+length up to a whole second. Moving the end to 7.1 seconds gives you 5.1 seconds of video
+and costs **288 credits**. Keep the final word intact when choosing where to cut.
+
+On Free, choose 1–10 seconds at `480p`. A paid subscription, qualifying credit pack purchase
+or successful Auto Reload lets you translate up to 30 seconds and choose `720p` or `1080p`.
+See [rates by resolution](/api-reference/models#duration-based-endpoints).
+
+Use Bash, cURL 7.76+, jq and uuidgen. [Set your API key](/get-started/authentication#environment-variables).
+This estimate costs no credits. It doesn’t check your access or inspect the video.
+
+```bash Estimate only
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=ai-video-translator&start_seconds=2&end_seconds=7&resolution=480p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+## Dub the clip into Spanish
+
+Paste a [direct video URL or uploaded `file_path`](/integration/inputs-and-outputs#input-files)
+when prompted. The input stays hidden. Save the request key and keep this Bash session open.
+
+```bash Prepare one request
+unset dub_key
+IFS= read -rs -p "Video URL or file_path: " dub_video &&
+  dub_key=$(uuidgen) && printf '\nRequest key: %s\n' "$dub_key"
+```
+
+Run this once when you’re ready to **spend credits**. Save the returned project `id`.
+
+```bash Dub the selected sentence
+dub_body=$(jq -n --arg video "${dub_video:?Enter your video first.}" '{
+  "assets": {"video_file_path": $video},
+  "target_language": "Spanish",
+  "start_seconds": 2,
+  "end_seconds": 7,
+  "resolution": "480p"
+}') &&
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-video-translator' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${dub_key:?Set the saved request key.}" \
+  -H "Content-Type: application/json" \
+  --data-binary @- <<< "$dub_body"
+```
+
+If you lose the response before receiving an ID, [retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+with the same account, endpoint, key and body. Skip the key creation step.
+
+## Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Compare the two clips at normal speed. Listen for names, numbers and changes in meaning.
+Check that the voice suits the speaker and that mouth movement and the final word line up.
+
+## If the job finds no speech
+
+- `video_translate_missing_audio` means the video needs an audio track. Check your export
+  and upload a version that includes sound.
+- For `video_translate_no_speech` or `no_speech_detected`, listen to just the selected
+  interval. Move the cut away from silence, music or opening titles to include clear speech.
+
+[Check the error](/integration/project-errors#speech-and-audio) on the original ID.
+If you change the input, estimate again and use a new request key for the corrected job.
