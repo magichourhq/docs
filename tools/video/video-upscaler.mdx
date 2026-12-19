@@ -1,0 +1,95 @@
+---
+title: AI Video Upscaler API
+sidebarTitle: Video Upscaler
+description: Choose a target resolution for vertical or horizontal footage, price a short segment and save the upscaled video.
+---
+
+import { ToolSection } from "/snippets/tool-section.mdx";
+
+## Overview
+
+Use Video Upscaler to increase the resolution of existing footage while keeping its aspect
+ratio. If you need to change the scene, use [Video Editor](/tools/video/video-editor) first.
+Upscale the cut you plan to keep.
+
+<ToolSection
+  title="AI Video Upscaler"
+  productSlug="video-upscaler"
+  apiSlug="ai-video-upscaler"
+  type="video"
+/>
+
+## Choose the output size
+
+For a vertical clip that measures 720 × 1280, choose `1080p` to get 1080 × 1920.
+The same setting on a horizontal 1280 × 720 clip gives you 1920 × 1080.
+If your source already meets the delivery size, you can skip this job.
+
+| API `resolution` | Which side sets the size | Credits for 5 seconds |
+| --- | --- | ---: |
+| `720p` | Shorter side | 150 |
+| `1080p` | Shorter side | 200 |
+| `2k` | Longer side | 250 |
+| `4k` | Longer side | 300 |
+
+All four settings require a paid subscription, a qualifying credit pack purchase or a
+successful Auto Reload. The web editor also offers 2× and 4×. The API accepts only the
+four values above.
+
+## Check the cost
+
+Try a five-second section with movement and small details before upscaling the whole video.
+This example uses the first five seconds at `1080p`, which costs **200 credits**.
+For another section, use the start and end positions in the original video in both requests.
+
+Use Bash, cURL 7.76+, jq and uuidgen. [Set your API key](/get-started/authentication#environment-variables).
+This estimate costs no credits. It doesn’t check your access or inspect the video.
+
+```bash Estimate only
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=ai-video-upscaler&start_seconds=0&end_seconds=5&resolution=1080p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+The API multiplies the exact duration by the [rate for the selected size](/api-reference/models#duration-based-endpoints)
+and rounds down to whole credits. Include fractional seconds if your cut falls between seconds.
+
+## Upscale the first five seconds
+
+Paste a [direct video URL or uploaded `file_path`](/integration/inputs-and-outputs#input-files)
+when prompted. The input stays hidden. Save the request key and keep this Bash session open.
+
+```bash Prepare one request
+unset upscale_key
+IFS= read -rs -p "Video URL or file_path: " upscale_video &&
+  upscale_key=$(uuidgen) && printf '\nRequest key: %s\n' "$upscale_key"
+```
+
+Run this once when you’re ready to **spend credits**. Save the returned project `id`.
+
+```bash Upscale to 1080p
+upscale_body=$(jq -n --arg video "${upscale_video:?Enter your video first.}" '{
+  "assets": {"video_file_path": $video},
+  "start_seconds": 0,
+  "end_seconds": 5,
+  "resolution": "1080p"
+}') &&
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-video-upscaler' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${upscale_key:?Set the saved request key.}" \
+  -H "Content-Type: application/json" \
+  --data-binary @- <<< "$upscale_body"
+```
+
+If you lose the response before receiving an ID, [retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+with the same account, endpoint, key and body. Skip the key creation step.
+
+## Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Compare the source and output at the size people will watch. Play through motion and check
+small text, faces and moving edges. A larger frame can still contain unreadable text.
+If you change the time range or resolution, estimate again and use a new request key.
