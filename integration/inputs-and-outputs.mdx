@@ -192,7 +192,10 @@ in place of `python` for both `upload.py` and `swap.py`.
 import os
 from magic_hour import Client
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 file_path = client.v1.files.upload_file("image.jpg")
 print(file_path)
 ```
@@ -233,7 +236,10 @@ if len(sys.argv) != 2 or not sys.argv[1].startswith("api-assets/"):
     raise SystemExit("Pass the file_path printed by upload.py.")
 
 file_path = sys.argv[1]
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 result = client.v1.face_swap_photo.create(
     assets={
         "source_file_path": file_path,

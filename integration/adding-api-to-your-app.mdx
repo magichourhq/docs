@@ -73,8 +73,10 @@ Create a client that reads the key from the environment.
 from magic_hour import Client
 import os
 
-# Initialize client with environment variable
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise RuntimeError("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 def get_client():
     """Get configured Magic Hour client"""
@@ -607,7 +609,10 @@ request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
 if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 project = client.v1.ai_image_generator.create(
     image_count=1,
     style={"prompt": "Cool image"},

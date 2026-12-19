@@ -233,8 +233,10 @@ See the [image generation guide](/tools/image/image-generator) for prompt exampl
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
@@ -640,8 +642,10 @@ The final charge depends on the [actual number of frames rendered](/tools/video/
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
