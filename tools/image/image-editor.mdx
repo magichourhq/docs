@@ -1,15 +1,16 @@
 ---
 title: AI Image Editor API
 sidebarTitle: Image Editor
-description: Edit an image with a text prompt using the Magic Hour API. Send an image, wait for the job, and save the edited result.
+description: Edit a photo with a prompt in Python or Node.js. Use a URL, upload or saved reference, then save the result or resume a download by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Send an existing image and describe what you want to change. [Edit and save your first image](#basic-image-edit)
-with the Python or Node.js SDK.
+[Edit a photo](#basic-image-edit) with a text prompt or
+[use a saved reference](#use-a-saved-reference) to guide the edit. If you already have a
+project ID, [resume the download](#resume-an-image-download) without submitting another edit.
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -31,10 +32,11 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ## How It Works
 
-1. **Choose your image** - Upload a photo or reuse a saved image
-2. **Describe changes** - Use text to specify desired modifications
-3. **AI processes** - AI applies edits intelligently
-4. **Download result** - Retrieve your edited image
+1. Put the [direct image URL](/integration/inputs-and-outputs#url-requirements) in
+   `assets.image_file_paths`. For a local file, [upload it first](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage)
+   and use the returned `file_path`. Use a list even for one image.
+2. In `style.prompt`, name the part of the image to change and describe the result.
+3. Save the project ID as soon as the API returns it. Use it to check progress and download the edit.
 
 ### Use a saved reference
 
@@ -82,12 +84,9 @@ A transparent PNG can still have halos or missing foreground detail.
 
 ### Editing Instructions
 
-<Tip>**Be specific and clear** - Detailed instructions produce more accurate edits.</Tip>
-
-- **Describe precisely** - Specify exact changes wanted
-- **One edit at a time** - Better results with focused changes
-- **Use descriptive language** - Clear descriptions work best
-- **Reference locations** - Specify where changes should occur
+The Node.js example asks for a sunset beach background. If the subject's pose matters,
+include it in the prompt, then check the pose and the edges of the subject in the result.
+For a logo or other detail that must match exactly, [preserve the original pixels](#preserve-exact-pixels-and-brand-assets).
 
 ### Image Requirements
 
@@ -102,34 +101,45 @@ A transparent PNG can still have halos or missing foreground detail.
 
 ### Basic Image Edit
 
-These examples save one `640px` edit with `flux-2-klein` for 5 credits. They work on the Free plan
-with enough credits. Omitting `model` uses a default model your plan can use. Compare
-[model access and credit costs](/api-reference/models) before changing the settings.
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). Save one example as
+`edit.py` or `edit.mjs`.
+
+- **New edit.** Leave `MAGIC_HOUR_PROJECT_ID` unset. Each run creates one `640px` edit with
+  `flux-2-klein` for **5 credits**. The Free plan works with enough credits.
+- **Existing edit.** [Set your saved project ID](#resume-an-image-download) before running.
+  The script skips creation, even if you changed the image or prompt.
 
 <CodeGroup>
 
 ```python Python
+import os
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-project = client.v1.ai_image_editor.create(
-    assets={
-        "image_file_paths": ["https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"]
-    },
-    style={
-        "prompt": "Turn this image into studio ghibli style"
-    },
-    name="Image Editor image",
-    model="flux-2-klein",
-    resolution="640px",
-    image_count=1,
-)
-print(f"Project ID: {project.id}", flush=True)
+client = Client(token=token)
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if project_id is None:
+    project = client.v1.ai_image_editor.create(
+        assets={
+            "image_file_paths": ["https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"]
+        },
+        style={"prompt": "Turn this image into studio ghibli style"},
+        name="Image Editor image",
+        model="flux-2-klein",
+        resolution="640px",
+        image_count=1,
+    )
+    project_id = project.id
+elif not project_id.strip():
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved image project ID.")
 
+print(f"Project ID: {project_id}", flush=True)
 result = client.v1.image_projects.check_result(
-    id=project.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -137,38 +147,42 @@ result = client.v1.image_projects.check_result(
 )
 
 if result.status != "complete" or not result.downloaded_paths:
-    detail = f" {result.error.code}: {result.error.message}" if result.error else ""
-    raise RuntimeError(
-        f"Project {project.id} did not save a file (status: {result.status}).{detail}"
-    )
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
 
-print(f"Downloaded to: {result.downloaded_paths}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
 print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const project = await client.v1.aiImageEditor.create({
-  assets: {
-    imageFilePaths: [
-      "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    ],
-  },
-  style: {
-    prompt: "Change the background to a sunset beach scene",
-  },
-  name: "Image Editor image",
-  model: "flux-2-klein",
-  resolution: "640px",
-  imageCount: 1,
-});
-console.log(`Project ID: ${project.id}`);
+const client = new Client({ token });
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (projectId === undefined) {
+  const project = await client.v1.aiImageEditor.create({
+    assets: {
+      imageFilePaths: [
+        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+      ],
+    },
+    style: { prompt: "Change the background to a sunset beach scene" },
+    name: "Image Editor image",
+    model: "flux-2-klein",
+    resolution: "640px",
+    imageCount: 1,
+  });
+  projectId = project.id;
+} else if (!projectId.trim()) {
+  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved image project ID.");
+}
 
+console.log(`Project ID: ${projectId}`);
 const result = await client.v1.imageProjects.checkResult(
-  { id: project.id },
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
@@ -177,20 +191,32 @@ const result = await client.v1.imageProjects.checkResult(
   }
 );
 
+for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+if (result.downloadErrors?.length) {
+  throw new Error(`A download failed. Check the output directory and resume project ${projectId}.`);
+}
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  const detail = result.error?.message ? ` ${result.error.message}` : "";
-  throw new Error(`Project ${project.id} did not save a file (status: ${result.status}).${detail}`);
+  throw new Error(`Project ${projectId}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
 }
 
-console.log(`Downloaded to: ${result.downloadedPaths}`);
 console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
-If waiting or downloading stops, use the printed ID to
-[retrieve the same project](/api-reference/image-projects/get-image-details).
-For an expired link, [request a fresh download URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+Run `python edit.py` or `node edit.mjs` from a writable directory. Save the printed project ID.
+The script polls for up to ten minutes, then prints the path of each file it saves in that directory.
+
+To edit your own photo, replace the sample URL in `image_file_paths` (Node.js `imageFilePaths`)
+and change `style.prompt`. If you omit `model`, the API picks a default available on your plan.
+Compare [models](/api-reference/models) and
+[estimate the cost](/api-reference/image-projects/estimate-image-credits) before submitting.
+
+### Resume an image download
+
+import ImageProjectResume from "/snippets/code-groups/image-project-resume.mdx";
+
+<ImageProjectResume />
 
 ## Pricing
 
@@ -212,7 +238,7 @@ Cost depends on the `model` you choose:
 | `nano-banana-3`      | 50                      |
 | `nano-banana-pro`    | 150                     |
 
-Higher resolutions can increase the cost — see the `model` parameter in the [API reference](/api-reference/image-projects/ai-image-editor) for supported resolutions and tiers per model.
+Higher resolutions can increase the cost. See the `model` parameter in the [API reference](/api-reference/image-projects/ai-image-editor) for supported resolutions and tiers per model.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
