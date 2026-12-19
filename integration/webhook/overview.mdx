@@ -151,7 +151,7 @@ Follow your provider's setup instructions and forward its public HTTPS URL to `h
 <Warning>
   Use a separate Magic Hour test account with only non-sensitive projects. A registered capture URL
   can receive other matching events from that account, including signed download links in completed
-  events. Disable or remove the capture webhook after testing. For production, use an endpoint you
+  events. [Disable the capture webhook](/integration/webhook/create-webhook#disable-a-temporary-endpoint) after testing. For production, use an endpoint you
   control.
 </Warning>
 
@@ -188,7 +188,9 @@ Follow your provider's setup instructions and forward its public HTTPS URL to `h
 
 <Steps>
 <Step title="Visit Developer Hub">
-Go to Magic Hour [Developer Hub](https://magichour.ai/developer?tab=webhooks&ref=docs-webhook-overview&utm_source=docs&utm_medium=referral&utm_campaign=webhook-overview), and click **Create Webhook**
+Open [Developer Hub](https://magichour.ai/developer?tab=webhooks&ref=docs-webhook-overview&utm_source=docs&utm_medium=referral&utm_campaign=webhook-overview) on your test account.
+If this test endpoint is already listed, [check its URL, events and enabled status](/integration/webhook/create-webhook#step-3-register-your-webhook-with-magic-hour)
+and reuse it. For a new endpoint, choose **Create webhook** or **Create new Webhook**.
 
 ![Webhook Table](./images/webhook-1.png)
 
@@ -203,16 +205,17 @@ Go to Magic Hour [Developer Hub](https://magichour.ai/developer?tab=webhooks&ref
 
 ![Create webhook modal](./images/webhook-2.png)
 
-Click **Create Webhook**
+Choose **Create webhook** for a new row or **Update Webhook** for an edit.
 
 </Step>
 
 <Step title="Save webhook secret">
-Copy the webhook secret to a secret manager. You’ll need it to [verify signatures](/integration/webhook/secure-handler).
+Copy the webhook secret to a secret manager. For an existing row, choose **View secret**. You’ll need it to [verify signatures](/integration/webhook/secure-handler).
 
 ![Webhook Secret](./images/webhook-3.png)
 
 Keep the secret separate from your API key. Never give either one to webhook.site.
+Check that **Enabled** says **Yes** for your test URL.
 </Step>
 </Steps>
 
@@ -274,10 +277,12 @@ curl --fail-with-body --silent --show-error "https://api.magichour.ai/v1/ai-imag
 
 <Step title="Verify webhook delivery">
 Find the project ID in your server logs or match it to `payload.id` in the webhook.site
-request body. Ignore events for other projects.
+request body. Ignore events for other projects. If you run the server, check it returned
+`2xx` for the matching request. A timeout or error can [trigger a retry](/integration/webhook/create-webhook#understanding-webhook-retries)
+even if your server logged the event.
 
 - **`image.completed`** for that ID means you received the completion event. Continue to Step 5.
-- **`image.errored`** for that ID confirms delivery, but generation failed. Check
+- **`image.errored`** for that ID means generation failed. Check
   [image details](/api-reference/image-projects/get-image-details) for `error.code` and
   [what to fix](/integration/webhook/event-types#image-errored).
 - **Only `image.started` or no matching event**. Look up the same project and check your
@@ -342,7 +347,8 @@ for path in result.downloaded_paths:
 
 Open the saved image. If the download fails, rerun **Step 5 only** with the same ID
 to get a current URL. If `downloads` is still empty, check the project's `status`,
-`enabled` and `error` fields. Disable or remove the test webhook when you're done.
+`enabled` and `error` fields. [Disable the test webhook](/integration/webhook/create-webhook#disable-a-temporary-endpoint)
+when you're done.
 
 ## 🎉 Congratulations!
 
@@ -375,10 +381,9 @@ the downloaded image.
 
 **Webhook not receiving events?**
 
-- ✅ Check your endpoint URL is publicly accessible
-- ✅ Ensure your server returns HTTP 2xx status codes
-- ✅ Verify the webhook is enabled in Developer Hub
-- ✅ Check server logs for errors
+[Check the saved endpoint and delivery response](/integration/webhook/create-webhook#troubleshooting)
+and [look up the original project](/integration/project-errors#look-up-a-project)
+before submitting another image.
 
 **Colab/Jupyter specific issues:**
 

@@ -1,670 +1,157 @@
 ---
 title: Create a Webhook
-description: Set up and test your first webhook end-to-end to receive real-time notifications from Magic Hour.
+description: Register or update a webhook in Developer Hub, choose events and check delivery using the project ID.
 ---
 
-By the end of this guide, you'll have:
-
-- Created a webhook endpoint in your application
-- Registered it with Magic Hour
-- Tested it with a real API call
-- Verified webhook delivery works
+Already have a public endpoint? [Check its registration](#step-3-register-your-webhook-with-magic-hour).
+If you’re missing an event for a project you already created, [look up that ID](#troubleshooting)
+before submitting another job.
 
 ## What Are Webhooks?
 
-Webhooks send job updates so you can reduce routine polling. Keep the project ID and poll its details
-with backoff if you miss an expected event or need to detect a
-[canceled job](/integration/webhook/event-types#event-naming-convention).
+Magic Hour sends an HTTP POST to each enabled endpoint subscribed to the event on your
+account. For example, a webhook subscribed to `image.completed` can receive results for
+**any** image project on that account. Match `payload.id` to the ID you saved when you
+created the project.
 
-```mermaid
-sequenceDiagram
-    participant App as Your Application
-    participant MH as Magic Hour
-
-    App->>MH: 1. Create video/image job
-    MH-->>App: 2. Job ID returned immediately
-    MH->>MH: 3. Process job in background
-    MH->>App: 4. Send webhook when complete
-    App->>MH: 5. Return 2xx Response
-```
-
-**Benefits:**
-
-- ✅ Real-time notifications (no polling delays)
-- ✅ Efficient resource usage (no constant polling)
-- ✅ Better user experience (instant updates)
-- ✅ Scalable for high-volume operations
+<Warning>
+  Completed events can include signed download links. Use an endpoint you control for
+  production. For a temporary tunnel or webhook.site, use a separate test account with
+  only non-sensitive projects.
+</Warning>
 
 ## Step 1: Create Your Webhook Endpoint
 
-First, create a simple webhook handler that can receive and process events.
-
-These examples log the event type. Keep raw bodies and headers out of logs. Completed events can
-contain signed media download links.
-
-<Note>
-  **Using Jupyter/Colab?** See the "Colab/Jupyter" tab below for notebook-compatible code, or use
-  [webhook.site](https://webhook.site) for instant testing without any code.
-</Note>
-
-<CodeGroup>
-
-```python Python (FastAPI)
-from fastapi import FastAPI, Request
-
-app = FastAPI()
-
-@app.post("/webhook")
-async def webhook_handler(request: Request):
-    # Get the event data
-    event = await request.json()
-
-    # Log the event type for testing
-    print(f"Received event: {event['type']}")
-
-    # Handle different event types
-    match event['type']:
-        case 'video.started':
-            print('🎬 Video processing started')
-        case 'video.completed':
-            print('✅ Video processing completed')
-            # Download URL available in event['payload']['downloads']
-        case 'video.errored':
-            print('❌ Video processing failed')
-        case 'image.completed':
-            print('🖼️ Image processing completed')
-        case 'image.errored':
-            print('❌ Image processing failed')
-
-    # Always return success
-    return {"success": True}
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
-```
-
-```javascript Node.js (Express)
-const express = require("express");
-const app = express();
-
-app.use(express.json());
-
-app.post("/webhook", (req, res) => {
-  const { type } = req.body;
-
-  // Log the event type for testing
-  console.log(`Received event: ${type}`);
-
-  // Handle different event types
-  switch (type) {
-    case "video.started":
-      console.log("🎬 Video processing started");
-      break;
-    case "video.completed":
-      console.log("✅ Video processing completed");
-      // Download URL available in req.body.payload.downloads
-      break;
-    case "video.errored":
-      console.log("❌ Video processing failed");
-      break;
-    case "image.completed":
-      console.log("🖼️ Image processing completed");
-      break;
-    case "image.errored":
-      console.log("❌ Image processing failed");
-      break;
-  }
-
-  // Always return success
-  res.status(200).json({ success: true });
-});
-
-const port = 8000;
-app.listen(port, () => {
-  console.log(`🚀 Webhook server running on http://localhost:${port}`);
-});
-```
-
-```python Colab/Jupyter
-# Notebook-friendly webhook server
-from fastapi import FastAPI, Request
-import nest_asyncio
-import threading
-import uvicorn
-import time
-
-# Install required packages first:
-# !pip install fastapi uvicorn nest-asyncio pyngrok
-
-# Allow nested event loops (required for notebooks)
-nest_asyncio.apply()
-
-app = FastAPI()
-
-@app.post("/webhook")
-async def webhook_handler(request: Request):
-    # Get the event data
-    event = await request.json()
-
-    # Log the event type for testing
-    print(f"Received event: {event['type']}")
-
-    # Handle different event types
-    match event['type']:
-        case 'video.completed':
-            print('✅ Video processing completed')
-        case 'image.completed':
-            print('🖼️ Image processing completed')
-        case _:
-            print(f'Event: {event["type"]}')
-
-    return {"success": True}
-
-# Notebook-friendly server startup
-def run_server():
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
-
-# Start server in background thread
-server_thread = threading.Thread(target=run_server, daemon=True)
-server_thread.start()
-
-# Wait for server to start
-time.sleep(2)
-print("🚀 Webhook server running on http://localhost:8000")
-
-# For Colab: Use ngrok to make it public
-try:
-    from pyngrok import ngrok
-    public_url = ngrok.connect(8000)
-    print(f"📡 Public URL: {public_url}")
-    print(f"Use this URL in Magic Hour: {public_url}/webhook")
-except ImportError:
-    print("💡 Install pyngrok for public URL: !pip install pyngrok")
-    print("Or use webhook.site for easier testing")
-```
-
-</CodeGroup>
+Use the [quickstart server](/integration/webhook/overview#step-1-create-your-webhook-endpoint)
+for FastAPI, Express or a notebook. It prints the event type and project ID for testing.
+For a production app, [verify and save each event](#production-webhook-handler) before
+acting on it.
 
 ## Step 2: Make Your Endpoint Publicly Accessible
 
-Your webhook endpoint needs to be accessible from the internet. Choose one of these options:
+Register the final HTTPS URL that accepts the POST. Magic Hour doesn’t follow redirects.
 
-<Tabs>
-<Tab title="Local tunnel">
-
-**Perfect for local development and testing**
-
-Use a third-party tunneling service such as [ngrok](https://ngrok.com/docs/getting-started/)
-to give your local webhook server a temporary public HTTPS URL.
-
-**Start your server:**
-
-<CodeGroup>
-```bash Python
-python webhook_server.py
-# or
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-```bash Node.js
-node webhook_server.js
-```
-
-</CodeGroup>
-
-Follow your tunnel provider's setup instructions, then copy its HTTPS URL (for example,
-`https://abc123.ngrok.io`).
-
-</Tab>
-
-<Tab title="webhook.site (Quick Testing)">
-
-<Warning>
-  Use a separate Magic Hour test account with only non-sensitive projects. A registered capture URL
-  can receive other matching events from that account, including signed download links in completed
-  events. Disable or remove the capture webhook after testing. For production, use an endpoint you
-  control.
-</Warning>
-
-**Perfect for Colab/Jupyter users and quick testing!** No server setup required.
-
-1. Go to [webhook.site](https://webhook.site)
-2. Copy the unique URL provided (e.g., `https://webhook.site/abc-123-def`)
-3. Use this URL directly in Magic Hour webhook setup
-4. View received webhooks in real-time in your browser
-5. Perfect for testing and debugging webhook payloads
-
-**Pros**: Instant setup, no code needed, great for testing  
-**Cons**: Public URL, not suitable for production
-
-</Tab>
-
-<Tab title="Production Server">
-
-**For production deployments:**
-
-Deploy your webhook handler to:
-
-- **Cloud platforms**: AWS Lambda, Google Cloud Functions, Azure Functions
-- **Server hosting**: DigitalOcean, Heroku, Railway
-- **Container services**: Docker, Kubernetes
-
-Ensure your production server:
-
-- Has a valid SSL certificate (HTTPS required)
-- Can handle incoming POST requests
-- Returns responses within 10 seconds
-- Has proper error handling and logging
-
-</Tab>
-</Tabs>
+| Where you’re receiving events | URL to register |
+| --- | --- |
+| Your app | The complete route, including the correct trailing slash if it requires one. |
+| [Quickstart tunnel](/integration/webhook/overview#step-2-make-your-endpoint-publicly-accessible) | Forward to port `8000` and append `/webhook` to the public origin. |
+| webhook.site | Paste the unique URL exactly as supplied. Leave the path unchanged. |
 
 ## Step 3: Register Your Webhook with Magic Hour
 
-<Steps>
-<Step title="Visit Developer Hub">
-Go to Magic Hour [Developer Hub](https://magichour.ai/developer?tab=webhooks&ref=docs-create-webhook&utm_source=docs&utm_medium=referral&utm_campaign=webhook-create-webhook), and click **Create Webhook**
+Open [Developer Hub → Webhooks](https://magichour.ai/developer?tab=webhooks&ref=docs-create-webhook&utm_source=docs&utm_medium=referral&utm_campaign=webhook-create-webhook) on the account that owns the API key you’ll use.
 
-![Webhook Table](./images/webhook-1.png)
+**Check the Endpoint column first.** If this integration already has a row, use **Edit webhook** to check the URL and selected events. Save changes with **Update Webhook**.
+If your test tunnel changed, edit its existing row. Leave shared production endpoints alone.
 
-</Step>
+For a new endpoint, choose **Create webhook** in an empty table or **Create new Webhook**
+below existing entries. Paste your URL and select at least one event. For a job’s final
+result, subscribe to both events in its row.
 
-<Step title="Configure webhook">
-Enter your webhook details:
+| Project | File ready | Generation failed | Optional progress |
+| --- | --- | --- | --- |
+| Image | `image.completed` | `image.errored` | `image.started` |
+| Video | `video.completed` | `video.errored` | `video.started` |
+| Audio | `audio.completed` | `audio.errored` | `audio.started` |
 
-- **Endpoint URL**: Your public HTTPS URL (e.g., `https://abc123.ngrok.io/webhook`)
-- **Events**: Select the events you want to receive:
-  - `video.started` - When video processing begins
-  - `video.completed` - When video is ready for download
-  - `video.errored` - When video processing fails
-  - `image.started` - When image processing begins
-  - `image.completed` - When image is ready for download
-  - `image.errored` - When image processing fails
-  - `audio.started` - When audio processing begins
-  - `audio.completed` - When audio is ready for download
-  - `audio.errored` - When audio processing fails
+Choose **Create webhook** and store the webhook secret in your secret manager. For an
+existing row, use **View secret** in the **Secret** column. Your server uses this secret to
+[verify requests](/integration/webhook/secure-handler). Keep it separate from the API key
+your app uses to create and retrieve projects.
 
-![Create webhook modal](./images/webhook-2.png)
-
-Click **Create Webhook**
-
-</Step>
-
-<Step title="Save webhook secret">
-**Important**: Copy and save the webhook secret - you'll need this for security verification later.
-
-![Webhook Secret](./images/webhook-3.png)
-
-<Warning>
-Store this secret securely! It's used to verify that webhooks are actually from Magic Hour.
-</Warning>
-</Step>
-</Steps>
+Check that **Enabled** says **Yes** before you submit a project. To turn on an endpoint
+you control, confirm its URL and events, then choose **Toggle webhook** and **Enable Webhook**.
 
 ## Step 4: Test Your Webhook End-to-End
 
-Now let's verify everything works by making a real API call and watching for the webhook.
+If you already have a project ID, check it first. For a new image test, select
+`image.completed` and `image.errored`, then run one [quickstart request](/integration/webhook/overview#step-4-test-your-webhook-end-to-end).
+Each run creates one image for **5 credits**. Save the returned `id`.
 
-<Steps>
-<Step title="Start monitoring your webhook">
-**If using your own server**: Watch the console logs
-```bash
-# Your server should show:
-🚀 Webhook server running on http://localhost:8000
-```
+A matching event means the request reached your endpoint. Check that the endpoint
+returned `2xx` promptly. A timeout or error can trigger another delivery even if you
+see the event in your logs.
 
-**If using Colab/Jupyter**: Watch the cell output for webhook events
+| What arrived for that `payload.id` | What to do |
+| --- | --- |
+| `image.completed` | Generation finished. [Download the image by ID](/integration/webhook/overview#step-5-download-your-result). |
+| `image.errored` | Generation failed. [Check the project error](/integration/project-errors#look-up-a-project). |
+| Only `image.started` or no matching event | [Look up the project](/integration/project-errors#look-up-a-project) and [check the endpoint](#troubleshooting). A completed project alone doesn’t confirm delivery. |
 
-**If using webhook.site**: Keep the browser tab open to see incoming requests in real-time
+### Disable a temporary endpoint
 
-</Step>
-
-<Step title="Make a test API call">
-Create a simple image to trigger webhook events:
-
-<CodeGroup>
-
-```python Python/Colab
-from magic_hour import Client
-
-client = Client(token="your-api-key")
-
-# Create a simple AI image - this will trigger webhooks
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="1:1",
-    style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
-)
-
-print(f"Job created! ID: {result.id}")
-print("Watch your webhook endpoint for events...")
-
-# In Colab, you'll see the webhook events appear in the cell output above
-```
-
-```bash cURL
-curl -X POST "https://api.magichour.ai/v1/ai-image-generator" \
-  -H "Authorization: Bearer your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "image_count": 1,
-    "aspect_ratio": "1:1",
-    "style": {
-      "prompt": "A cute cat wearing sunglasses",
-      "tool": "ai-anime-generator"
-    }
-  }'
-```
-
-```python webhook.site Testing
-# If using webhook.site, you don't need a server
-# Just make the API call and watch the webhook.site browser tab
-
-from magic_hour import Client
-
-client = Client(token="your-api-key")
-
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="1:1",
-    style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
-)
-
-print(f"Job created! ID: {result.id}")
-print("Check your webhook.site browser tab for the webhook delivery!")
-```
-
-</CodeGroup>
-</Step>
-
-<Step title="Verify webhook delivery">
-If you're using a sample server, its console shows the completion event.
-
-```
-Received event: image.completed
-🖼️ Image processing completed
-```
-
-If you're using webhook.site, open the received request to see its JSON body.
-
-```json
-{
-  "type": "image.completed",
-  "payload": {
-    "id": "clx7uu86w0a5qp55yxz315r6r",
-    "status": "complete",
-    "downloads": [
-      {
-        "url": "https://videos.magichour.ai/id/output.png",
-        "expires_at": "2024-10-19T05:16:19.027Z"
-      }
-    ]
-  }
-}
-```
-
-**Success!** 🎉 Your webhook is working end-to-end.
-
-</Step>
-</Steps>
+When you finish, find the exact test URL, choose **Toggle webhook** and confirm
+**Disable Webhook**. Check that **Enabled** says **No** before closing the tunnel or
+leaving the capture inbox.
 
 ## Understanding Webhook Retries
 
-If your endpoint doesn't respond with a 2xx status code, Magic Hour will retry delivery:
+A delivery retry sends the notification again. It doesn’t create a new project. After
+a timeout, network failure or non-2xx response, Magic Hour schedules another attempt.
+The delay starts at one minute and doubles up to 60 minutes. Events expire once they’re
+more than 24 hours old.
 
-- **Duration**: Up to 24 hours
-- **Backoff** starts at 1 minute and doubles after each failed retry, up to 60 minutes.
-- **After 24 hours**: Event marked as failed, no more retries
-
-<Info>
-  **Disabled Webhooks**: If a webhook is disabled, pending events are skipped and marked as failed
-  after 24 hours.
-</Info>
+Disabling a webhook stops new events from being queued for it. Events already pending can
+resume if you enable the webhook before they expire. If you missed a change while it was
+disabled, [retrieve the project](/integration/project-errors#look-up-a-project).
 
 ### Best Practices for Reliable Webhooks
 
-✅ **Do:**
-
-- Return 2xx status codes within 10 seconds
-- Process events asynchronously (respond fast, process later)
-- Deduplicate repeated webhook deliveries
-- Log all webhook events for debugging
-
-❌ **Don't:**
-
-- Perform long-running operations before responding
-- Return non-2xx codes for successful receipt
-- Assume events are delivered exactly once
-- Block the response while processing
+[Deduplicate deliveries](/integration/webhook/create-handler#1-deduplicate-webhook-deliveries)
+by project ID **and** event type. Using only the ID could discard `image.completed` after
+`image.started`. A late start event should never move a finished project back to processing.
 
 ## Production Webhook Handler
 
-<Warning>
-  These examples omit signature verification. Before accepting events,
-  [verify the signature and timestamp](/integration/webhook/secure-handler) against the raw body.
-  Save the verified event to a database or durable queue before returning 2xx. A restart can lose
-  in-process background tasks after Magic Hour considers delivery complete.
-</Warning>
-
-For production, implement robust error handling and background processing:
-
-<CodeGroup>
-
-```python Python (Production)
-from fastapi import FastAPI, Request, BackgroundTasks
-import logging
-
-app = FastAPI()
-logger = logging.getLogger(__name__)
-
-@app.post("/webhook")
-async def webhook_handler(request: Request, background_tasks: BackgroundTasks):
-    try:
-        event = await request.json()
-
-        # Log the event
-        logger.info(f"Received webhook: {event['type']}", extra={
-            'job_id': event['payload'].get('id'),
-            'status': event['payload'].get('status')
-        })
-
-        # Respond immediately
-        background_tasks.add_task(process_webhook_event, event)
-        return {"success": True}
-
-    except Exception as e:
-        logger.error(f"Webhook error: {e}")
-        return {"error": "Internal error"}, 500
-
-async def process_webhook_event(event):
-    """Process webhook in background"""
-    try:
-        event_type = event['type']
-        payload = event['payload']
-
-        if event_type == 'video.completed':
-            # Update database
-            await update_job_status(payload['id'], 'completed')
-            # Notify user
-            await notify_user_completion(payload)
-
-        elif event_type == 'video.errored':
-            # Handle error
-            await update_job_status(payload['id'], 'failed')
-            await notify_user_error(payload)
-
-    except Exception as e:
-        logger.error(f"Background processing failed: {e}")
-```
-
-```javascript Node.js (Production)
-const express = require("express");
-const { createLogger, format, transports } = require("winston");
-
-const app = express();
-const logger = createLogger({
-  level: "info",
-  format: format.json(),
-  transports: [new transports.File({ filename: "webhook.log" }), new transports.Console()],
-});
-
-app.use(express.json());
-
-app.post("/webhook", async (req, res) => {
-  try {
-    const { type, payload } = req.body;
-
-    // Log the event
-    logger.info("Received webhook", {
-      eventType: type,
-      jobId: payload.id,
-      status: payload.status,
-    });
-
-    // Respond immediately
-    res.status(200).json({ success: true });
-
-    // Process asynchronously
-    processWebhookEvent(type, payload);
-  } catch (error) {
-    logger.error("Webhook error", { error: error.message });
-    res.status(500).json({ error: "Internal error" });
-  }
-});
-
-async function processWebhookEvent(type, payload) {
-  try {
-    if (type === "video.completed") {
-      // Update database
-      await updateJobStatus(payload.id, "completed");
-      // Notify user
-      await notifyUserCompletion(payload);
-    } else if (type === "video.errored") {
-      // Handle error
-      await updateJobStatus(payload.id, "failed");
-      await notifyUserError(payload);
-    }
-  } catch (error) {
-    logger.error("Background processing failed", { error: error.message });
-  }
-}
-
-const port = process.env.PORT || 8000;
-app.listen(port, () => {
-  logger.info(`Webhook server running on port ${port}`);
-});
-```
-
-</CodeGroup>
+Follow the [production handler sequence](/integration/webhook/create-handler#production-handler-examples)
+to save verified events in a database or durable queue. If the app restarts after your
+response, a worker can pick up the saved event and finish the download.
 
 ## Testing Locally
 
-Before registering with Magic Hour, test your handler locally:
-
-```bash
-# Start your server
-python webhook_server.py  # or node webhook_server.js
-
-# In another terminal, send a test event
-curl -X POST http://localhost:8000/webhook \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "video.completed",
-    "payload": {
-      "id": "test-job-123",
-      "status": "complete",
-      "downloads": [
-        {
-          "url": "https://videos.magichour.ai/test/output.mp4",
-          "expires_at": "2024-12-01T12:00:00Z"
-        }
-      ]
-    }
-  }'
-```
-
-You should see the event logged in your server console.
+[Check signature verification](/integration/webhook/secure-handler#testing-your-secure-handler),
+then [check duplicate delivery, a failed save and a worker restart](/integration/webhook/create-handler#local-testing).
+These checks exercise your receiver. Use [Step 4](#step-4-test-your-webhook-end-to-end)
+to confirm a delivery from Magic Hour.
 
 ## Webhook Handler Requirements
 
-Your webhook endpoint must:
-
 ### 1. Accept POST Requests
 
-```python
-@app.post("/webhook")  # Must be POST
-async def webhook_handler(request: Request):
-    ...
-```
+Route the POST directly to the handler. A successful GET in your browser only checks the GET route.
 
 ### 2. Parse JSON Payload
 
-```python
-event = await request.json()
-# event = { "type": "...", "payload": {...} }
-```
+[Verify the timestamp and signature](/integration/webhook/secure-handler#complete-secure-handler-implementation)
+against the raw request body before parsing it. Read the [event type and payload](/integration/webhook/event-types#event-structure).
 
 ### 3. Return 2xx Status Code
 
-```python
-return {"success": True}  # Returns 200
-# Magic Hour interprets this as successful delivery
-```
+Return `204` once the save commits or you confirm the event was already saved. If storage
+is temporarily unavailable, return a `5xx` so Magic Hour can retry.
 
-### 4. Respond Within 10 Seconds
+<a id="4-respond-within-10-seconds" />
 
-```python
-# ✅ Good: Respond fast, process later
-background_tasks.add_task(process_event, event)
-return {"success": True}
+### 4. Respond promptly
 
-# ❌ Bad: Long processing blocks response
-process_event_synchronously(event)  # This might timeout!
-return {"success": True}
-```
+Keep downloads and notifications out of the request. Run them from the saved event.
+If a worker fails after you return `2xx`, retry that work from your own storage.
 
 ## Troubleshooting
 
-**Webhook not receiving events?**
-
-- ✅ Check your endpoint URL is publicly accessible
-- ✅ Ensure your server returns HTTP 2xx status codes
-- ✅ Verify the webhook is enabled in Developer Hub
-- ✅ Check server logs for errors
-- ✅ Test with ngrok or webhook.site first
-
-**Colab/Jupyter specific issues:**
-
-- ✅ Install required packages: `!pip install fastapi uvicorn nest-asyncio pyngrok`
-- ✅ Make sure the server thread started successfully
-- ✅ Check if ngrok tunnel is active and accessible
-- ✅ Try webhook.site as an alternative for quick testing
-
-**AsyncIO errors in notebooks?**
-
-- ✅ Use the Colab/Jupyter code version with `nest_asyncio.apply()`
-- ✅ Don't run `uvicorn.run()` directly in notebooks - use the threading approach
+| Symptom | Check first |
+| --- | --- |
+| The form won’t save | Use a public URL of at most 2,048 characters and select at least one event. For localhost, [use a tunnel](#step-2-make-your-endpoint-publicly-accessible). |
+| No request reached your app | Check the account, **Enabled** value, full URL and selected events. Confirm the tunnel is still running. |
+| The route returned `301`, `307` or `308` | Edit the endpoint to use the final HTTPS route directly. Check the trailing slash. |
+| Signature verification failed | Use the secret for that exact row and the [unmodified request body](/integration/webhook/secure-handler#troubleshooting). |
+| The project finished without a matching event | [Read its current status](/integration/project-errors#look-up-a-project). There’s [no cancellation event](/integration/webhook/event-types#event-naming-convention). |
+| You received the same event twice | Check your response status and latency, then look for duplicate subscriptions. Make processing safe to retry. |
 
 ## Next Steps
 
-Now that your webhook is working:
+- [Review payloads for every event](/integration/webhook/event-types).
+- [Recover an expired download URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+- [Open the webhook reference](/webhook-reference).
 
-<CardGroup cols={2}>
-  <Card title="Secure Your Webhook" icon="shield" href="/integration/webhook/secure-handler">
-    Add signature verification to ensure webhooks are from Magic Hour
-  </Card>
-  <Card title="Event Types Reference" icon="book" href="/integration/webhook/event-types">
-    Learn about all available webhook events and their payloads
-  </Card>
-  <Card title="Webhook API Reference" icon="webhook" href="/webhook-reference">
-    Complete webhook API documentation
-  </Card>
-  <Card title="First Integration" icon="rocket" href="/integration/first-integration">
-    Build a complete integration from scratch
-  </Card>
-</CardGroup>
-
----
-
-**Need help?** Join our [Discord community](https://discord.com/invite/JX5rgsZaJp) or email [support@magichour.ai](mailto:support@magichour.ai)
+Need help? Join [Discord](https://discord.com/invite/JX5rgsZaJp) or email [support@magichour.ai](mailto:support@magichour.ai).
