@@ -1,7 +1,7 @@
 ---
 title: Character Replace API
 sidebarTitle: Character Replace
-description: Replace a person in a video with a character from a reference image.
+description: Choose a person by position and time, estimate a two-second Character Replace clip, then retrieve the video by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
@@ -98,43 +98,119 @@ manual selection.
 
 ## Code Example
 
-Input files must be direct URLs or `file_path` values returned by the [file upload API](/api-reference/files/generate-asset-upload-urls).
+Use [this source video](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4)
+and [this replacement portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+to try Wan Animate. The clip shows a speaker in a tan coat. We'll replace the speaker
+between 0.5 and 2.5 seconds. You can inspect the inputs and check the price before
+deciding whether to submit.
+
+Use Bash with cURL 7.76 or later and [set your API key](/get-started/authentication#environment-variables).
+For your own media, use [direct file URLs or uploaded paths](/integration/inputs-and-outputs)
+for files you have permission to edit.
+
+### Check the cost
+
+This [estimate](/api-reference/video-projects/estimate-video-credits) returns **96 credits**.
+It doesn't create a video, check your files or confirm your account's access.
 
 ```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/character-replace \
-  --header 'accept: application/json' \
-  --header 'authorization: Bearer <token>' \
-  --header 'content-type: application/json' \
-  --data '
-{
-  "name": "My Character Replace video",
-  "start_seconds": 0,
-  "end_seconds": 15,
-  "model": "wan-animate",
-  "resolution": "720p",
-  "assets": {
-    "video_file_path": "api-assets/id/1234.mp4",
-    "image_file_path": "api-assets/id/5678.png"
-  },
-  "style": {
-    "mode": "replace",
-    "selection_mode": "point",
-    "points": [
-      {
-        "position_x": 320,
-        "position_y": 180,
-        "time_seconds": 2.5
-      }
-    ]
-  }
-}
-'
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=character-replace&model=wan-animate&start_seconds=0.5&end_seconds=2.5&resolution=480p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
 ```
+
+### Choose a point on the speaker
+
+At **1 second** in the original 960 × 540 video, the point **(520, 270)** is on the speaker's
+torso. It's half a second into the selected clip. Send `time_seconds: 1` because the API
+uses the original video's clock.
+
+If the player shows the entire frame at 480 × 270, click (260, 135). Convert the click to
+source pixels before submitting.
+
+| Field | How to calculate it | This example |
+| --- | --- | --- |
+| `position_x` | Distance from the left of the picture × source width ÷ displayed picture width | 260 × 960 ÷ 480 = 520 |
+| `position_y` | Distance from the top of the picture × source height ÷ displayed picture height | 135 × 540 ÷ 270 = 270 |
+| `time_seconds` | Clip start + elapsed time in the clip | 0.5 + 0.5 = 1 |
+
+Measure from the picture's edges, excluding any black bars added by the player. Round
+to whole pixels. If the player crops the frame, switch to a full-frame view first. Use the
+source dimensions even when you request a different output resolution.
+
+### Replace the speaker
+
+For a new project, generate a unique request key and save it before submitting.
+If you have `uuidgen`, run this once in the same terminal.
+
+```bash Bash
+character_request_id=$(uuidgen) && printf 'Request key: %s\n' "$character_request_id"
+```
+
+Without `uuidgen`, set `character_request_id` to a new UUID from your application.
+For automatic selection, replace the entire `style` object with
+`{"mode": "replace", "selection_mode": "auto"}` before submitting.
+
+The following request **spends credits**. Choose one selection method, submit once
+and save the returned `id`.
+
+```bash cURL
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/character-replace' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${character_request_id:?Set the saved key for this request.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "My Character Replace video",
+    "model": "wan-animate",
+    "start_seconds": 0.5,
+    "end_seconds": 2.5,
+    "resolution": "480p",
+    "assets": {
+      "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
+      "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg"
+    },
+    "style": {
+      "mode": "replace",
+      "selection_mode": "point",
+      "points": [
+        {"position_x": 520, "position_y": 270, "time_seconds": 1}
+      ]
+    }
+  }'
+```
+
+If the response is lost, keep the original request key. For a [retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys),
+use the same key, account, endpoint and body. If the first request never arrived, this
+can start the paid job. A different point or clip needs a new request key and estimate.
+
+### Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Watch the entire clip. Check that the replacement follows the speaker's head and shoulders
+as the expression changes, and that the trees and wall stay consistent.
+
+### If selection fails
+
+| What you see | What to check |
+| --- | --- |
+| The wrong person changed | Check `selection_mode` and the point on the original frame. For a group, choose a clear view where people don't overlap. |
+| `no_character_at_points` | Confirm the timestamp on the original timeline and the scale of the preview. Move the point inside the intended person's torso. |
+| `no_character_detected` | Check the reference image and clip. Use a shot where the person is clearly visible. |
+| `character_tracking_failed` | Choose a clearer frame or a shorter shot where the person stays in view. |
+| `invalid_video_path` or `invalid_image_path` | Check each [URL or upload](/integration/inputs-and-outputs#url-requirements). Check that the source clip reaches `end_seconds`. |
+| HTTP 422 | Read the response message. Check the [model's selection rules](#subject-selection-and-prompts), the clip range and both file paths. |
 
 ## Pricing
 
-Credits are charged for frames that render. The create response provides an estimate, and the completed job reports the final total in `credits_charged`. See [model-specific credit rates](/api-reference/models#character-replace) for pricing by model and resolution.
+The same two seconds at 720p estimate **192 credits** with Wan Animate. A 15-second
+clip at 720p estimates **1,440 credits**. Use a source long enough for the range you
+request. Match the model, resolution and time range in the estimate and the paid request.
+
+The create response reports an estimate. Read `credits_charged` on the completed project
+for the final cost based on rendered frames. See [rates by model and resolution](/api-reference/models#character-replace).
 
 ## API Reference
 
