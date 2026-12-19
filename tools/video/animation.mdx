@@ -1,14 +1,16 @@
 ---
 title: Animation API
 sidebarTitle: Animation
-description: Transform static images into dynamic animated videos with smooth motion.
+description: Create a short animation from a prompt, add a starting image or audio, estimate frames and download the video by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Animation transforms static images into dynamic animated videos with smooth motion and camera effects. The API creates engaging stop-motion style animations, adding movement, depth, and visual effects. You can optionally provide an image as a starting point and add audio for synchronized effects.
+Start with a text prompt and choose an art style and camera effect. You can add
+a starting image, a soundtrack or both. The [examples](#basic-animation-from-prompt)
+use the same frame rate and dimensions so you can see which fields change with each input.
 
 <ToolSection
   title="Animation"
@@ -27,11 +29,10 @@ Animation transforms static images into dynamic animated videos with smooth moti
 
 ## How It Works
 
-1. **Provide a prompt** - Describe the animation you want to create
-2. **Optionally add an image** - Use a starting image for the animation
-3. **Optionally add audio** - Include audio for synchronized effects
-4. **API generates the animation** - AI creates smooth animated video
-5. **Download the result** - Retrieve your animation video
+1. Set the duration, frame rate and output size.
+2. Choose a prompt and camera movement. Add an image or audio file if needed.
+3. Submit the request and save the returned project ID.
+4. Check the project by ID and download the video when it finishes.
 
 ## Use Cases
 
@@ -45,261 +46,242 @@ Animation transforms static images into dynamic animated videos with smooth moti
 
 ### Using Source Images
 
-When providing a starting image:
-
-- **Match the style** - The prompt should complement your image
-- **High quality** - Better images produce better animations
-- **Clear subjects** - Well-defined subjects animate more smoothly
+Choose an image with a clear subject. Describe what should move in the scene.
+Set `style.transition_speed` (`style.transitionSpeed` in Node.js) to a whole number
+from 1 to 10. Use a lower value for smaller changes between frames or a higher value
+for faster changes.
 
 ### Audio Synchronization
 
-When adding audio:
+Use these combinations for the [REST request](/api-reference/video-projects/animation).
+The Python SDK uses the same field names. Node.js uses `promptType` and `audioSource`.
 
-- **Match the mood** - Audio should complement the visual style
-- Set `end_seconds` to control output duration and provide audio long enough for that clip.
-- See the [input file guide](/integration/inputs-and-outputs) for supported audio formats.
+| Goal | `style.prompt_type` | `assets.audio_source` |
+| --- | --- | --- |
+| Write your own prompt | `custom` with `style.prompt` | `none`, `file` or `youtube` |
+| Use lyrics from a song | `use_lyrics` | `file` or `youtube` |
+| Let AI write the prompt | `ai_choose` | `file` or `youtube` |
+
+With `file`, supply `assets.audio_file_path`. With `youtube`, supply `assets.youtube_url`.
+If the API returns `422` for a silent request, check that the prompt type is `custom`
+and that you included a prompt.
 
 ## Code Examples
 
 ### Basic Animation from Prompt
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `animate.py` or `animate.mjs` and choose **one** command.
+Each command below submits a new 512 × 256 video at 8 frames per second.
+
+| Starting point | Duration | [Estimated credits](#pricing) | Python | Node.js |
+| --- | --- | --- | --- | --- |
+| Tiger prompt | 1.5 s | 12 | `python animate.py prompt` | `node animate.mjs prompt` |
+| [Sunset image](#animation-from-image) | 1.5 s | 12 | `python animate.py image` | `node animate.mjs image` |
+| [Voice clip](#animation-with-audio) | 2 s | 16 | `python animate.py audio` | `node animate.mjs audio` |
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+To try a prompt without uploading a file, use `prompt`. Save the project ID the script
+prints before it waits for the video. To retry a download, [resume with that ID](#resume-a-download).
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.animation.generate(
-    assets={
-        "audio_source": "none"
-    },
-    end_seconds=1.5,
-    fps=8,
-    height=256,
-    width=512,
-    style={
-        "art_style": "Studio Ghibli Film Still",
-        "camera_effect": "Dramatic Zoom In",
-        "prompt": "A majestic tiger walking through a misty jungle at sunset, magical atmosphere",
-        "prompt_type": "custom",
-        "transition_speed": 5
-    },
-    name="Tiger Animation",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("prompt", "image", "audio"):
+    mode = args[0]
+    assets = {"audio_source": "none"}
+    if mode == "prompt":
+        name = "Tiger Animation"
+        art = "Studio Ghibli Film Still"
+        camera = "Dramatic Zoom In"
+        prompt = "A majestic tiger walking through a misty jungle at sunset, magical atmosphere"
+    elif mode == "image":
+        name = "Sunset Animation"
+        assets["image_file_path"] = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg"
+        art = "Van Gogh"
+        camera = "Spin Bounce"
+        prompt = "Pink clouds drifting over a city at sunset, dramatic lighting, cinematic intensity"
+    else:
+        name = "Code Audio Animation"
+        assets = {
+            "audio_source": "file",
+            "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
+        }
+        art = "Cyberpunk"
+        camera = "Pulse - Audio Sync"
+        prompt = "Digital code streams and neon circuits pulsing to the rhythm, futuristic tech aesthetic"
 
-if result.status == "complete":
-    print(f"✅ Animation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+    project = client.v1.animation.create(
+        name=name,
+        assets=assets,
+        end_seconds=2 if mode == "audio" else 1.5,
+        fps=8,
+        height=256,
+        width=512,
+        style={
+            "art_style": art,
+            "camera_effect": camera,
+            "prompt": prompt,
+            "prompt_type": "custom",
+            "transition_speed": 5,
+        },
+    )
+    project_id = project.id
+    print(f"Initial credit estimate: {project.credits_charged}")
 else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+    raise SystemExit("Choose prompt, image, audio, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.video_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.animation.generate(
-  {
-    assets: {
-      audioSource: "none",
-    },
-    endSeconds: 1.5,
-    fps: 8,
-    height: 256,
-    width: 512,
-    style: {
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["prompt", "image", "audio"].includes(args[0])) {
+  const examples = {
+    prompt: {
+      name: "Tiger Animation",
+      assets: { audioSource: "none" },
       artStyle: "Studio Ghibli Film Still",
       cameraEffect: "Dramatic Zoom In",
       prompt: "A majestic tiger walking through a misty jungle at sunset, magical atmosphere",
-      promptType: "custom",
-      transitionSpeed: 5,
     },
-    name: "Tiger Animation",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-if (result.status === "complete") {
-  console.log(`✅ Animation complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
+    image: {
+      name: "Sunset Animation",
+      assets: {
+        audioSource: "none",
+        imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg",
+      },
+      artStyle: "Van Gogh",
+      cameraEffect: "Spin Bounce",
+      prompt: "Pink clouds drifting over a city at sunset, dramatic lighting, cinematic intensity",
+    },
+    audio: {
+      name: "Code Audio Animation",
+      assets: {
+        audioSource: "file",
+        audioFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
+      },
+      artStyle: "Cyberpunk",
+      cameraEffect: "Pulse - Audio Sync",
+      prompt: "Digital code streams and neon circuits pulsing to the rhythm, futuristic tech aesthetic",
+    },
+  };
+  const { name, assets, artStyle, cameraEffect, prompt } = examples[args[0]];
+  const project = await client.v1.animation.create({
+    name,
+    assets,
+    endSeconds: args[0] === "audio" ? 2 : 1.5,
+    fps: 8,
+    height: 256,
+    width: 512,
+    style: { artStyle, cameraEffect, prompt, promptType: "custom", transitionSpeed: 5 },
+  });
+  projectId = project.id;
+  console.log(`Initial credit estimate: ${project.creditsCharged}`);
 } else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+  throw new Error("Choose prompt, image, audio, or resume followed by the project ID.");
 }
+
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.videoProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
 ### Animation from Image
 
-<CodeGroup>
-
-```python Python
-result = client.v1.animation.generate(
-    assets={
-        "audio_source": "none",
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
-    },
-    end_seconds=1.5,
-    fps=8.0,
-    height=256,
-    width=512,
-    style={
-        "art_style": "Van Gogh",
-        "camera_effect": "Spin Bounce",
-        "prompt": "Tom Cruise in an action pose, dramatic lighting, cinematic intensity",
-        "prompt_type": "custom",
-        "transition_speed": 5
-    },
-    name="Tom Cruise Animation",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Animation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
-```
-
-```javascript Node.js
-const result = await client.v1.animation.generate(
-  {
-    assets: {
-      audioSource: "none",
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    },
-    endSeconds: 1.5,
-    fps: 8.0,
-    height: 288,
-    width: 288,
-    style: {
-      artStyle: "Van Gogh",
-      cameraEffect: "Spin Bounce",
-      prompt: "Tom Cruise in an action pose, dramatic lighting, cinematic intensity",
-      promptType: "custom",
-      transitionSpeed: 5,
-    },
-    name: "Tom Cruise Animation",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-if (result.status === "complete") {
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
-}
-```
-
-</CodeGroup>
+The `image` command starts from this [sunset image](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg)
+and uses the `Spin Bounce` camera effect. For your own image, change
+`assets.image_file_path` in Python or `assets.imageFilePath` in Node.js and describe
+your scene in the prompt. Keep the audio source set to `none` for a silent video.
 
 ### Animation with Audio
 
-<CodeGroup>
+The `audio` command uses the first two seconds of this [voice clip](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3)
+with `Pulse - Audio Sync`. To use a different recording, keep the source set to `file`
+and replace `assets.audio_file_path` in Python or `assets.audioFilePath` in Node.js.
+Make sure the recording covers your requested duration.
 
-```python Python
-result = client.v1.animation.generate(
-    end_seconds=2.0,
-    fps=8.0,
-    height=256,
-    width=512,
-    assets={
-        "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
-        "audio_source": "file"
-    },
-    style={
-        "art_style": "Cyberpunk",
-        "camera_effect": "Pulse - Audio Sync",
-        "prompt": "Digital code streams and neon circuits pulsing to the rhythm, futuristic tech aesthetic",
-        "prompt_type": "custom",
-        "transition_speed": 5
-    },
-    name="Code Audio Animation",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+For either file, use a [direct URL](/integration/inputs-and-outputs#url-requirements)
+or the `file_path` from a [completed upload](/integration/inputs-and-outputs#upload-process).
+If a YouTube source fails, [switch to an audio file](/integration/project-errors#replace-a-youtube-source).
 
-if result.status == "complete":
-    print(f"✅ Animation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
-```
+### Resume a download
 
-```javascript Node.js
-const result = await client.v1.animation.generate(
-  {
-    endSeconds: 2.0,
-    fps: 8.0,
-    height: 256,
-    width: 512,
-    assets: {
-      audioFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
-      audioSource: "file",
-    },
-    style: {
-      artStyle: "Cyberpunk",
-      cameraEffect: "Pulse - Audio Sync",
-      prompt:
-        "Digital code streams and neon circuits pulsing to the rhythm, futuristic tech aesthetic",
-      promptType: "custom",
-      transitionSpeed: 5,
-    },
-    name: "Code Audio Animation",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+Copy the project ID printed before polling. Replace `ID` below with that value.
 
-if (result.status === "complete") {
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
-}
-```
+| Python | Node.js |
+| --- | --- |
+| `python animate.py resume ID` | `node animate.mjs resume ID` |
 
-</CodeGroup>
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
+
+- The [render can continue](/api-reference/processing-times#choose-timeouts-for-your-product)
+  after the script's ten-minute wait. Use `resume` if polling stops or the download fails.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another animation.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 
-Animation estimates credits from both `fps` and `end_seconds`. Increasing either increases the number of frames to render. Read `credits_charged` from the completed job for the final total.
+Animation estimates **1 credit per frame**. Multiply `end_seconds` by `fps`, round up
+to a whole frame and use a minimum of 10 frames. At 8 fps, a 1.5-second clip estimates
+12 credits. A one-second clip at the same rate still estimates 10 credits.
+
+The create response shows the estimate. For the final charge, read `credits_charged`
+in Python or raw JSON, or `creditsCharged` in Node.js, on the completed project.
 
 ## Resolution Limits
 
-`width` and `height` are required and must each be at least 64 pixels. Maximum dimensions depend on your subscription and the tool limits. See [Resolution Limits](/billing/resolution-limits).
+Supply both `width` and `height` as whole numbers of at least 64 pixels. The
+[longest edge](/billing/resolution-limits#tools-that-still-cap-longest-edge) can be
+up to 1,472 pixels, subject to your account limit.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
