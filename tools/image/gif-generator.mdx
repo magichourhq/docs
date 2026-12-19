@@ -8,7 +8,8 @@ import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-The AI GIF Generator API creates animated GIFs from a text prompt. Use it to add GIF generation to an application or automated media workflow. The endpoint accepts `style.prompt` and an `output_format` of `gif`, `mp4`, or `webm`.
+Turn a text prompt into an animation. Choose GIF, MP4 or WebM before you submit.
+All three formats use an image project ID.
 
 To animate an existing image, use the [Image-to-Video API guide](/tools/video/image-to-video). The GIF endpoint does not accept an image input or a custom duration.
 
@@ -37,10 +38,10 @@ To animate an existing image, use the [Image-to-Video API guide](/tools/video/im
 
 ## How It Works
 
-1. **Write a prompt** - Describe the subject, action, and visual style in `style.prompt`
-2. **Choose the file format** - Set `output_format` to `gif`, `mp4`, or `webm`
-3. **Create the job** - Submit the request and wait for completion
-4. **Download the output** - Save the completed animation from the returned download URL
+1. Write a prompt describing one action and a visual style.
+2. [Choose an output format](#generate-a-gif-from-text) and submit one request.
+3. Save the image project ID while the animation runs.
+4. When the project finishes, save the file at the returned download URL.
 
 ## Use Cases
 
@@ -54,57 +55,127 @@ To animate an existing image, use the [Image-to-Video API guide](/tools/video/im
 
 ### Generate a GIF from text
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `motion.py` or `motion.mjs`. Run **one** command to create an
+animation for **50 credits**. If you've already submitted a project, [resume the
+download](#resume-a-download) instead.
+
+| File to save | Python | Node.js |
+| --- | --- | --- |
+| GIF | `python motion.py gif` | `node motion.mjs gif` |
+| MP4 | `python motion.py mp4` | `node motion.mjs mp4` |
+| WebM | `python motion.py webm` | `node motion.mjs webm` |
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+Change `style.prompt` to describe the subject, motion and visual style you want.
+The API accepts 1 to 10,000 characters. It defaults to `gif` when you omit
+`output_format` in Python or raw JSON, or `outputFormat` in Node.js.
+
 <CodeGroup>
 
 ```python Python
+import os
+import sys
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
-result = client.v1.ai_gif_generator.generate(
-    style={"prompt": "Cat fighting a lion, pixel art"},
-    name="Ai Gif gif",
-    output_format="gif",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-if result.status == "complete":
-    print(f"✅ GIF complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("gif", "mp4", "webm"):
+    project = client.v1.ai_gif_generator.create(
+        style={"prompt": "Cat fighting a lion, pixel art"},
+        name="Pixel art cat",
+        output_format=args[0],
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose gif, mp4, webm, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No file saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiGifGenerator.generate(
-  {
-    style: {
-      prompt: "Cute dancing cat, pixel art",
-    },
-    outputFormat: "gif",
-    name: "GIF Generator image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["gif", "mp4", "webm"].includes(args[0])) {
+  const project = await client.v1.aiGifGenerator.create({
+    style: { prompt: "Cute dancing cat, pixel art" },
+    outputFormat: args[0],
+    name: "Pixel art cat",
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose gif, mp4, webm, or resume followed by the project ID.");
+}
+
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
 );
-
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+### Choose a format before submitting
+
+Each format command starts a new generation. Running all three costs **150 credits**
+and can produce three different animations. If you need the exact same motion in
+another format, save the first file and convert that file locally.
+
+Use [Get Image Details](/api-reference/image-projects/get-image-details) to look up
+the project, **even for MP4 and WebM**. The endpoint that created the project determines
+where you check its status.
+
+### Resume a download
+
+Copy the project ID printed before polling. Replace `ID` below with that value.
+
+| Python | Node.js |
+| --- | --- |
+| `python motion.py resume ID` | `node motion.mjs resume ID` |
+
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
+
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another animation.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 

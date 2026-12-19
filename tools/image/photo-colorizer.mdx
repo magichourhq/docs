@@ -1,14 +1,16 @@
 ---
 title: Photo Colorizer API
 sidebarTitle: Photo Colorizer
-description: Colorize black and white photos with AI-powered realistic color restoration.
+description: Colorize a grayscale photo, save the result by project ID and review the inferred colors against the original scan.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Photo Colorizer brings black and white photos to life by adding realistic, historically accurate colors using AI. The API analyzes image content and applies appropriate colors based on context, lighting, and typical color patterns.
+Photo Colorizer adds plausible colors to a black and white image. Different colors
+can produce the same shade of gray, so the result is an interpretation. Keep the
+original scan and label the colorized copy if you share it.
 
 <ToolSection
   title="Photo Colorizer"
@@ -27,97 +29,148 @@ Photo Colorizer brings black and white photos to life by adding realistic, histo
 
 ## How It Works
 
-1. **Upload B&W photo** - Provide a black and white or grayscale image
-2. **AI analyzes** - AI understands context and appropriate colors
-3. **Colors applied** - Realistic colors added throughout image
-4. **Download result** - Retrieve your colorized photo
+1. Choose a black and white or grayscale photo.
+2. [Submit the image](#code-examples) and save the project ID.
+3. Download the colorized copy to a separate file.
+4. [Compare it with the original](#colorization-quality) before sharing.
 
 ## Use Cases
 
-- **Photo restoration** - Restore color to family photos
-- **Historical archives** - Colorize historical photographs
-- **Artistic projects** - Add color to vintage imagery
-- **Documentation** - Modernize old photographic records
-- **Memory preservation** - Bring old memories to life
+- Create a colorized copy alongside the original family portrait.
+- Label the interpretation and cite the source photograph for a historical exhibit.
+- Explore possible palettes for a vintage scene in a creative project.
 
 ## Best Practices
 
 ### Photo Selection
 
-<Tip>**Use high-quality scans** - Better source images produce more accurate colorization.</Tip>
-
-- **Clear contrast** - Good grayscale contrast helps color accuracy
-- **High resolution** - More detail enables better colorization
-- **Clean scans** - Remove dust and damage first if possible
-- **Sharp focus** - Clearer images colorize more accurately
+Use a sharp scan with good contrast. Start with a copy so the original stays intact.
+If the scan has dust or scratches, clean up the copy first. The API takes one image
+and has no field for prescribing exact colors.
 
 ### Colorization Quality
 
-| Photo Type     | Colorization Quality                      |
-| :------------- | :---------------------------------------- |
-| Portraits      | Excellent - faces colorize very naturally |
-| Landscapes     | Excellent - natural scenes work well      |
-| Architecture   | Good - buildings and structures           |
-| Objects        | Good - everyday items                     |
-| Complex scenes | Variable - depends on clarity             |
+Open the original and the colorized copy side by side. In the sample street scene,
+look at the white uniforms, the dark clothing and the signs behind the crowd.
+
+| What to check | What to look for |
+| --- | --- |
+| Edges | Color crossing from a sleeve onto a hand or from a sign onto a building |
+| Repeated objects | Different colors on matching uniforms or parts of the same object |
+| Known colors | Differences from a dated color photo, a preserved object or another reliable reference |
+
+If you can't verify a color, describe it as inferred. For archival use, keep the source
+photo, the colorized version and any supporting references together.
 
 ## Code Examples
 
 ### Colorize Black & White Photo
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `colorize.py` or `colorize.mjs`. Run `python colorize.py create`
+or `node colorize.mjs create` to colorize the [sample photo](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/v-j-day-in-times-square.jpg)
+for **10 credits**.
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+For your own scan, replace `photo` with a [direct image URL](/integration/inputs-and-outputs#url-requirements)
+or the `file_path` from a [completed upload](/integration/inputs-and-outputs#upload-process).
+For a private photo, use the upload path. You don't need to publish the scan.
+
 <CodeGroup>
 
 ```python Python
+import os
+import sys
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.photo_colorizer.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/v-j-day-in-times-square.jpg"
-    },
-    name="Photo Colorizer image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Colorization complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif args == ["create"]:
+    photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/v-j-day-in-times-square.jpg"
+    project = client.v1.photo_colorizer.create(
+        assets={"image_file_path": photo},
+        name="Photo Colorizer image",
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose create or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.photoColorizer.generate(
-  {
-    assets: {
-      imageFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/v-j-day-in-times-square.jpg",
-    },
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && args[0] === "create") {
+  const photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/v-j-day-in-times-square.jpg";
+  const project = await client.v1.photoColorizer.create({
+    assets: { imageFilePath: photo },
     name: "Photo Colorizer image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose create or resume followed by the project ID.");
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+### Resume a download
+
+Copy the project ID printed before polling. Replace `ID` below with that value.
+
+| Python | Node.js |
+| --- | --- |
+| `python colorize.py resume ID` | `node colorize.mjs resume ID` |
+
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
+
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another colorization.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 
