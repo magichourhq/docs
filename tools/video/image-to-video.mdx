@@ -140,6 +140,8 @@ if project_id is None:
         resolution="480p",
         audio=False,
     ).id
+elif not project_id.strip():
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.")
 
 print(f"Project ID: {project_id}", flush=True)
 
@@ -180,6 +182,8 @@ if (projectId === undefined) {
     audio: false,
   });
   projectId = job.id;
+} else if (!projectId.trim()) {
+  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.");
 }
 
 console.log(`Project ID: ${projectId}`);

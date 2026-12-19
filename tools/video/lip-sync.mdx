@@ -132,7 +132,13 @@ seconds. A still portrait, including one saved as a static video, should use
 
 ### Basic Lip Sync
 
-Keep the project ID printed by either example. If waiting or downloading stops, set `MAGIC_HOUR_PROJECT_ID` to that ID and rerun the example to download the same result.
+Leave `MAGIC_HOUR_PROJECT_ID` unset to start a new paid job. Keep the ID printed
+before the script waits for the video. If the download stops, set that variable
+to the saved ID and rerun the same script. An empty value stops the script.
+
+If the first request timed out before returning an ID, check [My Library](https://magichour.ai/my-library).
+Rerunning without an ID can start another paid job. For automatic retries,
+[save an idempotency key before the first request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 <CodeGroup>
 
@@ -143,7 +149,7 @@ import os
 client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if not project_id:
+if project_id is None:
     project_id = client.v1.lip_sync.create(
         assets={
             "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
@@ -156,6 +162,8 @@ if not project_id:
         style={"generation_mode": "lite"},
         name="Side Eye Girl Code Lip Sync",
     ).id
+elif not project_id.strip():
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.")
 
 print(f"Project ID: {project_id}", flush=True)
 result = client.v1.video_projects.check_result(
@@ -180,7 +188,7 @@ import { Client } from "magic-hour";
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-if (!projectId) {
+if (projectId === undefined) {
   const { id } = await client.v1.lipSync.create({
     assets: {
       audioFilePath:
@@ -196,6 +204,8 @@ if (!projectId) {
     name: "Obama Code Lip Sync",
   });
   projectId = id;
+} else if (!projectId.trim()) {
+  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.");
 }
 
 console.log("Project ID:", projectId);
