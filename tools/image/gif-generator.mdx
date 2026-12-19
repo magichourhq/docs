@@ -71,7 +71,10 @@ With the quickstart's virtual environment, replace `python` in each command with
 `.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
 
 Change `style.prompt` to describe the subject, motion and visual style you want.
-The API accepts 1 to 10,000 characters. It defaults to `gif` when you omit
+The limit is 1 to 10,000 UTF-16 code units. To check a long prompt with emoji,
+use `len(prompt.encode("utf-16-le")) // 2` in Python or `prompt.length` in Node.js.
+
+The API defaults to `gif` when you omit
 `output_format` in Python or raw JSON, or `outputFormat` in Node.js.
 
 <CodeGroup>
