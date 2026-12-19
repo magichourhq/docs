@@ -67,7 +67,7 @@ recording as `assets.audio_file_path`; Lip Sync uses that audio to animate the m
 3. Use the [starter recipe](/get-started/starter-recipes) with your
    exported video and replacement recording. Set `start_seconds=0` and `end_seconds` to the
    exported clip's duration. Start with one short test and a fixed retry allowance using the
-   [per-frame rates](#pricing).
+   [rates by resolution and mode](#pricing).
 4. Watch the returned clip with sound. Check mouth timing, identity, scene details, duration and
    the complete final word before placing it back into your original edit. Retain your original
    music and effects tracks separately for the final mix.
@@ -89,10 +89,10 @@ newly supplied English audio saying, "Our new offer starts on Monday."
 
 <VideoPlayer src="/integration/images/same-language-dialogue-result.mp4" />
 
-The two-second Standard Lip Sync revision rendered 48 frames at 24 fps and charged 48 credits.
-Generating its replacement speech used 4 credits, bringing this revision to 52 credits. Building the
-synthetic source used another 52 credits, so the complete demonstration used 104 credits. This is
-one short single-speaker example; test your own footage and recording before a larger batch.
+This demo used the earlier frame-based rates. The two-second Standard revision cost 48 credits
+for 48 frames at 24 fps, plus 4 for replacement speech. The synthetic source used another 52,
+for 104 credits in all. At [current rates](#pricing), the same two seconds of Standard Lip Sync
+at 480p cost **50 credits** before speech generation.
 
 ## Best Practices
 
@@ -132,7 +132,8 @@ seconds. A still portrait, including one saved as a static video, should use
 
 ### Basic Lip Sync
 
-Leave `MAGIC_HOUR_PROJECT_ID` unset to start a new paid job. Keep the ID printed
+Each example costs **50 credits** for two seconds in Lite mode at the default 480p.
+Leave `MAGIC_HOUR_PROJECT_ID` unset to start a new job. Keep the ID printed
 before the script waits for the video. If the download stops, set that variable
 to the saved ID and rerun the same script. An empty value stops the script.
 
@@ -231,15 +232,23 @@ console.log("Downloaded to:", result.downloadedPaths);
 
 ## Pricing
 
-Lip Sync is charged per rendered frame, and the rate depends on `style.generation_mode`:
+Round the clip duration up to a whole second and multiply by the rate for `resolution`
+and `style.generation_mode`. If you omit both, the API uses `480p` and `lite`.
 
-| Generation mode | Credits per frame | Notes                                 |
-| :-------------- | :---------------- | :------------------------------------ |
-| `lite`          | 1                 | Available on all tiers                |
-| `standard`      | 1                 | Available on all tiers                |
-| `pro`           | 2                 | Creator, Pro, and Business tiers only |
+| `resolution` | `lite` or `standard` per started second | `pro` per started second |
+| --- | ---: | ---: |
+| `480p` | 25 credits | 50 credits |
+| `720p` | 30 credits | 60 credits |
+| `1080p` | 35 credits | 70 credits |
+| `4k` | 40 credits | 80 credits |
 
-For example, a 10-second clip capped at 30 FPS in `lite` mode costs about 300 credits. Use `max_fps_limit` to lower the frame rate and reduce cost. Credits are only charged for the frames that actually render, and the completed job's `credits_charged` shows the exact cost.
+On Free, you can use `lite` and `standard` at 480p for up to 10 seconds. A paid subscription,
+a qualifying credit pack purchase or a successful Auto Reload lifts that limit and unlocks
+higher resolutions and `pro`. For `standard` and `pro`, trim to 30 minutes or less. The source
+limits the output size.
+
+A 10-second Lite clip at 480p costs **250 credits**. Lowering `max_fps_limit` caps the output
+frame rate without reducing the charge. The API returns the upfront cost in `credits_charged`.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample

@@ -32,6 +32,18 @@ rates for requests without audio or a video reference.
   Image `auto` is deprecated and maps to a resolution the model and your account both support.
 </Note>
 
+## Face Swap, Head Swap and Lip Sync
+
+| API | If you omit `resolution` | Supported values |
+| --- | --- | --- |
+| [Face Swap Video](/tools/video/face-swap-video#pricing) and [Lip Sync](/tools/video/lip-sync#pricing) | `480p` | `480p`, `720p`, `1080p`, `4k` |
+| [Face Swap Photo](/tools/image/face-swap-photo#pricing) | Account size limit, 10 credits | `640px`, `1k`, `2k`, `4k` |
+| [Head Swap](/tools/image/head-swap#pricing) | Account size limit up to 2048px, 10 credits | `640px`, `1k`, `2k` |
+
+All plans can select `480p` for video or `640px` for images on these endpoints. Higher settings
+require a paid plan, a qualifying credit pack purchase or a successful Auto Reload. For video,
+the source limits the output dimensions even when you request a higher resolution.
+
 ## Plan vs cost
 
 | Plan     | What you can request                                    | What you pay                          |

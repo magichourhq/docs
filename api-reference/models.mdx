@@ -224,12 +224,15 @@ These endpoints use tool-specific pricing. Some rates vary by resolution or outp
 | [AI Meme Generator](/api-reference/image-projects/ai-meme-generator)               | 10 per meme                             |
 | [AI QR Code Generator](/api-reference/image-projects/ai-qr-code-generator)         | Free                                    |
 | [Body Swap](/api-reference/image-projects/body-swap)                               | 50 at 640px or 1k, 75 at 2k, 150 at 4k  |
-| [Face Swap Photo](/api-reference/image-projects/face-swap-photo)                   | 10 per image                            |
-| [Head Swap](/api-reference/image-projects/head-swap)                               | 10 per image                            |
+| [Face Swap Photo](/api-reference/image-projects/face-swap-photo)                   | 10 at 640px or 1k, 20 at 2k, 40 at 4k   |
+| [Head Swap](/api-reference/image-projects/head-swap)                               | 10 at 640px or 1k, 20 at 2k             |
 | [Image Background Remover](/api-reference/image-projects/image-background-remover) | 5 per image                             |
 | [Photo Colorizer](/api-reference/image-projects/photo-colorizer)                   | 10 per image                            |
 | [AI Voice Generator](/api-reference/audio-projects/ai-voice-generator)             | 0.1 per character, rounded up           |
 | [AI Voice Cloner](/api-reference/audio-projects/ai-voice-cloner)                   | 0.1 per generated character, rounded up |
+
+[Face Swap Photo](/tools/image/face-swap-photo#pricing) and [Head Swap](/tools/image/head-swap#pricing)
+cost 10 credits if you omit `resolution`. This keeps your account's size limit.
 
 ### AI Image Upscaler
 
@@ -258,8 +261,8 @@ For a trimmed clip, use `end_seconds - start_seconds` to calculate the duration.
 | [Audio to Video](/api-reference/video-projects/audio-to-video)                   | 24 credits/second at 480p, 48 at 720p, 72 at 1080p |
 | [Auto Subtitle Generator](/api-reference/video-projects/auto-subtitle-generator) | 0.2 credits/frame (6 per second at 30 fps)         |
 | [Character Replace](/api-reference/video-projects/character-replace)             | [Model-specific rates below](#character-replace)   |
-| [Face Swap Video](/api-reference/video-projects/face-swap-video)                 | 1 credit/frame (30 per second at 30 fps)           |
-| [Lip Sync](/api-reference/video-projects/lip-sync)                               | 1 credit/frame, doubled on `pro`                   |
+| [Face Swap Video](/api-reference/video-projects/face-swap-video)                 | 25/s at 480p, 30 at 720p, 35 at 1080p, 40 at 4k    |
+| [Lip Sync](/api-reference/video-projects/lip-sync)                               | Same as Face Swap Video, doubled on `pro`          |
 | [AI Talking Photo](/api-reference/video-projects/ai-talking-photo)               | 24 credits/second prompted, 48 realistic at 24 fps |
 | [Video to Video](/api-reference/video-projects/video-to-video)                   | 48 credits/second at 24fps                         |
 
@@ -274,7 +277,11 @@ Video Translator rounds the clip length up to a whole second. A 10.12-second tra
 costs 11 × 48 = 528 credits. Video Upscaler multiplies the exact length by the rate and rounds the
 total down to whole credits. A 5.04-second upscale to 4k costs 302 credits.
 
-Face Swap Video and Auto Subtitle Generator estimate at 30 fps when you submit a job. The final
+[Face Swap Video](/tools/video/face-swap-video#pricing) and [Lip Sync](/tools/video/lip-sync#pricing)
+default to `480p` and charge for each started second. For example, 6.2 seconds at 480p cost
+175 credits for Face Swap Video or Lip Sync in Lite or Standard mode. Pro Lip Sync costs 350 credits.
+
+Auto Subtitle Generator estimates at 30 fps when you submit a job. The final
 charge depends on the frames rendered. Read `credits_charged` in the
 [completed project](/api-reference/video-projects/get-video-details) for the actual charge.
 
