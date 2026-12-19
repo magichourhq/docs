@@ -52,7 +52,8 @@ deadline=$((SECONDS + 900))
 delay=2
 response_file=$(mktemp)
 headers_file=$(mktemp)
-trap 'rm -f "$response_file" "$headers_file"' EXIT
+partial_path=
+trap 'rm -f "$response_file" "$headers_file"; if [ -n "$partial_path" ]; then rm -f "$partial_path"; fi' EXIT
 while [ "$SECONDS" -lt "$deadline" ]; do
   remaining=$((deadline - SECONDS))
   retry_budget=$((remaining * 1000 + 1))
@@ -86,7 +87,25 @@ while [ "$SECONDS" -lt "$deadline" ]; do
   case "$status" in
     complete)
       printf '%s' "$result" | jq -e '.downloads | length > 0' >/dev/null
-      printf '%s' "$result" | jq '{id, status, credits_charged, downloads}'
+      if [ -n "${OUTPUT_PATH:-}" ]; then
+        if [ -d "$OUTPUT_PATH" ]; then
+          printf 'OUTPUT_PATH must be a file path\n' >&2
+          exit 1
+        fi
+        download_url=$(printf '%s' "$result" | jq -er '.downloads[0].url')
+        partial_path=$(mktemp "$OUTPUT_PATH.XXXXXX")
+        if ! content_type=$(curl --fail --silent --max-time 60 --output "$partial_path" \
+          --write-out '%{content_type}' "$download_url") ||
+          [[ "$content_type" != image/* ]] || [ ! -s "$partial_path" ]; then
+          printf 'Download failed. Resume with PROJECT_ID=%s\n' "$PROJECT_ID" >&2
+          exit 1
+        fi
+        mv "$partial_path" "$OUTPUT_PATH"
+        printf '%s' "$result" | jq '{id, status, credits_charged}'
+        printf 'Saved: %s\n' "$OUTPUT_PATH"
+      else
+        printf '%s' "$result" | jq '{id, status, credits_charged, downloads}'
+      fi
       exit 0 ;;
     error|canceled)
       printf '%s\n' "$result" >&2

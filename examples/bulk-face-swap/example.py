@@ -1,10 +1,12 @@
 # Python 3.10+. Standard library only. Run on your server.
-import http.client, json, os, time, urllib.error, urllib.request
+import http.client, json, os, tempfile, time, urllib.error, urllib.request
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 
 API = "https://api.magichour.ai/v1"
 token = os.environ["MAGIC_HOUR_API_KEY"]
+output_path = os.environ.get("OUTPUT_PATH")
 
 # Edit these request settings first.
 # Set PROJECT_ID to resume polling a submitted job without paying twice.
@@ -79,9 +81,30 @@ while time.monotonic() < deadline:
         if not result.get("downloads"):
             raise RuntimeError("Complete job has no downloads: " + project_id)
         print("Credits charged:", result["credits_charged"])
-        for download in result["downloads"]:
-            print("Download:", download["url"])
-            print("Expires:", download["expires_at"])
+        if output_path:
+            message = "Download failed. Resume with PROJECT_ID=" + project_id
+            try:
+                with urllib.request.urlopen(result["downloads"][0]["url"], timeout=60) as response:
+                    if response.headers.get_content_maintype() != "image":
+                        raise RuntimeError(message)
+                    data = response.read()
+            except (OSError, ValueError, http.client.HTTPException):
+                raise RuntimeError(message) from None
+            if not data:
+                raise RuntimeError(message)
+            with tempfile.NamedTemporaryFile(dir=Path(output_path).parent, delete=False) as output:
+                partial = Path(output.name)
+                try:
+                    output.write(data)
+                    output.close()
+                    partial.replace(output_path)
+                finally:
+                    partial.unlink(missing_ok=True)
+            print("Saved:", output_path)
+        else:
+            for download in result["downloads"]:
+                print("Download:", download["url"])
+                print("Expires:", download["expires_at"])
         break
     if result["status"] in ("error", "canceled"):
         raise RuntimeError(f"{project_id}: {result['status']}; {result.get('error')}")

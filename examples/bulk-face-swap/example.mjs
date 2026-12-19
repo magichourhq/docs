@@ -1,8 +1,12 @@
 // Node.js 20+. Save as example.mjs; run: node example.mjs
 // Server-side JavaScript. Never expose your API key in browser code.
+import { randomUUID } from "node:crypto";
+import { rename, rm, writeFile } from "node:fs/promises";
+
 const API = "https://api.magichour.ai/v1";
 const token = process.env.MAGIC_HOUR_API_KEY;
 if (!token) throw new Error("Set MAGIC_HOUR_API_KEY");
+const outputPath = process.env.OUTPUT_PATH;
 
 // Edit these request settings first.
 // Set PROJECT_ID to resume polling a submitted job without paying twice.
@@ -93,9 +97,34 @@ while (Date.now() < deadline) {
   if (result.status === "complete") {
     if (!result.downloads?.length) throw new Error("Complete job has no downloads");
     console.log("Credits charged:", result.credits_charged);
-    for (const download of result.downloads) {
-      console.log("Download:", download.url);
-      console.log("Expires:", download.expires_at);
+    if (outputPath) {
+      const message = "Download failed. Resume with PROJECT_ID=" + projectId;
+      const response = await fetch(result.downloads[0].url, {
+        signal: AbortSignal.timeout(60_000),
+      }).catch(() => {
+        throw new Error(message);
+      });
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("image/"))
+        throw new Error(message);
+      const bytes = Buffer.from(
+        await response.arrayBuffer().catch(() => {
+          throw new Error(message);
+        })
+      );
+      if (!bytes.length) throw new Error(message);
+      const partial = outputPath + "." + randomUUID() + ".partial";
+      try {
+        await writeFile(partial, bytes, { flag: "wx" });
+        await rename(partial, outputPath);
+      } finally {
+        await rm(partial, { force: true });
+      }
+      console.log("Saved:", outputPath);
+    } else {
+      for (const download of result.downloads) {
+        console.log("Download:", download.url);
+        console.log("Expires:", download.expires_at);
+      }
     }
     complete = true;
     break;
