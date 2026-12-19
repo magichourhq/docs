@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { connectMagicHour, mediaWorkflow, projectData, operations } from "./workflow.mjs";
+import {
+  connectMagicHour,
+  estimateCredits,
+  invokeTool,
+  mediaWorkflow,
+  operations,
+} from "./workflow.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -20,7 +26,9 @@ const { values } = parseArgs({
 });
 let client;
 try {
-  const state = values.resume
+  const resuming = values.resume !== undefined;
+  if (resuming && !values.resume.trim()) throw new Error("Supply the saved file after --resume.");
+  const state = resuming
     ? JSON.parse(await readFile(values.resume, "utf8"))
     : {
         mode: values.mode,
@@ -28,35 +36,25 @@ try {
         image: values.image,
         submitOnly: values["submit-only"],
       };
-  if (values.resume && (!state.projectId || !state.mode))
+  if (resuming && (!state.projectId || !state.mode))
     throw new Error("Resume file must contain projectId and mode.");
   if (!Object.hasOwn(operations, state.mode)) throw new Error("Use generate, edit or animate.");
-  // Local preflight based on documented fixed settings, not a server-enforced cap.
-  const expectedCredits = state.mode === "animate" ? 24 : 5;
-  if (
-    !values.check &&
-    !values.resume &&
-    (!values["max-credits"] ||
-      !Number.isFinite(Number(values["max-credits"])) ||
-      Number(values["max-credits"]) < expectedCredits)
-  )
+  const limit = Number(values["max-credits"]);
+  if (!values.check && !resuming && (!Number.isFinite(limit) || limit <= 0))
     throw new Error(
-      `Set --max-credits to at least ${expectedCredits} after checking current pricing.`
+      `Run node run.mjs --check --mode ${state.mode} to see the cost, then set a positive --max-credits.`
     );
   client = connectMagicHour(process.env.MAGIC_HOUR_API_KEY);
   const tools = await client.listTools();
-  const accountTool = tools.find((tool) => tool.name === "get_account_info");
-  if (!accountTool) throw new Error("Magic Hour account verification tool is unavailable.");
-  const account = projectData(
-    await accountTool.invoke({
-      type: "tool_call",
-      id: randomUUID(),
-      name: "get_account_info",
-      args: {},
-    })
-  );
+  const account = await invokeTool(tools, "get_account_info", {});
   if (typeof account.credits !== "number")
     throw new Error("Could not verify Magic Hour authentication.");
+  if (!resuming) {
+    const credits = await estimateCredits(tools, state.mode);
+    console.log(`Estimated credits for ${state.mode}: ${credits}`);
+    if (!values.check && credits > limit)
+      throw new Error(`Estimate exceeds --max-credits ${limit}. No project was submitted.`);
+  }
   if (values.check) {
     if (!Object.values(operations).every((name) => tools.some((tool) => tool.name === name)))
       throw new Error("A required Magic Hour operation is unavailable.");

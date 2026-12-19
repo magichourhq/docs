@@ -16,9 +16,10 @@ node run.mjs --check
 ```
 
 Create a key in the [Developer Hub](https://magichour.ai/developer?tab=api-keys&utm_source=langchain&utm_medium=integration&utm_campaign=api_distribution).
-The check discovers tools and calls `get_account_info` to verify real authorization.
-Public tool discovery alone does not validate your key. It starts no generation and
-prints no account identifiers or balance.
+The check discovers tools, verifies your key with `get_account_info` and prints the
+current estimate for one image. Use `node run.mjs --check --mode edit` to price an
+edit or `node run.mjs --check --mode animate` to price an animation. These commands
+spend no credits, send no prompt or image, and print no account identifiers or balance.
 
 ## Generate, edit, or animate
 
@@ -43,12 +44,11 @@ Replace the example URL with a directly accessible image or a Magic Hour `file_p
 from the [upload API](https://docs.magichour.ai/api-reference/files/generate-asset-upload-urls).
 A local filename or private sharing-page URL is not an uploaded input.
 
-Fixed image settings are one Flux 2 Klein image at 640px. Animation uses one second
-of LTX 2.5 at 480p with audio disabled. At the October 22, 2026 documented rates,
-these are 5 and 24 credits respectively. The flag is a local check against those
-fixed settings, **not a server-enforced billing cap or a live price quote**. Review
-pricing when reusing the example. It does not purchase credits or change your plan.
-Use a separate controlled test account if a strict provider-side limit is required.
+The image modes use one Flux 2 Klein image at 640px. Animation uses one second of
+LTX 2.5 at 480p with audio disabled. Each new run requests a fresh estimate with
+these settings before it submits a job. The CLI stops if the quote is missing,
+invalid or above `--max-credits`. The limit only applies to the estimate. It cannot
+reserve a price, guarantee plan eligibility or enforce a spending limit on the server.
 
 ## Save now, resume later
 
@@ -77,23 +77,29 @@ Downloads preserve the provider's signed URL exactly and receive no API-key head
 ## Embed in your application
 
 ```js
-import { connectMagicHour, mediaWorkflow } from "./workflow.mjs";
+import { connectMagicHour, estimateCredits, mediaWorkflow } from "./workflow.mjs";
 
 const adapter = connectMagicHour(process.env.MAGIC_HOUR_API_KEY);
 try {
+  const tools = await adapter.listTools();
+  const mode = "generate";
+  if ((await estimateCredits(tools, mode)) > 5) throw new Error("Over the five-credit limit.");
   const graph = mediaWorkflow({
-    tools: await adapter.listTools(),
+    tools,
     saveProject: async (record) => {
       // Await your durable database write here before polling starts.
       await yourProjectStore.insert(record);
     },
   });
-  const result = await graph.invoke({ mode: "generate", prompt: "A blue mug" });
+  const result = await graph.invoke({ mode, prompt: "A blue mug" });
   // result.projectId, result.creditsCharged, result.outputUrls
 } finally {
   await adapter.close();
 }
 ```
+
+Choose your own limit before invoking the graph. To recover a saved project, skip
+the estimate and pass the saved `mode` and `projectId` to `graph.invoke`.
 
 Keep the adapter open while its tools are used. The graph has one create node and
 no edge back to it. Do not wrap the whole graph in an automatic retry policy.
