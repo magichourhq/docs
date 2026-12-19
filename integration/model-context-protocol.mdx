@@ -10,7 +10,8 @@ starts jobs, waits for renders, and returns the finished files.
 
 Connect [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code), [Codex CLI](#codex-cli),
 [Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request),
-[animate a product photo](#animate-a-product-photo), or [make the next shot](#make-the-next-shot).
+[animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
+or [edit finished clips](#edit-finished-clips).
 
 ```text Hosted MCP endpoint
 https://mcp.magichour.ai/
@@ -287,6 +288,43 @@ uses no generation credits. Check the cost with `estimate_video` before creating
 Pass the returned frame's `file_path` to `create_video_from_image` as `assets.image_file_path`.
 This render uses credits and has its own project ID. If it times out,
 [resume that project](#how-render-jobs-work).
+
+## Edit finished clips
+
+To put the two ramen shots together, pass their completed video project IDs to `join_videos`
+in playback order. It joins 2–10 clips with hard cuts. The first clip sets the frame size and
+frame rate. The source videos can total up to 200 MiB.
+
+In ChatGPT, up to five of those clips can be attached videos of up to 20 MiB each. If you
+mix project IDs and attachments, the projects play first unless you set `videos_first` to `true`.
+
+`join_videos` and the edits below use no credits. Each saves a new video project and leaves
+the originals unchanged. Pass the new ID to `wait_for_video_project` to get the finished file.
+
+| Goal | Tool and setting |
+| --- | --- |
+| Keep part of a clip | Use `trim_video` with `start_seconds`. Omit `end_seconds` to keep the rest. |
+| Change the shape without cropping | In `reframe_video`, choose an `aspect_ratio`. Set `fit` to `"fill"` for a blurred background or `"pad"` for solid bars. |
+| Adjust brightness, contrast or color | Use `adjust_video_colors` to keep the original motion and sound. |
+| Add words or a logo | Use `add_text_to_video` for exact wording, `create_title_card` for a separate title clip or `add_picture_to_video` for a logo. |
+| Add a recording | In `add_sound_to_video`, set `original_sound` to `"keep"` to mix both tracks or `"replace"` to remove the old sound. |
+
+To reuse a still, `get_first_frame` and `get_last_frame` save an image to your account and
+return its `file_path`. Extracting a frame uses no credits. Generating a new shot from that
+frame or changing the scene with `edit_video` costs credits.
+
+## Plan and assemble a film
+
+Use `plan_film` to review the shots before generating anything. Pass a `story` with
+`aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
+reports the Free tier, set `story.free` to `true` so the planner accounts for the 10-second
+limit per generated clip. Resolve any warnings before running the steps.
+
+Planning and assembly use no credits. Generating clips, narration or music costs credits.
+Keep the project ID from each step so you can resume a job without paying for another render.
+Once the clips are complete, pass 1–10 video project IDs in order to `assemble_film`.
+You can add timed narration from completed audio projects, on-screen text and music.
+Use the returned film ID with `wait_for_video_project`.
 
 ## Animate a product photo
 
