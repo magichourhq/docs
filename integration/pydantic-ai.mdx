@@ -70,7 +70,7 @@ async def main():
         )
         image = next((part for part in parts if isinstance(part, BinaryImage)), None)
         if image is None:
-            raise RuntimeError("Completed image was not embedded; retrieve its exact download URL.")
+            raise RuntimeError("No inline image. Reuse this project ID in the Streaming Downloads guide.")
         Path("magic-hour-image.bin").write_bytes(image.data)
         print("Saved magic-hour-image.bin; inspect its format before renaming.")
 
@@ -82,9 +82,12 @@ Discovery is public; the account read checks actual Magic Hour authorization wit
 private account fields. Tool errors raise instead of becoming model retries. `BinaryImage.data`
 already contains bytes, so it needs no base64 decoding.
 
-Both recovery calls reuse the saved ID without another creation or generation charge. A timeout
-does not cancel the accepted job: keep its ID and retry recovery. This example limits inline media
-to 1 MiB; larger outputs need the exact returned signed download URL, with query parameters intact.
+Both recovery calls reuse the saved ID without another creation or generation charge.
+If the wait times out, keep the project ID and retry recovery.
+
+If the completed image exceeds the 1 MiB inline limit, [save it directly to disk](/integration/inputs-and-outputs#streaming-downloads).
+Run `python save.py image PROJECT_ID` with the value of `MAGIC_HOUR_IMAGE_PROJECT_ID`. The
+script retrieves all available outputs from that project.
 
 ## Use with an agent
 

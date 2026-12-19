@@ -75,7 +75,7 @@ async def main():
             raise RuntimeError("Image project is not complete; keep the saved ID and inspect its status.")
         image = next((item for item in result.content if item.type == "image"), None)
         if image is None:
-            raise RuntimeError("Completed image was not embedded; retrieve its exact download URL.")
+            raise RuntimeError("No inline image. Reuse this project ID in the Streaming Downloads guide.")
         Path("magic-hour-image.bin").write_bytes(base64.b64decode(image.data, validate=True))
         print("Saved magic-hour-image.bin; inspect its format before renaming.")
 
@@ -85,9 +85,12 @@ asyncio.run(main())
 
 Discovery alone does not prove API authorization; `get_account_info` checks the key. This example
 does not print the private account response. Reusing the same project ID reads the accepted job
-without submitting or charging for a new generation. A timeout does not cancel the job: keep its
-ID and retry recovery. This example limits inline media to 1 MiB; use the exact returned signed
-download URL when an output cannot be embedded, preserving its query parameters.
+without submitting or charging for a new generation. If the wait times out, keep the project ID
+and retry recovery.
+
+If the completed image exceeds the 1 MiB inline limit, [save it directly to disk](/integration/inputs-and-outputs#streaming-downloads).
+Run `python save.py image PROJECT_ID` with the value of `MAGIC_HOUR_IMAGE_PROJECT_ID`. The
+script retrieves all available outputs from that project.
 
 ## Use with an agent
 

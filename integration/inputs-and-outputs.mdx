@@ -6,9 +6,11 @@ description: Complete guide to uploading input files and downloading generated r
 
 ## Overview
 
-Most Magic Hour APIs use a file-based workflow: you provide input files (images, videos, audio), the API processes them, and returns generated output files. Some APIs like AI Image Generator or Text-to-Video work with text prompts instead.
+Already have a project ID? [Download your files](#streaming-downloads) or
+[get a current link](#getting-fresh-download-urls) without creating a new project.
 
-This guide covers both sides of file handling: **getting your files to Magic Hour** and **retrieving the results**.
+For a new project, [choose how to provide your input files](#input-files). Tools such as
+AI Image Generator and Text-to-Video also work with just a text prompt.
 
 ## Input Files
 
@@ -414,7 +416,8 @@ const audioPath = response.items[2].filePath;
 
 ### Download URLs
 
-When a job completes successfully, the response includes download URLs:
+When a file is available, the completed project lists its signed URL and expiry in `downloads`.
+A project can have more than one output.
 
 ```json
 {
@@ -430,163 +433,144 @@ When a job completes successfully, the response includes download URLs:
 
 ### Download URL Expiration
 
-<Warning>
-  **Temporary URLs**: Download URLs are signed for 24 hours, but GET can return a still-valid cached
-  URL. Use each download's `expires_at` for its remaining validity. If a URL expires, retrieve the
-  same completed project using GET for a current URL; do not create another generation.
-</Warning>
-
-To get fresh download URLs for an existing project:
-
-<CodeGroup>
-
-```python Python
-# Get fresh download URLs for completed project
-status = client.v1.video_projects.get(id="project_id")
-download_url = status.downloads[0].url
-```
-
-```javascript Node.js
-// Get fresh download URLs for completed project
-const status = await client.v1.videoProjects.get({ id: "project_id" });
-const downloadUrl = status.downloads[0].url;
-```
-
-</CodeGroup>
+URLs are signed for 24 hours. A project lookup can return a cached URL with less time left.
+Check each `expires_at`. [Read the same project again](#getting-fresh-download-urls) if a link
+expires. Keep the full URL private, including its query string. Only send your API key to
+the Magic Hour API.
 
 ### Streaming Downloads
 
-The Python example streams response chunks. The Node.js example buffers the complete file in memory
-before writing; it is not a memory-efficient streaming implementation.
+Use this when you have a project ID and need the file, including when an MCP result was too
+large to display inline. The scripts read the existing project and stream each file to disk.
+They never start a generation or spend more generation credits.
+
+1. [Set `MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables) for the account
+   that created the project.
+2. For Python, run `python -m pip install magic_hour httpx` and save the example as `save.py`.
+   For Node.js 22 or newer, run `npm install magic-hour` and save it as `save.mjs`.
+3. Run one command from the table. Replace `PROJECT_ID` with the ID returned when you created
+   the project. If you use a virtual environment, run the same Python you used to install the SDK.
+
+| Project | Python | Node.js |
+| --- | --- | --- |
+| Image | `python save.py image PROJECT_ID` | `node save.mjs image PROJECT_ID` |
+| Video | `python save.py video PROJECT_ID` | `node save.mjs video PROJECT_ID` |
+| Audio | `python save.py audio PROJECT_ID` | `node save.mjs audio PROJECT_ID` |
 
 <CodeGroup>
 
 ```python Python
-import requests
+import os
+import sys
 from pathlib import Path
-import time
+from tempfile import mkdtemp
+from urllib.parse import urlsplit
 
-def download_file(url, output_path, max_retries=3):
-    """Download file with retries and streaming for large files"""
+import httpx
+from magic_hour import Client
 
-    # Create output directory
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+if not os.getenv("MAGIC_HOUR_API_KEY"):
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+projects = {
+    "image": client.v1.image_projects,
+    "video": client.v1.video_projects,
+    "audio": client.v1.audio_projects,
+}
+if len(sys.argv) != 3 or sys.argv[1] not in projects or not sys.argv[2]:
+    raise SystemExit("Usage: python save.py image|video|audio PROJECT_ID")
 
-    for attempt in range(max_retries):
-        try:
-            print(f"Downloading (attempt {attempt + 1}/{max_retries})...")
+kind, project_id = sys.argv[1:]
+project = projects[kind].get(id=project_id)
+if project.status != "complete":
+    raise SystemExit(f"Project {project_id}: {project.status}. No files saved.")
+if not project.downloads:
+    raise SystemExit(f"Project {project_id} is complete but has no download links.")
 
-            response = requests.get(url, stream=True, timeout=60)
-            response.raise_for_status()
-
-            # Stream download for large files
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-
-            file_size = Path(output_path).stat().st_size
-            print(f"✅ Downloaded: {output_path} ({file_size:,} bytes)")
-            return True
-
-        except requests.exceptions.RequestException as e:
-            print(f"❌ Download failed: {e}")
-            if attempt < max_retries - 1:
-                wait_time = 2 ** attempt  # Exponential backoff
-                print(f"   Retrying in {wait_time} seconds...")
-                time.sleep(wait_time)
-            else:
-                print("   Max retries exceeded")
-                return False
-
-    return False
-
-# Usage
-download_file(download_url, "outputs/result.mp4")
+folder = Path(mkdtemp(prefix="magic-hour-", dir="."))
+for number, download in enumerate(project.downloads, 1):
+    extension = Path(urlsplit(download.url).path).suffix or ".bin"
+    target = folder / f"output-{number}{extension}"
+    partial = folder / f"output-{number}.part"
+    try:
+        with httpx.stream("GET", download.url, timeout=60) as response:
+            if response.status_code != 200:
+                raise SystemExit(f"Output {number}: HTTP {response.status_code}.")
+            with partial.open("xb") as file:
+                for chunk in response.iter_bytes():
+                    file.write(chunk)
+    except httpx.HTTPError:
+        raise SystemExit(f"Output {number}: download interrupted.") from None
+    if not partial.stat().st_size:
+        raise SystemExit(f"Output {number}: empty download.")
+    partial.rename(target)
+    print(f"Saved {target}")
 ```
 
 ```javascript Node.js
-import { writeFileSync, mkdirSync } from "fs";
-import { dirname } from "path";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, rename, stat } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { Client } from "magic-hour";
 
-async function downloadFile(url, outputPath, maxRetries = 3) {
-  // Create output directory
-  try {
-    mkdirSync(dirname(outputPath), { recursive: true });
-  } catch (e) {
-    // Directory exists
-  }
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      console.log(`Downloading (attempt ${attempt + 1}/${maxRetries})...`);
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      writeFileSync(outputPath, buffer);
-
-      console.log(`✅ Downloaded: ${outputPath} (${buffer.length.toLocaleString()} bytes)`);
-      return true;
-    } catch (error) {
-      console.log(`❌ Download failed: ${error.message}`);
-      if (attempt < maxRetries - 1) {
-        const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
-        console.log(`   Retrying in ${waitTime / 1000} seconds...`);
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-      } else {
-        console.log("   Max retries exceeded");
-        return false;
-      }
-    }
-  }
-
-  return false;
+if (!process.env.MAGIC_HOUR_API_KEY) {
+  throw new Error("Set MAGIC_HOUR_API_KEY in this terminal.");
+}
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const projects = {
+  image: client.v1.imageProjects,
+  video: client.v1.videoProjects,
+  audio: client.v1.audioProjects,
+};
+const [kind, id] = process.argv.slice(2);
+if (process.argv.length !== 4 || !Object.hasOwn(projects, kind) || !id) {
+  throw new Error("Usage: node save.mjs image|video|audio PROJECT_ID");
 }
 
-// Usage
-await downloadFile(downloadUrl, "outputs/result.mp4");
+const project = await projects[kind].get({ id });
+if (project.status !== "complete") {
+  throw new Error(`Project ${id}: ${project.status}. No files saved.`);
+}
+if (!project.downloads?.length) {
+  throw new Error(`Project ${id} is complete but has no download links.`);
+}
+
+const folder = await mkdtemp("magic-hour-");
+for (const [index, download] of project.downloads.entries()) {
+  const number = index + 1;
+  const extension = extname(new URL(download.url).pathname) || ".bin";
+  const target = join(folder, `output-${number}${extension}`);
+  const partial = join(folder, `output-${number}.part`);
+  const response = await fetch(download.url);
+  if (response.status !== 200 || !response.body) {
+    throw new Error(`Output ${number}: HTTP ${response.status}.`);
+  }
+  await pipeline(response.body, createWriteStream(partial, { flags: "wx" }));
+  if (!(await stat(partial)).size) {
+    throw new Error(`Output ${number}: empty download.`);
+  }
+  await rename(partial, target);
+  console.log(`Saved ${target}`);
+}
 ```
 
 </CodeGroup>
 
 ### Handling Multiple Output Files
 
-Some APIs generate multiple files (e.g., multiple images):
+Each run creates a new `magic-hour-` folder in the current directory. The scripts save every
+entry in `downloads` in order, starting with `output-1`. If a URL has no extension, inspect
+the saved `.bin` file's format before renaming it.
 
-<CodeGroup>
-
-```python Python
-# Download all outputs
-status_response = client.v1.image_projects.get(id="project_id")
-for i, download in enumerate(status_response.downloads):
-    filename = f"output_{i+1}.png"
-    filepath = f"outputs/{filename}"
-    if download_file(download.url, filepath):
-        print(f"Downloaded: {filename}")
-```
-
-```javascript Node.js
-// Download all outputs
-const statusResponse = await client.v1.imageProjects.get({ id: "project_id" });
-for (const [i, download] of statusResponse.downloads.entries()) {
-  const filename = `output_${i + 1}.png`;
-  const filepath = `outputs/${filename}`;
-  if (await downloadFile(download.url, filepath)) {
-    console.log(`Downloaded: ${filename}`);
-  }
-}
-```
-
-</CodeGroup>
+An interrupted transfer may leave a `.part` file. Keep the files already reported as saved.
+Rerunning the command with the same ID reads the project again and downloads all available
+outputs to a new folder. It leaves the previous run intact.
 
 ### Automatic Downloads with `generate()`
 
-The SDK's `generate()` function can download files automatically:
+Use `generate()` to **create a new project** and download the result. This spends generation
+credits. If you already have a project ID, [download the existing files](#streaming-downloads).
 
 <CodeGroup>
 
@@ -693,23 +677,19 @@ You can reuse that available `file_path` in either request:
 
 ### Getting Fresh Download URLs
 
-If a download URL expires while the completed project and file remain available, retrieve that project for current URLs:
+Use the same project ID and account for [video](/api-reference/video-projects/get-video-details),
+[image](/api-reference/image-projects/get-image-details) or
+[audio](/api-reference/audio-projects/get-audio-details). The [download scripts](#streaming-downloads)
+do this lookup once per run. If you need a URL for another API call,
+[reuse the completed output](#option-2-reusing-completed-outputs).
 
-<CodeGroup>
-
-```python Python
-# Get fresh download URLs for an existing project
-status = client.v1.video_projects.get(id="project_id")
-fresh_url = status.downloads[0].url
-```
-
-```javascript Node.js
-// Get fresh download URLs for an existing project
-const status = await client.v1.videoProjects.get({ id: "project_id" });
-const freshUrl = status.downloads[0].url;
-```
-
-</CodeGroup>
+| What you see | What to do |
+| --- | --- |
+| The project is still running | Keep the ID and check again later. |
+| `error` or `canceled` | Stop polling. Inspect the project error and keep the ID for support. |
+| `complete` with no download links | Check whether the file is still available in [My Library](https://magichour.ai/my-library). A new lookup cannot restore deleted media. |
+| The project lookup returns `401` or `404` | Check the API key, account, project type and ID before trying again. |
+| The file download returns `403` | Check `expires_at` and use the current URL exactly as returned. If the current link still fails, contact [support](mailto:support@magichour.ai) with the project ID and output number. Keep the signed URL private. |
 
 ## Best Practices
 
@@ -768,11 +748,8 @@ const freshUrl = status.downloads[0].url;
 
 ### Download Issues
 
-**"URL expired" error:**
-
-- Retrieve the available, completed project using the GET endpoint for current download URLs
-- Download files before each URL's returned `expires_at`
-- Store files in your own storage for permanent access
+For an expired link, missing output or access error, [check the project status and download
+response](#getting-fresh-download-urls) before retrying.
 
 **Download fails or corrupts:**
 
