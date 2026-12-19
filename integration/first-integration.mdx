@@ -68,6 +68,7 @@ Every generation follows the same lifecycle:
 Generate one `640px` image with `z-image-turbo` for [5 credits](/tools/image/image-generator).
 The script prints the job ID, checks the status and saves the image in `outputs/`. Keep the ID
 so you can [resume the same job](#resume-an-existing-job) if the download stops.
+You can also [animate the finished image](#working-with-video-generation) for 120 more credits.
 
 <Note>
   You'll need Python 3.10+ or Node.js 22+ and an API key from the [Developer
@@ -656,51 +657,143 @@ See the official SDK usage examples on GitHub:
 
 ## Working with Video Generation
 
-For video generation, the process is identical but uses different endpoints:
+Animate the landscape you just made. The script looks up your **image ID** to get a fresh
+download URL, then passes it to [Image to Video](/tools/video/image-to-video). You don’t
+need to upload the image or copy a signed URL.
+
+This optional step creates a five-second, silent `480p` video with `ltx-2.5` for
+[120 credits](/tools/video/image-to-video#model-selection). One tutorial image plus one
+video costs **125 credits**. [Check your balance](/api-reference/account/get-account-details)
+before you start.
+
+### Save the video script
+
+Keep your original image script. Save the matching example next to it as `animate.py`
+or `animate.mjs`. It reads the API key from the same `.env`. You’ll pass the project ID
+on the command line, so the image script’s `MAGIC_HOUR_PROJECT_ID` setting can stay in place.
 
 <CodeGroup>
 
 ```python Python
-# Create video job
-create_response = client.v1.face_swap.create(
-    assets={
-        "image_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-        "video_file_path": "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
-        "video_source": "file"
-    },
-    start_seconds=0.0,
-    end_seconds=10.0
-)
+import os
+import sys
+from dotenv import load_dotenv
+from magic_hour import Client
 
-# Poll using video_projects endpoint
-status = client.v1.video_projects.get(id=create_response.id)
+load_dotenv()
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in .env.")
+
+args = sys.argv[1:]
+if len(args) != 2 or args[0] not in ("create", "resume") or not args[1].strip():
+    raise SystemExit("Use create IMAGE_ID or resume VIDEO_ID.")
+
+client = Client(token=token)
+project_id = args[1].strip()
+if args[0] == "create":
+    image = client.v1.image_projects.get(id=project_id)
+    if not image.enabled or image.status != "complete" or not image.downloads:
+        raise SystemExit(f"Image {project_id} has no usable file. Check the image project.")
+
+    video_id = client.v1.image_to_video.create(
+        assets={"image_file_path": image.downloads[0].url},
+        style={"prompt": "Slowly push toward the mountains as clouds drift across the sunset."},
+        model="ltx-2.5",
+        resolution="480p",
+        end_seconds=5,
+        audio=False,
+    ).id
+else:
+    video_id = project_id
+
+print(f"Video ID: {video_id}", flush=True)
+result = client.v1.video_projects.check_result(
+    id=video_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory="outputs",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Video {video_id}: {result.status}. No file saved. {result.error or ''}")
+print(f"Saved: {result.downloaded_paths[0]}")
 ```
 
 ```javascript Node.js
-// Create video job
-const createResponse = await client.v1.faceSwap.create({
-  assets: {
-    imageFilePath:
-      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-    videoFilePath:
-      "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
-    videoSource: "file",
-  },
-  startSeconds: 0.0,
-  endSeconds: 10.0,
-});
+import "dotenv/config";
+import { Client } from "magic-hour";
 
-// Poll using videoProjects endpoint
-const status = await client.v1.videoProjects.get({ id: createResponse.id });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY in .env.");
+
+const [action, id, ...extra] = process.argv.slice(2);
+if (!["create", "resume"].includes(action) || !id?.trim() || extra.length) {
+  throw new Error("Use create IMAGE_ID or resume VIDEO_ID.");
+}
+
+const client = new Client({ token });
+let videoId = id.trim();
+if (action === "create") {
+  const image = await client.v1.imageProjects.get({ id: id.trim() });
+  if (!image.enabled || image.status !== "complete" || !image.downloads?.length) {
+    throw new Error(`Image ${image.id} has no usable file. Check the image project.`);
+  }
+
+  const video = await client.v1.imageToVideo.create({
+    assets: { imageFilePath: image.downloads[0].url },
+    style: { prompt: "Slowly push toward the mountains as clouds drift across the sunset." },
+    model: "ltx-2.5",
+    resolution: "480p",
+    endSeconds: 5,
+    audio: false,
+  });
+  videoId = video.id;
+}
+
+console.log(`Video ID: ${videoId}`);
+const result = await client.v1.videoProjects.checkResult(
+  { id: videoId },
+  {
+    waitForCompletion: true,
+    maxWaitSeconds: 600,
+    downloadOutputs: true,
+    downloadDirectory: "outputs",
+  }
+);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Video ${videoId}: ${result.status}. No file saved. ${result.error?.message ?? ""}`);
+}
+console.log(`Saved: ${result.downloadedPaths[0]}`);
 ```
 
 </CodeGroup>
 
-<Note>
-  **Video processing:** Video jobs run asynchronously. Review the recent [typical processing
-  times](/api-reference/processing-times) for planning, then poll with exponential backoff or use
-  webhooks because duration still varies with the input, selected settings, and queue load.
-</Note>
+### Create once or resume by video ID
+
+For a **new** video, replace `IMAGE_ID` with the job ID printed by the image script.
+Run the `create` command for your setup once. Save the **Video ID** as soon as it
+appears. Each successful submission starts a separate paid job.
+
+| Setup | Create from your image | Resume an existing video |
+| --- | --- | --- |
+| Python on macOS or Linux | `.venv/bin/python animate.py create IMAGE_ID` | `.venv/bin/python animate.py resume VIDEO_ID` |
+| Python on Windows | `.\.venv\Scripts\python.exe animate.py create IMAGE_ID` | `.\.venv\Scripts\python.exe animate.py resume VIDEO_ID` |
+| Node.js | `node animate.mjs create IMAGE_ID` | `node animate.mjs resume VIDEO_ID` |
+
+Open the saved MP4 in `outputs/`. If [processing](/api-reference/processing-times)
+takes longer than the ten-minute polling window or the download stops,
+replace `VIDEO_ID` in the last column with the printed video ID. `resume` checks and
+downloads the existing video without creating another one.
+
+- If the image has no usable file, [check the original image](/integration/project-errors#look-up-a-project).
+- If the create request timed out before you got a video ID, check [My Library](https://magichour.ai/my-library)
+  before trying again. For automatic retries, [save an idempotency key before submitting](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+- If the video failed, [look up its error](/integration/project-errors#look-up-a-project).
+  Resuming a failed project won’t restart generation.
+
+For a different starting point, [animate a photo](/tools/video/image-to-video#basic-image-to-video)
+or [swap a face in an existing video](/tools/video/face-swap-video).
 
 ## Next Steps
 
