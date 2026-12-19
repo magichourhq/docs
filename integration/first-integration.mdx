@@ -622,10 +622,9 @@ console.log(`✅ Complete! Files: ${result.downloadedPaths}`);
 
 </CodeGroup>
 
-**When to use each approach:**
-
-- Use `create()` + polling: Production apps, webhook integration, custom monitoring
-- Use `generate()`: Quick scripts, testing, simple integrations
+Use `generate()` for a short script. If you need to recover from a network or download failure,
+use the `create()` example above. It prints the ID before waiting, so you can resume even if
+the download fails before the SDK returns a result.
 
 ## Explore the SDK Examples
 
