@@ -1,14 +1,16 @@
 ---
 title: Image to Video API
 sidebarTitle: Image to Video
-description: Convert static images into dynamic video content with AI-generated motion.
+description: Animate a single photo or set the first and last frames for a product reveal. Estimate the cost and download a video by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Image to Video converts static images into dynamic video content with AI-generated motion and cinematic effects. The API analyzes images and creates realistic movement, camera motion, and environmental effects to bring still photos to life.
+Start with [one image](#basic-image-to-video) to animate a photo. For a specific
+ending, [supply a second image](#product-reveal-from-two-images) and describe
+the movement between the two frames.
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -219,6 +221,83 @@ Remove the variable from your environment before starting a new job.
 If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
 before submitting again. In production, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
 before the first request.
+
+### Product reveal from two images
+
+Use two images when you know how the shot should start and finish. In this
+[product example](https://magichour.ai/products/first-last-frame-to-video), a box opens
+to reveal a perfume bottle. [Watch the existing clip](https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/result.mp4)
+before spending credits. The example below uses the same inputs and settings.
+A new render can vary.
+
+| Frame | Sample | REST or Python | Node.js |
+| --- | --- | --- | --- |
+| First | [Closed box](https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/start.jpg) | `assets.image_file_path` | `assets.imageFilePath` |
+| Last | [Open box](https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/end.jpg) | `assets.end_image_file_path` | `assets.endImageFilePath` |
+
+For your own product, keep the camera position, crop and lighting consistent between
+the two images. Use [direct image URLs or completed upload paths](/integration/inputs-and-outputs#input-files).
+In the prompt, describe what should move and what should stay still.
+
+#### Estimate the cost
+
+The example requests five seconds with Kling 3.0 at 720p, audio off. The estimate is
+**300 credits**. This configuration requires [Creator-level access](/billing/resolution-limits).
+Use Bash with cURL 7.76 or later and [set your API key](/get-started/authentication#environment-variables).
+The estimate costs no credits and doesn't check access or validate either image.
+
+```bash Estimate only
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=image-to-video&model=kling-3.0&resolution=720p&end_seconds=5&audio=false' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+#### Submit once
+
+For a new request, run this once and save the key. Use the same Bash session for the POST.
+If you don't have `uuidgen`, set `reveal_request_id` to a new UUID from your application.
+
+```bash Request key
+reveal_request_id=$(uuidgen) && printf 'Request key: %s\n' "$reveal_request_id"
+```
+
+The next command **spends credits**. Save the returned project `id`.
+
+```bash Create the video
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/image-to-video' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${reveal_request_id:?Set the saved key for this request.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "Product reveal",
+    "model": "kling-3.0",
+    "resolution": "720p",
+    "end_seconds": 5,
+    "audio": false,
+    "assets": {
+      "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/start.jpg",
+      "end_image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/end.jpg"
+    },
+    "style": {
+      "prompt": "One continuous, locked-off product shot. The slate-blue box lid lifts straight up slowly to reveal the copper perfume cylinder inside. Hold the final composition for a moment. Keep the box, camera, pedestal, shadows and cream background completely stable. No cuts, camera movement, text, logo, or hands."
+    }
+  }'
+```
+
+If the response never arrives, [retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+with the saved key, same account, endpoint and unchanged body. If the API rejected the end
+frame, check [model, resolution and duration support](#model-selection) before trying
+a corrected request with a new key.
+
+#### Download by project ID
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Watch the entire result. In the example the lid rises while the pedestal and box base stay
+in place. Compare the opening and closing shots to your two images. Check packaging
+details and any text on your product before publishing.
 
 ## Pricing
 
