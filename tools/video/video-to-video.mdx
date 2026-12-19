@@ -1,14 +1,16 @@
 ---
 title: Video to Video API
 sidebarTitle: Video to Video
-description: Transform existing videos by applying new styles, effects, and visual treatments.
+description: Restyle a video with a v2 prompt or a v3 reference image, check the source frame rate and download a finished project by ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Video to Video transforms existing videos by applying new styles, effects, and visual treatments while preserving the original motion and structure. The API enables style transfer, artistic effects, and visual enhancement of video content.
+Use **v2** to restyle a clip with a prompt, or **v3** to guide the result with a
+reference image. [Run either version](#basic-style-transfer) on a short sample
+before switching to your own footage.
 
 <ToolSection
   title="Video to Video"
@@ -27,26 +29,29 @@ Video to Video transforms existing videos by applying new styles, effects, and v
 
 ## How It Works
 
-1. **Provide a source video** - Upload the video you want to transform
-2. **Describe the style** - Use a text prompt to describe the new visual style
-3. **API transforms the video** - AI applies the style while preserving motion
-4. **Download the result** - Retrieve your stylized video
+1. Choose a source video and a time range in seconds.
+2. Select an art style and a version that supports it.
+3. Send the video and any required reference image. Save the returned project ID.
+4. Check the project by ID and download the result when it's ready.
 
 ## Version 3 inputs
 
 For image-guided restyling, choose a `style.art_style` that supports `v3`, such as `Pencil Sketch`.
-The Python example below uses `Retro Anime`, which supports only `v2`. Changing just its version
-to `v3` returns a 422 error.
+The Python v2 example uses `Retro Anime`, which supports only `v2`. Changing just
+its version to `v3` returns a 422 error.
 
 If you omit `style.version` or use `default`, the API uses the art style's default version.
 `Pencil Sketch` defaults to v3. Leave `style.model` at `default` or set it to `Default`, the v3 model.
 In either case, include both of the following inputs.
 
-- Set `assets.initial_image_path` to an uploaded image path or an output from a completed image
-  project you own. This endpoint does not create the reference image.
+- Set `assets.initial_image_path` (`assets.initialImagePath` in Node.js) to a
+  [direct image URL](/integration/inputs-and-outputs#url-requirements), an uploaded
+  image path or an output path from a completed image project you own.
+  This endpoint does not create the reference image.
 - Send the source video's actual `width` and `height` in pixels as positive integers.
 
-Supply the source `fps` for frame limits and credit estimates. The API assumes 30 if you omit it.
+Supply the source `fps` for frame limits and credit estimates. The API assumes
+30 if you omit it. [Check your file's frame rate](#use-your-own-clip) before submitting.
 The [endpoint](/api-reference/video-projects/video-to-video) allows up to 1,200 output frames for
 square video and 800 for other shapes. If your clip exceeds the limit, shorten the selected segment
 or use `fps_resolution="HALF"` (the default) instead of `FULL`.
@@ -106,94 +111,192 @@ Describe the visual style you want to apply:
 
 ### Basic Style Transfer
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `restyle.py` or `restyle.mjs`. Choose **one** command.
+Each starts a new project. The v3 example [estimates 48 credits](#pricing). To recover a result,
+[use the project ID](#resume-a-download) instead.
+
+| Version | Inputs | Python | Node.js |
+| --- | --- | --- | --- |
+| v2 | Video and a custom prompt | `python restyle.py v2` | `node restyle.mjs v2` |
+| v3 | Video and a style reference | `python restyle.py v3` | `node restyle.mjs v3` |
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+Both commands use the first two seconds of the same [speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4).
+The v3 example supplies [this illustration](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/video-to-video/v3.webp)
+as its reference. The video is **960 × 540 at 24 fps**. Use the video dimensions
+even though the illustration is 640 × 360.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.video_to_video.generate(
-    assets={
-        "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-        "video_source": "file"
-    },
-    end_seconds=2,
-    fps_resolution="HALF",
-    start_seconds=0,
-    style={
-        "art_style": "Retro Anime",
-        "prompt": "Obama's mic drop, on fire, burning, flames, retro anime, textured, symbolism, retrofuturism, (intricate:1.1), (detailed:1.1), (ornate:1.1), (aesthetic:1.1), (90's:1.1), (neon:1.0), (glowing:1.0), (flat colors:1.1), (flat texture:1.1)",
-        "prompt_type": "custom",
-        "version": "default"
-    },
-    name="Anime Mic Drop",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("v2", "v3"):
+    base = "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons"
+    assets = {
+        "video_source": "file",
+        "video_file_path": f"{base}/sources/person-talking-3s.mp4",
+    }
+    if args[0] == "v3":
+        assets["initial_image_path"] = f"{base}/video-to-video/v3.webp"
+        style = {"art_style": "Studio Ghibli", "version": "v3"}
+        source = {"width": 960, "height": 540, "fps": 24}
+    else:
+        style = {
+            "art_style": "Retro Anime",
+            "version": "v2",
+            "prompt_type": "custom",
+            "prompt": "A speaker in a tan coat outdoors, retro anime, textured, bold outlines, flat colors",
+        }
+        source = {}
 
-if result.status == "complete":
-    print(f"✅ Video complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+    project = client.v1.video_to_video.create(
+        name=f"Outdoor speaker {args[0]}",
+        assets=assets,
+        start_seconds=0,
+        end_seconds=2,
+        fps_resolution="HALF",
+        style=style,
+        **source,
+    )
+    project_id = project.id
+    print(f"Initial credit estimate: {project.credits_charged}")
 else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+    raise SystemExit("Choose v2, v3, or resume followed by the project ID.")
 
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.video_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=1800,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.videoToVideo.generate(
-  {
-    assets: {
-      videoFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-      videoSource: "file",
-    },
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["v2", "v3"].includes(args[0])) {
+  const base = "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons";
+  const assets = {
+    videoSource: "file",
+    videoFilePath: `${base}/sources/person-talking-3s.mp4`,
+  };
+  const useReference = args[0] === "v3";
+  if (useReference) assets.initialImagePath = `${base}/video-to-video/v3.webp`;
+  const style = useReference
+    ? { artStyle: "Studio Ghibli", version: "v3" }
+    : {
+        artStyle: "Studio Ghibli",
+        version: "v2",
+        promptType: "custom",
+        prompt: "A speaker in a tan coat outdoors, soft pastel colors, whimsical and expressive",
+      };
+  const project = await client.v1.videoToVideo.create({
+    name: `Outdoor speaker ${args[0]}`,
+    assets,
+    startSeconds: 0,
     endSeconds: 2,
     fpsResolution: "HALF",
-    startSeconds: 0,
-    style: {
-      artStyle: "Studio Ghibli",
-      prompt: "Obama dropping the mic in anime style, soft pastel colors, whimsical and expressive",
-      promptType: "custom",
-      version: "v2",
-    },
-    name: "Anime Mic Drop",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-if (result.status === "complete") {
-  console.log(`✅ Video complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
+    style,
+    ...(useReference ? { width: 960, height: 540, fps: 24 } : {}),
+  });
+  projectId = project.id;
+  console.log(`Initial credit estimate: ${project.creditsCharged}`);
 } else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+  throw new Error("Choose v2, v3, or resume followed by the project ID.");
 }
+
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.videoProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 1800, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
+### Use your own clip
+
+Replace `video_file_path` in Python or `videoFilePath` in Node.js with a
+[direct video URL](/integration/inputs-and-outputs#url-requirements) or the `file_path`
+from a [completed upload](/integration/inputs-and-outputs#upload-process).
+Set the start and end times in seconds within the clip.
+
+- For **v2**, replace the example prompt with a description of your scene and style.
+  Keep the version explicit. For example, omitting it for `Studio Ghibli` selects v3
+  and requires an image.
+- For **v3**, change the reference image, width, height and fps together. For a file on
+  your computer, check the source properties with [ffprobe](https://ffmpeg.org/ffprobe.html).
+
+```bash
+ffprobe -v error -select_streams v:0 -show_entries stream=width,height,avg_frame_rate -of default=noprint_wrappers=1 clip.mp4
+```
+
+Replace `clip.mp4` with your local filename. Divide the two numbers in
+`avg_frame_rate` to get `fps`. For example, `24/1` means 24. Send the full source
+rate even when you request `HALF`.
+
+### Resume a download
+
+Copy the project ID printed before polling. Replace `ID` below with that value.
+
+| Python | Node.js |
+| --- | --- |
+| `python restyle.py resume ID` | `node restyle.mjs resume ID` |
+
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
+
+- If the [render continues](/api-reference/processing-times#choose-timeouts-for-your-product)
+  past the script's 30-minute wait or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another video.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+
 ## Pricing
 
-Video to Video uses credits based on video duration and frame rate. Credits are only charged for the frames that actually render — you'll see an estimate when the job is queued and the final total after it's done (in the job's `credits_charged` field).
+Video to Video costs [2 credits per rendered frame](/api-reference/models). For the v3 example,
+2 seconds × 24 fps × ½ gives 24 frames, an estimate of **48 credits**. Switching
+to `FULL` gives 48 frames, an estimate of **96 credits**.
 
-| Factor     | Impact                      |
-| :--------- | :-------------------------- |
-| Duration   | More seconds = more credits |
-| Frame rate | Higher FPS = more credits   |
+The create response gives an initial estimate. Earlier versions can estimate from
+a different frame rate. For the final charge, read `credits_charged` in Python or
+raw JSON, or `creditsCharged` in Node.js, on the completed project.
 
 ## Resolution Limits
 
