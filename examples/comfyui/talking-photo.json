@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "state": {
+    "lastGroupId": 0,
+    "lastNodeId": 5,
+    "lastLinkId": 3,
+    "lastRerouteId": 0
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [40, 310],
+      "size": [285, 295],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [1]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": ["", "image"]
+    },
+    {
+      "id": 2,
+      "type": "LoadAudio",
+      "pos": [40, 685],
+      "size": [285, 165],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [2]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadAudio"
+      },
+      "widgets_values": [""]
+    },
+    {
+      "id": 3,
+      "type": "MagicHourTalkingPhoto",
+      "pos": [400, 380],
+      "size": [340, 310],
+      "flags": {},
+      "order": 2,
+      "mode": 2,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": [3]
+        },
+        {
+          "name": "video_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "credits_charged",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MagicHourTalkingPhoto",
+        "cnr_id": "magic-hour",
+        "ver": "0.1.0"
+      },
+      "widgets_values": ["realistic", 0, 5, ""]
+    },
+    {
+      "id": 4,
+      "type": "SaveVideo",
+      "pos": [815, 380],
+      "size": [305, 270],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
+      "widgets_values": ["video/MagicHour-portrait", "mp4", "auto"]
+    },
+    {
+      "id": 5,
+      "type": "Note",
+      "pos": [40, 45],
+      "size": [650, 190],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "Make a portrait speak | Starts muted\n\n1. Select a portrait and speech recording you have permission to use.\n2. Check the first 5 seconds fit the recording and review the cost. Shorten end_seconds for shorter clips. Zero selects the full audio up to 60 seconds.\n3. Select only Magic Hour: Talking Photo. Press Ctrl+M to unmute, then run once. This uploads both files and spends credits.\n\nIf Save Video fails, check output/magic_hour before running again."
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": 1,
+      "origin_id": 1,
+      "origin_slot": 0,
+      "target_id": 3,
+      "target_slot": 0,
+      "type": "IMAGE"
+    },
+    {
+      "id": 2,
+      "origin_id": 2,
+      "origin_slot": 0,
+      "target_id": 3,
+      "target_slot": 1,
+      "type": "AUDIO"
+    },
+    {
+      "id": 3,
+      "origin_id": 3,
+      "origin_slot": 0,
+      "target_id": 4,
+      "target_slot": 0,
+      "type": "VIDEO"
+    }
+  ]
+}
