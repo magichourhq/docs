@@ -513,7 +513,9 @@ Use the status returned by the project's details endpoint. If you missed a webho
 
 ## Error handling
 
-When a job fails (`status: "error"`), the response includes detailed error information:
+When the project has `status: "error"`, [look up the error code](/integration/project-errors)
+before submitting another job. For example, `no_source_face` means the source image
+needs a detectable face.
 
 ```json
 {
