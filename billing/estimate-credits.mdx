@@ -104,16 +104,17 @@ The REST response field is `estimated_credits`.
 
 - **Images.** Clothes Changer takes one garment per request. For Image Generator or
   Image Editor, include the [number of images](/api-reference/image-projects/estimate-image-credits)
-  as `image_count` in Python or `imageCount` in Node.js. The estimate already covers that many outputs. Multiply only by the
-  number of separate requests.
+  as `image_count` in Python or `imageCount` in Node.js. The estimate already covers
+  that many outputs. Multiply only by the number of separate requests.
 - **Video.** Use the same [model, resolution, duration and audio setting](/api-reference/video-projects/estimate-video-credits)
   you will send when creating the clip. For a trim, use the start and end times in the
   source video. For [frame-based tools](/api-reference/models#duration-based-endpoints),
   the final charge can depend on the actual frame count.
 - **Speech.** Send the [character count](/api-reference/audio-projects/estimate-audio-credits)
-  of each script. [Count the final text](/tools/audio/voice-generator#api-pricing), including spaces.
-  Each request rounds up separately. Two 101-character requests cost
-  11 credits each. One 202-character request costs 21 credits.
+  of each script in [UTF-16 code units](/tools/audio/voice-generator#api-pricing), including
+  spaces. Use `len(text.encode("utf-16-le")) // 2` in Python or `text.length` in Node.js to
+  count emoji correctly. Each request rounds up separately. Two 101-character requests
+  cost 11 credits each. One 202-character request costs 21 credits.
 
 ## If the numbers differ
 
