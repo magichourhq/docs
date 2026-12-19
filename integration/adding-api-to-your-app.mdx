@@ -270,7 +270,9 @@ export async function downloadResult(download, filename, outputDir = "./download
   const target = join(outputDir, filename);
   const temp = await mkdtemp(join(outputDir, ".download-"));
   try {
-    const response = await fetch(download.url);
+    const response = await fetch(download.url).catch(() => {
+      throw new Error("Download interrupted. Retrieve the project again.");
+    });
     if (response.status !== 200 || !response.body) {
       throw new Error(`Download returned HTTP ${response.status}`);
     }
@@ -803,17 +805,17 @@ if (process.argv.length !== 4 || !Object.hasOwn(projects, kind) || !id?.trim()) 
   throw new Error("Usage: node recover.js video|image|audio PROJECT_ID");
 }
 
-const deadline = Date.now() + 30 * 60 * 1000;
+const deadline = performance.now() + 30 * 60 * 1000;
 let delay = 3000;
 let project;
-while (Date.now() < deadline) {
+while (performance.now() < deadline) {
   project = await projects[kind].get({ id: id.trim() });
   console.log(id, project.status);
   if (project.status === "complete") break;
   if (["draft", "error", "canceled"].includes(project.status)) {
     throw new Error(project.error?.message ?? project.status);
   }
-  const pause = Math.min(delay, Math.max(0, deadline - Date.now()));
+  const pause = Math.min(delay, Math.max(0, deadline - performance.now()));
   await new Promise((resolve) => setTimeout(resolve, pause));
   delay = Math.min(delay * 1.5, 30000);
 }
@@ -825,6 +827,7 @@ if (!project.downloads?.length) {
   throw new Error(`No downloads for ${id}. Check project details.`);
 }
 for (const [index, download] of project.downloads.entries()) {
+  if (!URL.canParse(download.url)) throw new Error("Invalid download URL. Retrieve the project again.");
   const extension = extname(new URL(download.url).pathname) || ".bin";
   const path = await downloadResult(download, `${project.id}_${index + 1}${extension}`);
   console.log("Saved", path);
@@ -880,7 +883,9 @@ await client.v1.videoProjects.delete({ id: "cuid" });
 
 To run the walkthrough without an API key or credits, use one of these files **in place of
 step 1**. Follow steps 2 through 5 with a separate UUID for this practice run. The mock server
-returns sample data. It does not render your inputs or verify that a retry was deduplicated.
+returns sample files and credit values. Those values can differ from a live estimate and
+don't affect your balance. A practice run doesn't render your inputs or verify that a retry
+was deduplicated.
 
 <CodeGroup>
 
