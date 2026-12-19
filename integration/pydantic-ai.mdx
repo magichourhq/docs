@@ -27,6 +27,7 @@ and update checks before importing the client, and closes the connection when it
 ```python
 import asyncio
 import os
+from mimetypes import guess_extension
 from pathlib import Path
 
 os.environ["FASTMCP_TELEMETRY_MODE"] = "off"
@@ -55,7 +56,9 @@ async def main():
             "wait_for_image_project",
             {"id": project_id, "timeout_seconds": 30, "include_inline_downloads": False},
         )
-        if not isinstance(project, dict) or project.get("status") != "complete":
+        if not isinstance(project, dict) or project.get("id") != project_id:
+            raise RuntimeError("The response did not match the requested image project.")
+        if project.get("status") != "complete":
             raise RuntimeError("Image project is not complete; keep the saved ID and inspect its status.")
 
         parts = await toolset.direct_call_tool(
@@ -71,12 +74,21 @@ async def main():
         image = next((part for part in parts if isinstance(part, BinaryImage)), None)
         if image is None:
             raise RuntimeError("No inline image. Reuse this project ID in the Streaming Downloads guide.")
-        Path("magic-hour-image.bin").write_bytes(image.data)
-        print("Saved magic-hour-image.bin; inspect its format before renaming.")
+        extension = guess_extension(image.media_type)
+        if not extension:
+            raise RuntimeError("Unknown image format. Use the Streaming Downloads guide.")
+        output = Path(f"magic-hour-{project_id}{extension}")
+        with output.open("xb") as file:
+            file.write(image.data)
+        print("Saved", output)
 
 
 asyncio.run(main())
 ```
+
+The script saves the first image in the current directory. For a PNG, the filename is
+`magic-hour-<project-id>.png`. If that file already exists, Python raises `FileExistsError`
+and leaves the original intact. Run in another directory to keep a second copy.
 
 Discovery is public; the account read checks actual Magic Hour authorization without printing
 private account fields. Tool errors raise instead of becoming model retries. `BinaryImage.data`
