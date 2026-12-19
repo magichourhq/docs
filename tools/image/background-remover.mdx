@@ -1,14 +1,16 @@
 ---
 title: Image Background Remover API
 sidebarTitle: Background Remover
-description: Automatically remove backgrounds from images with precision edge detection.
+description: Save a transparent PNG or replace a background in Python or Node.js. Process multiple images and recover a download without repeating the batch.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Image Background Remover automatically removes backgrounds from images with precision edge detection and smart object recognition. The API isolates subjects from their backgrounds, creating clean cutouts perfect for compositing and design work.
+[Remove a background](#basic-background-removal) for **5 credits** per source image.
+Save a transparent PNG or supply a [replacement background](#output-format) in the same request.
+For a catalog or photo series, [process several images](#batch-processing) with one script.
 
 <ToolSection
   title="Image Background Remover"
@@ -27,9 +29,10 @@ Image Background Remover automatically removes backgrounds from images with prec
 
 ## How It Works
 
-1. **Provide an image** - Upload the image with the subject you want to isolate
-2. **API processes the image** - AI detects the subject and removes the background
-3. **Download the result** - Retrieve your transparent PNG
+1. Use a [direct image URL](/integration/inputs-and-outputs#url-requirements) or the
+   `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
+2. Send one request per source image. Save each project ID before waiting for that image.
+3. Download the PNG. If you need another copy, [use the project ID](#resume-a-download).
 
 ## Use Cases
 
@@ -43,150 +46,171 @@ Image Background Remover automatically removes backgrounds from images with prec
 
 ### Image Quality
 
-<Tip>
-  **Clear subject separation works best** - Images where the subject is clearly distinct from the
-  background produce the cleanest results.
-</Tip>
-
-- **Good contrast** - Subject should be visually distinct from background
-- **Clear edges** - Sharp, well-defined subject boundaries help accuracy
-- **Minimal overlapping elements** - Avoid subjects blending with background
+Choose a photo with a sharp outline and visible contrast between the subject and background.
+Check the edges on light and dark surfaces before using the cutout. Look for halos, missing
+strands of hair and gaps between overlapping objects.
 
 ### Subject Types That Work Well
 
-✅ **Excellent results:**
-
-- People and portraits
-- Products on simple backgrounds
-- Objects with clear edges
-- Animals and pets
-
-⚠️ **May need refinement:**
-
-- Hair against complex backgrounds (very fine details)
-- Transparent or semi-transparent objects
-- Subjects that blend with background colors
+Portraits, animals and products on plain backgrounds are good starting points. Inspect glass,
+fine hair and subjects that blend into the background closely. Keep the source image in case
+you need to refine the edges.
 
 ### Output Format
 
-Without a replacement background, the API returns a PNG with a transparent background, which:
-
-- Preserves subject with full quality
-- Has alpha channel for transparency
-- Can be placed on any new background
-- Works in most design software
-
-To replace the background in the same request, provide `assets.background_image_file_path`, or `backgroundImageFilePath` in Node.js. The API resizes the replacement to match the subject image, so use similar dimensions.
+- **Transparent cutout.** Send only `assets.image_file_path`. Keep the PNG's alpha channel
+  when you save or composite it. Converting to JPEG removes transparency.
+- **Replacement background.** Set `assets.background_image_file_path` (Node.js
+  `backgroundImageFilePath`) as well. The API resizes that image to the subject image's
+  dimensions. Crop it to the same aspect ratio first to avoid stretching it.
 
 ## Code Examples
 
 ### Basic Background Removal
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `cutout.py` or `cutout.mjs`. For a cutout, keep `background` set to
+`None` in Python or `null` in Node.js. To replace the background, set it to the URL or uploaded
+path of the replacement image.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+images = ["https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"]
+background = None
 
-result = client.v1.image_background_remover.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
-    },
-    name="Product Cutout",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
 
-if result.status == "complete":
-    print(f"✅ Background removal complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+
+def save(project_id):
+    print(f"Project ID: {project_id}", flush=True)
+    result = client.v1.image_projects.check_result(
+        id=project_id,
+        wait_for_completion=True,
+        download_outputs=True,
+        download_directory=".",
+        max_wait_seconds=600,
+    )
+    if result.status != "complete" or not result.downloaded_paths:
+        raise SystemExit(f"Project {project_id}: {result.status}. No PNG saved. {result.error or ''}")
+    for path in result.downloaded_paths:
+        print(f"Saved: {path}")
+    print(f"Project credits: {result.credits_charged}")
+
+
+args = sys.argv[1:]
+if args == ["create"]:
+    sources = list(dict.fromkeys(images))
+    for index, source in enumerate(sources, start=1):
+        print(f"Image {index} of {len(sources)}", flush=True)
+        assets = {"image_file_path": source}
+        if background:
+            assets["background_image_file_path"] = background
+        project = client.v1.image_background_remover.create(
+            assets=assets,
+            name="Product Cutout" if len(sources) == 1 else f"Product Cutout {index}",
+        )
+        save(project.id)
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    save(args[1].strip())
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Use create or resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const images = ["https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"];
+const background = null;
 
-const result = await client.v1.imageBackgroundRemover.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    },
-    name: "Product Cutout",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-```
-
-</CodeGroup>
-
-### Batch Processing
-
-<CodeGroup>
-
-```python Python
-# Process multiple images
-images = [
-    "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
-]
-
-for i, image_url in enumerate(images):
-    result = client.v1.image_background_remover.generate(
-        assets={
-            "image_file_path": image_url
-        },
-        name=f"Product Cutout {i+1}",
-        wait_for_completion=True,
-        download_outputs=True,
-        download_directory="."
-    )
-    print(f"✅ Downloaded: {result.downloaded_paths}")
-```
-
-```javascript Node.js
-// Process multiple images
-const images = [
-  "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-  "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-  "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-];
-
-for (let i = 0; i < images.length; i++) {
-  const result = await client.v1.imageBackgroundRemover.generate(
-    {
-      assets: {
-        imageFilePath: images[i],
-      },
-      name: `Product Cutout ${i + 1}`,
-    },
+async function save(projectId) {
+  console.log(`Project ID: ${projectId}`);
+  const result = await client.v1.imageProjects.checkResult(
+    { id: projectId },
     {
       waitForCompletion: true,
       downloadOutputs: true,
       downloadDirectory: ".",
+      maxWaitSeconds: 600,
     }
   );
-  console.log(`✅ Downloaded: ${result.downloadedPaths}`);
+  for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+  if (result.downloadErrors?.length) {
+    throw new Error(`Check the output directory and resume project ${projectId}.`);
+  }
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error(`Project ${projectId}: ${result.status}. No PNG saved. ${result.error?.message ?? ""}`);
+  }
+  console.log(`Project credits: ${result.creditsCharged}`);
+}
+
+const args = process.argv.slice(2);
+if (args.length === 1 && args[0] === "create") {
+  const sources = [...new Set(images)];
+  for (const [index, source] of sources.entries()) {
+    console.log(`Image ${index + 1} of ${sources.length}`);
+    const assets = { imageFilePath: source };
+    if (background) assets.backgroundImageFilePath = background;
+    const project = await client.v1.imageBackgroundRemover.create({
+      assets,
+      name: sources.length === 1 ? "Product Cutout" : `Product Cutout ${index + 1}`,
+    });
+    await save(project.id);
+  }
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  await save(args[1].trim());
+} else {
+  throw new Error("Use create or resume PROJECT_ID.");
 }
 ```
 
 </CodeGroup>
+
+Run `python cutout.py create` or `node cutout.mjs create` in a writable directory.
+With the quickstart's virtual environment, use `.venv/bin/python` on macOS or Linux, or
+`.\.venv\Scripts\python.exe` in Windows PowerShell, in place of `python`.
+
+The sample creates one project for **5 credits**. Save the ID as soon as it's printed.
+The script polls for up to ten minutes per project and prints the saved file path.
+
+### Batch Processing
+
+Replace `images` at the top of the [same script](#basic-background-removal) with your list
+of URLs or uploaded paths. The script uses the same `background` for every image.
+
+- Within one run, the script skips repeated strings and numbers the remaining inputs in order.
+  Three copies of the same URL create one project for 5 credits. Three distinct URLs can cost
+  15 credits, even if they point to the same file.
+- The script finishes one image before submitting the next. If it stops, check the last
+  image number and project ID. [Recover that image](#resume-a-download) before continuing.
+- Each `create` run starts at the beginning. Remove every input already submitted from
+  `images` before running `create` on the remaining items.
+
+### Resume a download
+
+Replace `PROJECT_ID` with the ID printed for that image. Run `python cutout.py resume PROJECT_ID`
+or `node cutout.mjs resume PROJECT_ID`. This fetches the [same image project](/api-reference/image-projects/get-image-details)
+and downloads its files without submitting any images from the list.
+
+| What happened | Next step |
+| --- | --- |
+| Polling stopped or the download link expired | Run `resume` from a writable directory. The SDK retrieves a current download link when the file is available. |
+| `complete` but no file | Inspect `downloads`. If it's empty and `enabled` is `false`, the image was deleted. Otherwise, check [My Library](https://magichour.ai/my-library) and your folder permissions. |
+| `invalid_image_path` | Check that Magic Hour can [fetch both images](/integration/inputs-and-outputs#url-requirements) if you used a replacement background. Check the source alone for a cutout. |
+| `invalid_image_file` | Open each original, check the [supported formats](/integration/inputs-and-outputs#supported-file-formats) and upload a readable copy before requesting a new edit. |
+| No ID after submission | Check [My Library](https://magichour.ai/my-library) first. For automatic retries, [set a separate idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) per image before submitting. |
 
 ## Pricing
 
