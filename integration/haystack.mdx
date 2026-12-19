@@ -3,16 +3,15 @@ title: Haystack
 description: Create an image once, then recover and download it with native Haystack Pipeline components.
 ---
 
-Magic Hour's image-only Haystack integration provides generation, polling, and download components.
-Initial support creates one square 640-pixel Z-Image Turbo image. Generations consume Magic Hour
-credits; no LLM provider is required.
+Use a Haystack Pipeline to make one square 640-pixel Z-Image Turbo image without an LLM.
+Already have a project? [Recover the image](#recover-the-image) without submitting another paid job.
 
 ## Install and configure
 
-Requires Python 3.11 or newer and Haystack 3.0 or newer. Install the package from PyPI.
+Use Python 3.11 or newer and Haystack 3.x. Install the [PyPI package](https://pypi.org/project/magic-hour-haystack/0.1.2/).
 
 ```bash
-python -m pip install magic-hour-haystack
+python -m pip install "magic-hour-haystack==0.1.2"
 ```
 
 Create an [API key](https://magichour.ai/developer?tab=api-keys) and provide it through your secret
@@ -20,27 +19,59 @@ manager as `MAGIC_HOUR_API_KEY` in the process environment. The generator and wa
 Haystack's `Secret.from_env_var("MAGIC_HOUR_API_KEY")`; serialized pipelines retain the variable
 name, not its value. Keep keys out of source, shell history, and saved pipeline definitions.
 
-## Create once, then resume
+## Submit one new image
 
-Download and run the [image Pipeline example](https://github.com/magichourhq/magic-hour-haystack/blob/v0.1.1/examples/image_pipeline.py).
+Run this step only for a new image. The [example](https://github.com/magichourhq/magic-hour-haystack/blob/v0.1.2/examples/image_pipeline.py)
+sends the prompt to Magic Hour and spends credits. To [check the price](/api-reference/image-projects/estimate-image-credits),
+use `tool=ai-image-generator`, `model=z-image-turbo`, `image_count=1` and `resolution=640px`.
+
+Start in a private, empty directory. Run one copy of the script.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/magichourhq/magic-hour-haystack/v0.1.1/examples/image_pipeline.py -o image_pipeline.py
-HAYSTACK_TELEMETRY_ENABLED=false python image_pipeline.py --output-dir output/bird --submit-only
-HAYSTACK_TELEMETRY_ENABLED=false python image_pipeline.py --output-dir output/bird
+curl -fsSL https://raw.githubusercontent.com/magichourhq/magic-hour-haystack/v0.1.2/examples/image_pipeline.py -o image_pipeline.py &&
+  HAYSTACK_TELEMETRY_ENABLED=false python image_pipeline.py --output-dir output/bird --submit-only
 ```
 
-The run with `--submit-only` submits one paid image generation and saves the accepted project ID
-and charged credits in `output/bird/project.json` before polling. The next run uses that ID in a
-separate status and download Pipeline and saves the image as `image-1.bin`. Inspect the image format
-before renaming it.
+The script saves `project_id` and `credits_charged` in `output/bird/project.json` before exiting.
+Keep that file. **If the receipt is missing, running the script again can start another paid job,
+even without `--submit-only`.** Check [My Library](https://magichour.ai/my-library) first if
+you lost the response. If you have only the ID, [download by ID](/get-started/quick-start#resume-a-cli-image).
 
-Keep `project.json` and reuse the same output directory after a timeout or download failure.
-Repeating the run without `--submit-only` retrieves the existing project without submitting
-another generation.
-A missing receipt causes creation, so use a new output directory only when you intend another paid
-job. If creation loses its response, check the Developer Hub before submitting again: the service
-may have accepted a job whose ID the example could not save.
+## Recover the image
+
+From the same directory, run this separate Pipeline. It reads the receipt and uses only the
+waiter and downloader. A missing receipt stops the script before it contacts Magic Hour.
+
+```python
+import json
+import os
+from pathlib import Path
+
+os.environ["HAYSTACK_TELEMETRY_ENABLED"] = "false"
+
+from haystack import Pipeline
+from magic_hour_haystack import MagicHourImageDownloader, MagicHourImageWaiter
+
+folder = Path("output/bird")
+project_id = json.loads((folder / "project.json").read_text())["project_id"]
+
+fetch = Pipeline()
+fetch.add_component("wait", MagicHourImageWaiter())
+fetch.add_component("download", MagicHourImageDownloader())
+fetch.connect("wait.project", "download.project")
+result = fetch.run({"wait": {"project_id": project_id}})["download"]
+if result["project_id"] != project_id:
+    raise RuntimeError("Returned image did not match the saved project.")
+
+path = folder / "image-1.bin"
+with path.open("xb") as output:
+    output.write(result["images"][0].data)
+print("Saved", path)
+```
+
+After a timeout or an expired link, repeat just this recovery step. It preserves the receipt
+and refuses to overwrite a file. If a partial file exists, choose a new filename. Check the
+image format before renaming the file and open it to verify the result.
 
 The downloader returns native Haystack `ByteStream` objects, keeps signed download URLs intact,
 and sends no API authorization to media storage. A fresh status lookup refreshes temporary links.
@@ -53,6 +84,6 @@ and two later runs recovered the same saved project. Both downloaded the same us
 without another creation. This initial integration does not support video, audio, uploaded inputs,
 or configurable image models and sizes.
 
-See the [source guide](https://github.com/magichourhq/magic-hour-haystack/tree/v0.1.1)
-for component APIs, trusted-module pipeline loading, and security limits. The [Haystack community listing](https://github.com/deepset-ai/haystack-integrations/pull/678)
-is submitted for review; catalog acceptance is pending.
+See the [source guide](https://github.com/magichourhq/magic-hour-haystack/tree/v0.1.2)
+for component APIs, trusted-module pipeline loading and security limits. Install directly from
+PyPI. Haystack [closed the community catalog proposal](https://github.com/deepset-ai/haystack-integrations/issues/768#issuecomment-7614342104).
