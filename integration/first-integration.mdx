@@ -163,7 +163,10 @@ def main():
     print("-" * 50)
 
     job_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-    if job_id:
+    if job_id is not None:
+        job_id = job_id.strip()
+        if not job_id:
+            raise ValueError("Enter a saved job ID or remove MAGIC_HOUR_PROJECT_ID to start a new job.")
         print(f"Resuming job {job_id}")
     else:
         # Step 1: Create the generation job
@@ -373,8 +376,11 @@ async function main() {
   console.log("-".repeat(50));
 
   try {
-    let jobId = process.env.MAGIC_HOUR_PROJECT_ID;
-    if (jobId) {
+    let jobId = process.env.MAGIC_HOUR_PROJECT_ID?.trim();
+    if (jobId !== undefined) {
+      if (!jobId) {
+        throw new Error("Enter a saved job ID or remove MAGIC_HOUR_PROJECT_ID to start a new job.");
+      }
       console.log(`Resuming job ${jobId}`);
     } else {
       // Step 1: Create the generation job
@@ -513,7 +519,8 @@ MAGIC_HOUR_PROJECT_ID=your_job_id
 
 Run the same script again. It checks the existing job for a [current download
 link](/api-reference/image-projects/get-image-details) and skips the create request. A deleted
-project has no file to recover. Remove the second line only when you want to generate a new image.
+project has no file to recover. If the line has an empty value, the script stops before submitting
+a job. Remove the whole line only when you want to generate a new image.
 
 ## Understanding the Code
 
