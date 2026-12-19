@@ -338,8 +338,9 @@ frame or changing the scene with `edit_video` costs credits.
 
 Use `plan_film` to review the shots before generating anything. Pass a `story` with
 `aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
-reports the Free tier, set `story.free` to `true` so the planner accounts for the 10-second
-limit per generated clip. Resolve any warnings before running the steps.
+reports the Free tier, set `story.free` to `true`. This tells the planner to keep each generated
+clip within 10 seconds. Buying a qualifying credit pack can unlock longer generations without
+changing the tier that `get_account_info` returns. Resolve any warnings before running the steps.
 
 Planning and assembly use no credits. Generating clips, narration or music costs credits.
 Keep the project ID from each step so you can resume a job without paying for another render.
