@@ -443,7 +443,7 @@ async fn main() {
             )
             .await
             .expect("Creation timed out. Check My Library before submitting again.")
-            .expect("Creation failed");
+            .expect("Creation request failed. Check My Library before submitting again.");
             let project_id = create_res.id;
             let credits_charged = create_res.credits_charged;
             println!("queued image with id {project_id}, spent {credits_charged} credits");
@@ -857,7 +857,7 @@ async fn main() {
             )
             .await
             .expect("Creation timed out. Check My Library before submitting again.")
-            .expect("Creation failed");
+            .expect("Creation request failed. Check My Library before submitting again.");
             let project_id = create_res.id;
             let credits_charged = create_res.credits_charged;
             println!("queued face swap video with id {project_id}, spent {credits_charged} estimated credits. The final charge is available after rendering.");
@@ -1122,8 +1122,8 @@ and prints the file path and project ID.
 
 ### Resume a CLI image
 
-If you used `--no-wait` or the download was interrupted, replace `PROJECT_ID` with the
-saved image ID. Wait for completion, then download the existing result.
+If you have an image ID, replace `PROJECT_ID` below with that ID. These commands work
+after `--no-wait` or an interruption during the wait or download.
 
 ```sh
 mh image wait PROJECT_ID
