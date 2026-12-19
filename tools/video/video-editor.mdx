@@ -90,11 +90,20 @@ curl -sS --fail-with-body \
 
 ### Edit the video
 
-Run this request once when you're ready to spend credits. Save the returned `id`.
+For a new video, run this once and save the request key. If you don’t have `uuidgen`,
+set `edit_request_id` to a new UUID from your application.
+
+```bash Request key
+edit_request_id=$(uuidgen) && printf 'Request key: %s\n' "$edit_request_id"
+```
+
+Run this request in the same terminal when you’re ready to **spend credits**.
+Save the returned `id`. If you change the input, use a new key.
 
 ```bash cURL
-curl -sS --fail-with-body --request POST 'https://api.magichour.ai/v1/ai-video-editor' \
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-video-editor' \
   -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${edit_request_id:?Set the saved key for this request.}" \
   -H 'Content-Type: application/json' \
   --data '{
     "name": "Yellow kite",
