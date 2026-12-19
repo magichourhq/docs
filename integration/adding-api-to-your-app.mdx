@@ -22,7 +22,7 @@ download. If a request has already started, [choose the next step using the ID y
 Use an empty project directory with a `services` subdirectory. Choose Python or Node.js
 and [install its SDK](/get-started/quick-start#install-the-sdk). For Python, install
 `requests` with `python -m pip install requests` in the same environment. For Node.js,
-use a project with `"type": "module"` in `package.json`.
+use Node.js 22 or later for the streaming example and set `"type": "module"` in `package.json`.
 
 For live requests, set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables)
 in the server environment. Get a key from the [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app).
@@ -223,88 +223,64 @@ to retrieve a video without creating a new job.
 
 ### Step 4: Download results
 
-Use the signed URL exactly as returned. Keep it out of logs and send no API key to the file host.
+The file helper streams each output to a temporary file. It moves the file into place
+only after the download succeeds, so a failed retry leaves a previous copy intact.
+Use the signed URL exactly as returned. Keep it out of logs and send no API key to
+the file host.
 
 <CodeGroup>
 
 ```python Python
 # services/file_manager.py
-import requests
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import requests
 
-def download_video(download_info, project_id, output_dir="./downloads"):
-    """Download completed video to local storage"""
-    # Create output directory if it doesn't exist
-    Path(output_dir).mkdir(exist_ok=True)
-
-    filename = f"face_swap_{project_id}.mp4"
-    filepath = Path(output_dir) / filename
+def download_result(download, filename, output_dir="./downloads"):
+    folder = Path(output_dir)
+    target = folder / filename
+    folder.mkdir(parents=True, exist_ok=True)
 
     try:
-        with requests.get(download_info.url, stream=True, timeout=60) as response:
-            response.raise_for_status()
-            with TemporaryDirectory(dir=output_dir) as temp_dir:
-                partial_path = Path(temp_dir) / filename
-                with partial_path.open("wb") as file:
-                    for chunk in response.iter_content(chunk_size=8192):
+        with requests.get(download.url, stream=True, timeout=60) as response:
+            if response.status_code != 200:
+                raise RuntimeError(f"Download returned HTTP {response.status_code}")
+            with TemporaryDirectory(dir=folder) as temp:
+                partial = Path(temp) / "output.part"
+                with partial.open("wb") as file:
+                    for chunk in response.iter_content(chunk_size=64 * 1024):
                         file.write(chunk)
-                partial_path.replace(filepath)
-
-        return {
-            "success": True,
-            "filepath": str(filepath),
-            "size_bytes": filepath.stat().st_size
-        }
-    except requests.RequestException as exc:
-        reason = f"HTTP {exc.response.status_code}" if exc.response is not None else "Network error"
-        return {"success": False, "error": reason}
-    except OSError as exc:
-        return {"success": False, "error": str(exc)}
+                if not partial.stat().st_size:
+                    raise RuntimeError("Empty download")
+                partial.replace(target)
+    except requests.RequestException:
+        raise RuntimeError("Download interrupted. Retrieve the project again.") from None
+    return target
 ```
 
-```typescript Node.js
+```javascript Node.js
 // services/fileManager.js
-import fs from "fs";
-import path from "path";
+import { createWriteStream } from "node:fs";
+import { mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 
-export async function downloadVideo(downloadInfo, projectId, outputDir = "./downloads") {
-  // Create output directory if it doesn't exist
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-
-  const filename = `face_swap_${projectId}.mp4`;
-  const filepath = path.join(outputDir, filename);
-
+export async function downloadResult(download, filename, outputDir = "./downloads") {
+  await mkdir(outputDir, { recursive: true });
+  const target = join(outputDir, filename);
+  const temp = await mkdtemp(join(outputDir, ".download-"));
   try {
-    // Download the video file
-    const response = await fetch(downloadInfo.url);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    const response = await fetch(download.url);
+    if (response.status !== 200 || !response.body) {
+      throw new Error(`Download returned HTTP ${response.status}`);
     }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const tempDir = fs.mkdtempSync(path.join(outputDir, ".face-swap-"));
-    try {
-      const partialPath = path.join(tempDir, "video.mp4");
-      fs.writeFileSync(partialPath, Buffer.from(arrayBuffer));
-      fs.renameSync(partialPath, filepath);
-    } finally {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
-
-    const stats = fs.statSync(filepath);
-    return {
-      success: true,
-      filepath,
-      sizeBytes: stats.size,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error.message,
-    };
+    const partial = join(temp, "output.part");
+    await pipeline(response.body, createWriteStream(partial));
+    if (!(await stat(partial)).size) throw new Error("Empty download");
+    await rename(partial, target);
+    return target;
+  } finally {
+    await rm(temp, { recursive: true, force: true });
   }
 }
 ```
@@ -317,8 +293,8 @@ The first **live** run submits a 10-second Face Swap with the public samples bel
 [initial estimate](/api-reference/video-projects/estimate-video-credits) is **300 credits**.
 The final charge depends on the rendered frame count.
 
-For a job you already started, [check which ID to use](#safe-retries-with-idempotency-keys)
-first. For a **new job**, generate a UUID once and save it with your inputs and submission
+For an existing job, [check which ID to use](#safe-retries-with-idempotency-keys).
+For a **new job**, generate a UUID once and save it with your inputs and submission
 time. Leave `MAGIC_HOUR_PROJECT_ID` unset.
 
 <CodeGroup>
@@ -351,13 +327,15 @@ $env:MAGIC_HOUR_REQUEST_ID = Read-Host "Saved request UUID"
 
 Save `main.py` or `main.js` in the project root. Run `python main.py` or `node main.js` there
 and save the printed project ID. On success, look in `downloads` for the MP4.
+If saving fails, keep the ID and [retry the download](#option-2-polling-good-for-simple-use-cases).
+The recovery command can't start another job.
 
 <CodeGroup>
 
 ```python Python
 # main.py - Complete workflow
 from services.video_processor import create_face_swap, check_job_status
-from services.file_manager import download_video
+from services.file_manager import download_result
 import os
 import time
 
@@ -366,8 +344,10 @@ def process_face_swap(face_image_url, video_url, *, project_id=None, request_id=
     print("🚀 Starting face swap...")
 
     # Step 1: Create the job
-    if project_id == "":
-        raise ValueError("MAGIC_HOUR_PROJECT_ID is empty. Set it to the saved project ID.")
+    if project_id is not None:
+        project_id = project_id.strip()
+        if not project_id:
+            raise ValueError("MAGIC_HOUR_PROJECT_ID is empty. Set it to the saved project ID.")
     if project_id is None:
         job = create_face_swap(face_image_url, video_url, request_id)
         project_id = job["project_id"]
@@ -386,15 +366,11 @@ def process_face_swap(face_image_url, video_url, *, project_id=None, request_id=
                 return None
 
             # Step 3: Download result
-            result = download_video(status['downloads'][0], project_id)
-            if result['success']:
-                print(f"📁 Video downloaded: {result['filepath']}")
-                return result['filepath']
-            else:
-                print(f"❌ Download failed: {result['error']}")
-                return None
+            path = download_result(status["downloads"][0], f"face_swap_{project_id}.mp4")
+            print(f"Saved {path}")
+            return path
 
-        elif status['status'] in ('error', 'canceled'):
+        elif status['status'] in ('draft', 'error', 'canceled'):
             print(f"Project {project_id}: {status['status']}. {status['error'] or ''}")
             return None
 
@@ -418,12 +394,13 @@ if __name__ == "__main__":
 ```typescript Node.js
 // main.js - Complete workflow
 import { createFaceSwap, checkJobStatus } from "./services/videoProcessor.js";
-import { downloadVideo } from "./services/fileManager.js";
+import { downloadResult } from "./services/fileManager.js";
 
 export async function processFaceSwap(faceImageUrl, videoUrl, projectId, requestId) {
   console.log("🚀 Starting face swap...");
 
   // Step 1: Create the job
+  projectId = projectId?.trim();
   if (projectId === "") {
     throw new Error("MAGIC_HOUR_PROJECT_ID is empty. Set it to the saved project ID.");
   }
@@ -447,15 +424,10 @@ export async function processFaceSwap(faceImageUrl, videoUrl, projectId, request
       }
 
       // Step 3: Download result
-      const result = await downloadVideo(status.downloads[0], projectId);
-      if (result.success) {
-        console.log(`📁 Video downloaded: ${result.filepath}`);
-        return result.filepath;
-      } else {
-        console.log(`❌ Download failed: ${result.error}`);
-        return null;
-      }
-    } else if (status.status === "error" || status.status === "canceled") {
+      const path = await downloadResult(status.downloads[0], `face_swap_${projectId}.mp4`);
+      console.log("Saved", path);
+      return path;
+    } else if (["draft", "error", "canceled"].includes(status.status)) {
       console.log(`Project ${projectId}: ${status.status}. ${status.error?.message ?? ""}`);
       return null;
     }
@@ -516,20 +488,17 @@ For secure or temporary files, upload directly to Magic Hour storage:
 
 ## Understanding job status
 
-Every job goes through these states:
+Use the status returned by the project's details endpoint. If you missed a webhook,
+[look up the saved ID](#option-2-polling-good-for-simple-use-cases) before taking action.
 
-| Status      | Description                         | Action Required    |
-| :---------- | :---------------------------------- | :----------------- |
-| `queued`    | Job is waiting for available server | ⏳ Keep polling    |
-| `rendering` | Job is being processed              | ⏳ Keep polling    |
-| `complete`  | Job finished successfully           | ✅ Download result |
-| `error`     | Job failed during processing        | ❌ Handle error    |
-| `canceled`  | Job was manually canceled           | 🛑 Job stopped     |
-
-Recommended polling intervals:
-
-- **Images**: Check every 2-3 seconds (usually complete within 30-60 seconds)
-- **Videos**: Check every 5-10 seconds (can take 2-5 minutes depending on length)
+| Status | Meaning | Next step |
+| --- | --- | --- |
+| `draft` | The project hasn't been submitted for rendering. | Check the original submission before waiting for a result. |
+| `queued` | The job is waiting for a server. | Wait for an event or poll with backoff. |
+| `rendering` | Processing has started. | Keep the same ID and wait. |
+| `complete` | Processing succeeded. | Check `downloads` and [save the files](#downloading-results). |
+| `error` | Processing failed. | Read `error.code` and `error.message` when present. |
+| `canceled` | The job was canceled. | Stop waiting. Cancellation doesn't send a webhook. |
 
 ## Error handling
 
@@ -598,7 +567,7 @@ Magic Hour accepted a job.
 
 | What you have | What to do |
 | --- | --- |
-| A project ID | Check that project. For the Face Swap example, set `MAGIC_HOUR_PROJECT_ID` to the ID and rerun the same file. The request key is no longer needed. |
+| A project ID | [Retrieve that video, image or audio project](#option-2-polling-good-for-simple-use-cases). For the Face Swap example, set `MAGIC_HOUR_PROJECT_ID` to the ID and rerun the same file. The request key is no longer needed. |
 | No ID, but you sent an `Idempotency-Key` less than 24 hours ago | Use the same account, endpoint, body and key. In step 5, restore the original `MAGIC_HOUR_REQUEST_ID`, leave `MAGIC_HOUR_PROJECT_ID` unset and rerun the file unchanged. If the first request was accepted, the API returns its ID. Otherwise this can create the job and spend credits. |
 | No ID and no original key, or 24 hours have passed | Check [My Library](https://magichour.ai/my-library). If you cannot identify the original job, its outcome is unknown. Stop automatic retries. A new request can spend credits again. |
 | A completed project with a failed download | [Retrieve the same project's files](/integration/inputs-and-outputs#getting-fresh-download-urls) and keep the full signed URL private. |
@@ -755,71 +724,110 @@ Get real-time notifications when jobs complete. Best for:
 
 ### Option 2: Polling (Good for simple use cases)
 
-Periodically check job status. Best for:
+Already have a project ID? Use the client from [step 1](#step-1-set-up-the-api-client)
+and the download helper from [step 4](#step-4-download-results). These scripts only read
+an existing project. They never submit a job or need the original input files.
 
-- ✅ Simple integrations
-- ✅ Single job processing
-- ✅ Image generation (quick results)
+Save `recover.py` or `recover.js` next to `main.py` or `main.js`. Run the command for your
+project type with the ID returned by the create request.
 
-**Smart polling example:**
+| Project | Python | Node.js |
+| --- | --- | --- |
+| [Video](/api-reference/video-projects/get-video-details) | `python recover.py video PROJECT_ID` | `node recover.js video PROJECT_ID` |
+| [Image](/api-reference/image-projects/get-image-details) | `python recover.py image PROJECT_ID` | `node recover.js image PROJECT_ID` |
+| [Audio](/api-reference/audio-projects/get-audio-details) | `python recover.py audio PROJECT_ID` | `node recover.js audio PROJECT_ID` |
+
+The first check runs immediately. The delay between checks grows from 3 to 30 seconds.
+The polling window lasts 30 minutes. A request already in progress can finish later.
+If the job is still running when the script stops, repeat the same command. Stopping
+the script doesn't cancel the job.
 
 <CodeGroup>
 
-```python Python SDK
+```python Python
+# recover.py
+import sys
 import time
+from pathlib import Path
+from urllib.parse import urlsplit
+from services.magichour import get_client
+from services.file_manager import download_result
 
-def wait_for_completion(client, project_id, project_type="video", timeout_seconds=1800):
-    """Poll with exponential backoff (3s -> 30s max) and a hard timeout."""
+client = get_client()
+projects = {
+    "video": client.v1.video_projects,
+    "image": client.v1.image_projects,
+    "audio": client.v1.audio_projects,
+}
+if len(sys.argv) != 3 or sys.argv[1] not in projects or not sys.argv[2].strip():
+    raise SystemExit("Usage: python recover.py video|image|audio PROJECT_ID")
 
-    get_method = (client.v1.video_projects.get if project_type == "video"
-                 else client.v1.image_projects.get)
+resource = projects[sys.argv[1]]
+project_id = sys.argv[2].strip()
+deadline = time.monotonic() + 1800
+delay = 3
+while time.monotonic() < deadline:
+    project = resource.get(id=project_id)
+    print(project_id, project.status)
+    if project.status == "complete":
+        break
+    if project.status in ("draft", "error", "canceled"):
+        raise SystemExit(project.error.message if project.error else project.status)
+    time.sleep(min(delay, max(0, deadline - time.monotonic())))
+    delay = min(delay * 1.5, 30)
+else:
+    raise SystemExit(f"Still waiting. Resume with project {project_id}.")
 
-    deadline = time.monotonic() + timeout_seconds
-    delay = 3.0
-    while time.monotonic() < deadline:
-        res = get_method(id=project_id)
-        print(f"Status: {res.status}")
-
-        if res.status == "complete":
-            return res  # Success!
-        if res.status in ("error", "canceled"):
-            raise RuntimeError(f"Job {res.status}: {res.error}")
-
-        time.sleep(delay)
-        delay = min(delay * 1.5, 30.0)  # back off up to 30s between checks
-
-    raise TimeoutError(f"Job did not complete within {timeout_seconds}s")
+if not project.downloads:
+    raise SystemExit(f"No downloads for {project_id}. Check project details.")
+for number, download in enumerate(project.downloads, 1):
+    extension = Path(urlsplit(download.url).path).suffix or ".bin"
+    path = download_result(download, f"{project.id}_{number}{extension}")
+    print(f"Saved {path}")
 ```
 
-```typescript Node SDK
-async function waitForCompletion(
-  client: Client,
-  projectId: string,
-  projectType: "video" | "image" = "video",
-  timeoutMs = 30 * 60 * 1000
-) {
-  const deadline = Date.now() + timeoutMs;
-  let delay = 3000;
+```javascript Node.js
+// recover.js
+import { extname } from "node:path";
+import { getClient } from "./services/magichour.js";
+import { downloadResult } from "./services/fileManager.js";
 
-  while (Date.now() < deadline) {
-    const res =
-      projectType === "video"
-        ? await client.v1.videoProjects.get({ id: projectId })
-        : await client.v1.imageProjects.get({ id: projectId });
-    console.log(`Status: ${res.status}`);
+const client = getClient();
+const projects = {
+  video: client.v1.videoProjects,
+  image: client.v1.imageProjects,
+  audio: client.v1.audioProjects,
+};
+const [kind, id] = process.argv.slice(2);
+if (process.argv.length !== 4 || !Object.hasOwn(projects, kind) || !id?.trim()) {
+  throw new Error("Usage: node recover.js video|image|audio PROJECT_ID");
+}
 
-    if (res.status === "complete") {
-      return res; // Success!
-    }
-    if (res.status === "error" || res.status === "canceled") {
-      throw new Error(`Job ${res.status}: ${JSON.stringify(res.error)}`);
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    delay = Math.min(delay * 1.5, 30_000); // back off up to 30s between checks
+const deadline = Date.now() + 30 * 60 * 1000;
+let delay = 3000;
+let project;
+while (Date.now() < deadline) {
+  project = await projects[kind].get({ id: id.trim() });
+  console.log(id, project.status);
+  if (project.status === "complete") break;
+  if (["draft", "error", "canceled"].includes(project.status)) {
+    throw new Error(project.error?.message ?? project.status);
   }
+  const pause = Math.min(delay, Math.max(0, deadline - Date.now()));
+  await new Promise((resolve) => setTimeout(resolve, pause));
+  delay = Math.min(delay * 1.5, 30000);
+}
+if (project?.status !== "complete") {
+  throw new Error(`Still waiting. Resume with project ${id}.`);
+}
 
-  throw new Error(`Job did not complete within ${timeoutMs}ms`);
+if (!project.downloads?.length) {
+  throw new Error(`No downloads for ${id}. Check project details.`);
+}
+for (const [index, download] of project.downloads.entries()) {
+  const extension = extname(new URL(download.url).pathname) || ".bin";
+  const path = await downloadResult(download, `${project.id}_${index + 1}${extension}`);
+  console.log("Saved", path);
 }
 ```
 
@@ -827,128 +835,21 @@ async function waitForCompletion(
 
 ## Downloading results
 
-When a job completes, the `downloads` array is populated with secure, time-limited URLs:
-
-```json
-{
-  "status": "complete",
-  "downloads": [
-    {
-      "url": "https://videos.magichour.ai/id/output.mp4?auth-token=1234",
-      "expires_at": "2024-10-19T05:16:19.027Z"
-    }
-  ]
-}
-```
-
-<Warning>
-  Save each file before its download URL's `expires_at`. If the URL expires, [retrieve the same
-  completed project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
-</Warning>
-
 ### Download outputs
 
-<CodeGroup>
-
-```python Python SDK
-import requests
-import os
-import time
-from pathlib import Path
-
-def download_result(download_info, output_dir="./downloads", filename=None):
-    # Create output directory
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
-
-    # Keep the requested filename, or use a timestamp for a single output
-    url = download_info.url
-    if filename is None:
-        filename = f"result_{int(time.time())}.mp4"
-    filepath = Path(output_dir) / filename
-
-    try:
-        print(f"Downloading to {filepath}...")
-        response = requests.get(url, stream=True, timeout=60)
-        response.raise_for_status()
-
-        # Stream download for large files
-        with open(filepath, "wb") as file:
-            for chunk in response.iter_content(chunk_size=8192):
-                file.write(chunk)
-
-        print(f"✅ Downloaded: {filepath} ({filepath.stat().st_size} bytes)")
-        return str(filepath)
-
-    except requests.exceptions.RequestException as e:
-        print(f"❌ Download failed: {e}")
-        return None
-```
-
-```typescript Node SDK
-import fs from "fs";
-import path from "path";
-
-async function downloadResult(
-  downloadInfo: any,
-  outputDir = "./downloads",
-  filename = `result_${Date.now()}.mp4`
-) {
-  // Create output directory
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-
-  const filepath = path.join(outputDir, filename);
-
-  try {
-    console.log(`Downloading to ${filepath}...`);
-
-    const response = await fetch(downloadInfo.url);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    // Stream download for large files
-    const arrayBuffer = await response.arrayBuffer();
-    fs.writeFileSync(filepath, Buffer.from(arrayBuffer));
-
-    const stats = fs.statSync(filepath);
-    console.log(`✅ Downloaded: ${filepath} (${stats.size} bytes)`);
-    return filepath;
-  } catch (error) {
-    console.log(`❌ Download failed: ${error}`);
-    return null;
-  }
-}
-```
-
-</CodeGroup>
+The scripts read each signed `url` in `downloads`. If a link has passed its `expires_at`
+time, rerun the recovery command to [retrieve the same project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+If a completed project still has no links, check `enabled` and whether the media is
+still available in [My Library](https://magichour.ai/my-library). A new lookup can't
+restore a deleted file.
 
 ### Multiple outputs handling
 
-Some tools generate multiple files (e.g., multiple images):
-
-<CodeGroup>
-
-```python Python SDK
-from urllib.parse import urlsplit
-
-# Handle multiple downloads
-for i, download in enumerate(status_res.downloads):
-    extension = Path(urlsplit(download.url).path).suffix or ".bin"
-    filename = f"output_{i+1}{extension}"
-    download_result(download, filename=filename)
-```
-
-```typescript Node SDK
-for (const [i, download] of statusRes.downloads.entries()) {
-  const extension = path.extname(new URL(download.url).pathname) || ".bin";
-  const filename = `output_${i + 1}${extension}`;
-  await downloadResult(download, "./downloads", filename);
-}
-```
-
-</CodeGroup>
+The recovery scripts save every output under `downloads` with the project ID and
+a number starting at 1. They read the extension from the URL path and leave the query
+string out of the filename. If a URL has no extension, inspect the saved `.bin` file
+to identify the format. Rerunning the command downloads all outputs again and replaces
+each local copy only after its transfer succeeds.
 
 ## File management
 
