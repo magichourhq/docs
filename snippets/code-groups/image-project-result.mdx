@@ -13,7 +13,8 @@ at the prompt. This step uses no additional generation credits.
       + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
   if url=$(jq -er 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
     folder=$(mktemp -d ./result.XXXXXXXX)
-    curl -fsSL --max-time 120 --output-dir "$folder" --remote-name "$url"
+    curl -fsSL --max-time 120 --remove-on-error --globoff \
+      --output-dir "$folder" --remote-name "$url"
     printf 'Saved in %s\n' "$folder"
   fi
 )
