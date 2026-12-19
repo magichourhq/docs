@@ -1,7 +1,7 @@
 ---
 title: Creating Your First Integration
 sidebarTitle: Creating Your First Integration
-description: Build a complete Magic Hour integration from scratch in this hands-on tutorial.
+description: Generate and save an image with Python or Node.js. Resume a download with the original project ID.
 ---
 
 Every generation follows the same lifecycle:
@@ -65,54 +65,40 @@ Every generation follows the same lifecycle:
 
 ## What You'll Build
 
-In this tutorial, you'll create a working application that generates one `z-image-turbo` image at
-`640px`. By the end, you'll have:
-
-- A complete project structure ready for development
-- Code that creates a job, monitors its progress, and downloads the result
-- Proper file handling for inputs and outputs
-- Error handling for production use
+Generate one `640px` image with `z-image-turbo` for [5 credits](/tools/image/image-generator).
+The script prints the job ID, checks the status and saves the image in `outputs/`. Keep the ID
+so you can [resume the same job](#resume-an-existing-job) if the download stops.
 
 <Note>
-  **Estimated time**: 15-20 minutes **Prerequisites**: API key from [Developer
-  Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-first-integration&utm_source=docs&utm_medium=referral&utm_campaign=first-integration),
-  Python 3.10+ or Node.js 22+ installed
+  You'll need Python 3.10+ or Node.js 22+ and an API key from the [Developer
+  Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-first-integration&utm_source=docs&utm_medium=referral&utm_campaign=first-integration).
+  Allow 15–20 minutes.
 </Note>
 
 ## Choose Your Language
 
-<Tabs>
-<Tab title="Python">
-
 ### Step 1: Set Up Your Project
 
-Create a new directory and set up your project structure:
+Create a folder for either the Python or Node.js example. Run the remaining commands from here.
 
 ```bash
-# Create project directory
 mkdir magic-hour-tutorial
 cd magic-hour-tutorial
-
-# Create necessary directories
-mkdir outputs
-mkdir assets
-
-# Create main script file
-touch main.py
-
-# Create environment file for your API key
-touch .env
 ```
 
-Your project structure should now look like this:
+Open the folder in your editor. Before saving your key, add this line to a UTF-8 file named
+`.gitignore` so Git ignores your local key file.
 
+```text .gitignore
+.env
 ```
-magic-hour-tutorial/
-├── main.py          # Your main script
-├── .env             # API key storage
-├── outputs/         # Downloaded results go here
-└── assets/          # Input files (if needed)
-```
+
+Choose one language below. Each script starts a new job unless you give it an existing job ID.
+If you already set `MAGIC_HOUR_API_KEY` or `MAGIC_HOUR_PROJECT_ID` in your shell, clear those
+values first. They take precedence over `.env`.
+
+<Tabs>
+<Tab title="Python">
 
 ### Step 2: Install Dependencies
 
@@ -141,23 +127,15 @@ py -m venv .venv
 
 ### Step 3: Configure Your API Key
 
-Open `.env` and add your API key:
+Create `.env` next to `.gitignore`. Replace `your_api_key_here` with your key and save the file.
 
-```bash
+```text .env
 MAGIC_HOUR_API_KEY=your_api_key_here
-```
-
-<Warning>
-  **Security**: Never commit `.env` to version control. Add it to `.gitignore` immediately.
-</Warning>
-
-```bash
-echo ".env" >> .gitignore
 ```
 
 ### Step 4: Write the Integration Code
 
-Open `main.py` and add the following code. We'll build it section by section:
+Create `main.py` in the same folder and paste this code.
 
 ```python
 import os
@@ -185,7 +163,10 @@ def main():
     print("-" * 50)
 
     job_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-    if job_id:
+    if job_id is not None:
+        job_id = job_id.strip()
+        if not job_id:
+            raise ValueError("Enter a saved job ID or remove MAGIC_HOUR_PROJECT_ID to start a new job.")
         print(f"Resuming job {job_id}")
     else:
         # Step 1: Create the generation job
@@ -207,7 +188,7 @@ def main():
             credits_charged = create_response.credits_charged
 
             print(f"✅ Job created successfully!")
-            print(f"   Job ID: {job_id}")
+            print(f"   Job ID: {job_id}", flush=True)
             print(f"   Credits charged: {credits_charged}")
 
         except Exception as e:
@@ -229,7 +210,10 @@ def main():
 
             print(f"   Status: {status} (attempt {attempt + 1}/{max_attempts})")
 
-            if status == "complete":
+            if not status_response.enabled:
+                raise RuntimeError(f"Job {job_id} was deleted. Its image is no longer available.")
+
+            if status == "complete" and status_response.downloads:
                 print("✅ Job completed successfully!")
 
                 # Step 3: Download the result
@@ -244,22 +228,18 @@ def main():
                 print(f"   Message: {getattr(error_info, 'message', 'No error message')}")
                 raise RuntimeError(f"Job {job_id} ended with status {status}")
 
-            elif status in ["queued", "rendering"]:
-                # Still processing, wait before next check
-                time.sleep(3)
-                attempt += 1
+            elif status == "complete":
+                print("   Waiting for a download link...")
 
-            else:
-                print(f"⚠️  Unexpected status: {status}")
-                time.sleep(3)
-                attempt += 1
+            time.sleep(3)
+            attempt += 1
 
         except Exception as e:
             print(f"❌ Error checking status: {e}")
             raise
 
     if attempt >= max_attempts:
-        raise TimeoutError(f"Job {job_id} is still pending. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.")
+        raise TimeoutError(f"No download for job {job_id} yet. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.")
 
     print("\n✨ Tutorial completed successfully!")
     print(f"📁 Check the 'outputs/' directory for your generated image")
@@ -349,45 +329,14 @@ You should see output like this:
 
 <Tab title="Node.js">
 
-### Step 1: Set Up Your Project
-
-Create a new directory and initialize a Node.js project:
-
-```bash
-# Create project directory
-mkdir magic-hour-tutorial
-cd magic-hour-tutorial
-
-# Initialize npm project
-npm init -y
-
-# Create necessary directories
-mkdir outputs
-mkdir assets
-
-# Create main script file
-touch index.js
-
-# Create environment file for your API key
-touch .env
-```
-
-Your project structure should now look like this:
-
-```
-magic-hour-tutorial/
-├── index.js         # Your main script
-├── package.json     # npm configuration
-├── .env             # API key storage
-├── outputs/         # Downloaded results go here
-└── assets/          # Input files (if needed)
-```
-
 ### Step 2: Install Dependencies
 
-Install the Magic Hour Node SDK and dotenv for managing API keys:
+Initialize the project, enable ES modules and install the Magic Hour SDK and dotenv.
+In Windows PowerShell, use `npm.cmd` in place of `npm`.
 
 ```bash
+npm init -y
+npm pkg set type=module
 npm install magic-hour dotenv
 ```
 
@@ -398,23 +347,15 @@ npm install magic-hour dotenv
 
 ### Step 3: Configure Your API Key
 
-Open `.env` and add your API key:
+Create `.env` next to `.gitignore`. Replace `your_api_key_here` with your key and save the file.
 
-```bash
+```text .env
 MAGIC_HOUR_API_KEY=your_api_key_here
-```
-
-<Warning>
-  **Security**: Never commit `.env` to version control. Add it to `.gitignore` immediately.
-</Warning>
-
-```bash
-echo ".env" >> .gitignore
 ```
 
 ### Step 4: Write the Integration Code
 
-Open `index.js` and add the following code:
+Create `index.js` in the same folder and paste this code.
 
 ```javascript
 import "dotenv/config";
@@ -435,8 +376,11 @@ async function main() {
   console.log("-".repeat(50));
 
   try {
-    let jobId = process.env.MAGIC_HOUR_PROJECT_ID;
-    if (jobId) {
+    let jobId = process.env.MAGIC_HOUR_PROJECT_ID?.trim();
+    if (jobId !== undefined) {
+      if (!jobId) {
+        throw new Error("Enter a saved job ID or remove MAGIC_HOUR_PROJECT_ID to start a new job.");
+      }
       console.log(`Resuming job ${jobId}`);
     } else {
       // Step 1: Create the generation job
@@ -476,7 +420,11 @@ async function main() {
 
       console.log(`   Status: ${status} (attempt ${attempt + 1}/${maxAttempts})`);
 
-      if (status === "complete") {
+      if (!statusResponse.enabled) {
+        throw new Error(`Job ${jobId} was deleted. Its image is no longer available.`);
+      }
+
+      if (status === "complete" && statusResponse.downloads.length) {
         console.log("✅ Job completed successfully!");
 
         // Step 3: Download the result
@@ -489,20 +437,17 @@ async function main() {
         console.log(`   Code: ${errorInfo?.code || "unknown"}`);
         console.log(`   Message: ${errorInfo?.message || "No error message"}`);
         throw new Error(`Job ${jobId} ended with status ${status}`);
-      } else if (status === "queued" || status === "rendering") {
-        // Still processing, wait before next check
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        attempt++;
-      } else {
-        console.log(`⚠️  Unexpected status: ${status}`);
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        attempt++;
+      } else if (status === "complete") {
+        console.log("   Waiting for a download link...");
       }
+
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      attempt++;
     }
 
     if (attempt >= maxAttempts) {
       throw new Error(
-        `Job ${jobId} is still pending. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.`
+        `No download for job ${jobId} yet. Set MAGIC_HOUR_PROJECT_ID to this ID and rerun the script.`
       );
     }
 
@@ -550,15 +495,7 @@ async function downloadImage(url, jobId) {
 main();
 ```
 
-### Step 5: Update package.json
-
-Enable ES modules without replacing the SDK version installed in Step 2:
-
-```bash
-npm pkg set type=module
-```
-
-### Step 6: Run Your Integration
+### Step 5: Run Your Integration
 
 Execute your script:
 
@@ -573,9 +510,17 @@ You should see similar output to the Python example showing the job creation, po
 
 ### Resume an existing job
 
-If the script prints a job ID but the result has not saved, set `MAGIC_HOUR_PROJECT_ID` to that
-ID in your `.env` file. Rerun the same script to check and save the existing job. Clear that setting
-when you are ready to create a new job.
+If you have a job ID but no saved image, keep your API key in `.env` and add a second line.
+Replace `your_job_id` with the ID printed by the script.
+
+```text .env
+MAGIC_HOUR_PROJECT_ID=your_job_id
+```
+
+Run the same script again. It checks the existing job for a [current download
+link](/api-reference/image-projects/get-image-details) and skips the create request. A deleted
+project has no file to recover. If the line has an empty value, the script stops before submitting
+a job. Remove the whole line only when you want to generate a new image.
 
 ## Understanding the Code
 
@@ -588,7 +533,7 @@ create_response = client.v1.ai_image_generator.create(...)
 ```
 
 - Sends a request to Magic Hour to start generating an image
-- Returns immediately with a `job_id` and `credits_charged`
+- Returns the project `id` and `credits_charged` immediately
 - The actual generation happens asynchronously on Magic Hour's servers
 
 ### 2. Status Polling
@@ -598,9 +543,9 @@ while attempt < max_attempts:
     status_response = client.v1.image_projects.get(id=job_id)
 ```
 
-- Periodically checks if the job is complete
-- Polls every 3 seconds (appropriate for image generation)
-- Handles different statuses: queued, rendering, complete, error, canceled
+- Checks up to 60 times, waiting three seconds between checks
+- Downloads the first file once the job is complete and a link is available
+- Stops on a failed, canceled or deleted job
 
 ### 3. File Download
 
@@ -616,11 +561,13 @@ response = requests.get(url, stream=True)
 
 - Checks for API errors and displays helpful messages
 - Implements timeouts to prevent infinite loops
-- Validates API key exists before making requests
+- Checks for a key before sending the first request. To verify the key without generating an
+  image, use [Get account details](/api-reference/account/get-account-details).
 
 ## Using the Simpler `generate()` Function
 
-The SDK also provides a `generate()` function that handles polling and downloading automatically:
+For a **new** job, `generate()` handles polling and downloading automatically. To finish an
+existing job, [resume it by ID](#resume-an-existing-job) instead.
 
 <CodeGroup>
 
@@ -682,10 +629,9 @@ console.log(`✅ Complete! Files: ${result.downloadedPaths}`);
 
 </CodeGroup>
 
-**When to use each approach:**
-
-- Use `create()` + polling: Production apps, webhook integration, custom monitoring
-- Use `generate()`: Quick scripts, testing, simple integrations
+Use `generate()` for a short script. If you need to recover from a network or download failure,
+use the `create()` example above. It prints the ID before waiting, so you can resume even if
+the download fails before the SDK returns a result.
 
 ## Explore the SDK Examples
 
