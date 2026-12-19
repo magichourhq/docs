@@ -71,28 +71,59 @@ For `gemini-omni-1.2`, `wan-3.0`, or `kling-4.0`, you can supply up to 10 refere
 
 ## Code Example
 
-The input file must be a direct URL or a `file_path` returned by the file upload API.
+This example asks the model to turn the red kite yellow in Magic Hour's
+[three-second sample video](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/kite-3s.mp4).
+It sets `ltx-2.5` and `480p` explicitly so the model and resolution match the estimate.
+
+### Check the cost
+
+[Set your API key](/get-started/authentication#using-api-keys). In Bash or Zsh with
+cURL 7.76 or newer, run this [estimate](/api-reference/video-projects/estimate-video-credits)
+without creating a video. The estimate for these settings is **72 credits**.
 
 ```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/ai-video-editor \
-  --header 'accept: application/json' \
-  --header 'authorization: Bearer <token>' \
-  --header 'content-type: application/json' \
-  --data '
-{
-  "name": "My Video Editor video",
-  "start_seconds": 0,
-  "end_seconds": 5,
-  "style": {
-    "prompt": "Change the car color to blue"
-  },
-  "assets": {
-    "video_file_path": "api-assets/id/1234.mp4"
-  }
-}
-'
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=ai-video-editor&model=ltx-2.5&start_seconds=0&end_seconds=3&resolution=480p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
 ```
+
+### Edit the video
+
+Run this request once when you're ready to spend credits. Save the returned `id`.
+
+```bash cURL
+curl -sS --fail-with-body --request POST 'https://api.magichour.ai/v1/ai-video-editor' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "Yellow kite",
+    "model": "ltx-2.5",
+    "start_seconds": 0,
+    "end_seconds": 3,
+    "resolution": "480p",
+    "style": {
+      "prompt": "Change the kite to bright yellow. Keep everything else the same."
+    },
+    "assets": {
+      "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/kite-3s.mp4"
+    }
+  }'
+```
+
+For your own clip, set `assets.video_file_path` to a
+[direct file URL or uploaded path](/integration/inputs-and-outputs). Adjust the time
+range to fit your video and check the estimate again. On Free, the limit is 10 seconds
+unless you've bought a qualifying credit pack or completed an Auto Reload.
+
+### Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Compare the edit with the original. Check the kite against the sand at the start and
+against the sky two seconds in. Look for a consistent color as the kite rises and
+check that the beach, camera movement and kite's path stay the same.
 
 ## Pricing
 
