@@ -24,10 +24,10 @@ Audio to Video turns an audio track into a generated video. Add an optional refe
 
 ## How It Works
 
-1. **Upload audio** - Use the [file upload API](/api-reference/files/generate-asset-upload-urls) and copy its `file_path`
+1. **Choose audio** - Use a direct audio URL or the `file_path` from the [file upload API](/api-reference/files/generate-asset-upload-urls)
 2. **Add optional guidance** - Provide a reference image and a prompt describing the scene
 3. **Choose the segment** - Set start time, end time, and output resolution
-4. **Create the job** - Submit the request and poll until its status is `complete`
+4. **Create the job** - Submit once, save the project ID and check its status
 5. **Download the result** - Retrieve the generated video from `downloads`
 
 ## Use Cases
@@ -52,34 +52,62 @@ Audio to Video turns an audio track into a generated video. Add an optional refe
 
 ## Required inputs and resolution
 
-`assets.audio_file_path` and `end_seconds` are required. `start_seconds` defaults to zero; the reference image and prompt are optional. Supported output resolutions are `480p`, `720p`, and `1080p`, subject to your plan. The default is `480p` on the free tier and `720p` on paid tiers.
+Pass `assets.audio_file_path` and `end_seconds`. The start time defaults to zero.
+Choose a segment within the recording, from 1 to 60 seconds long. On Free, the limit
+is 15 seconds unless you've bought a qualifying credit pack or completed an Auto Reload.
+
+The reference image and prompt are optional. Choose `480p`, `720p` or `1080p` based on
+your [account's resolution limits](/billing/resolution-limits). The default is `480p`
+with Free access and `720p` with Creator-level access or higher.
 
 ## Code Example
 
-Input files must be direct URLs or `file_path` values returned by the file upload API.
+This example turns the first five seconds of Magic Hour's [sample recording](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3)
+into a `480p` video. It uses the recording and a prompt, so you can skip the image upload.
+
+### Check the cost
+
+[Set your API key](/get-started/authentication#using-api-keys). In Bash or Zsh with
+cURL 7.76 or newer, run this [estimate](/api-reference/video-projects/estimate-video-credits)
+without creating a video. The estimate for these settings is **120 credits**.
 
 ```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/audio-to-video \
-  --header 'accept: application/json' \
-  --header 'authorization: Bearer <token>' \
-  --header 'content-type: application/json' \
-  --data '
-{
-  "name": "My Audio To Video video",
-  "start_seconds": 0,
-  "end_seconds": 15,
-  "resolution": "720p",
-  "assets": {
-    "audio_file_path": "api-assets/id/1234.mp3",
-    "image_file_path": "api-assets/id/1234.png"
-  },
-  "style": {
-    "prompt": "Car driving through a city"
-  }
-}
-'
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=audio-to-video&start_seconds=0&end_seconds=5&resolution=480p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
 ```
+
+### Create the video
+
+Run this request once when you're ready to spend credits. Save the returned `id`.
+
+```bash cURL
+curl -sS --fail-with-body --request POST 'https://api.magichour.ai/v1/audio-to-video' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "Garden story",
+    "start_seconds": 0,
+    "end_seconds": 5,
+    "resolution": "480p",
+    "assets": {
+      "audio_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3"
+    },
+    "style": {
+      "prompt": "A woman in a coat talks warmly to the camera in a sunny garden"
+    }
+  }'
+```
+
+For your own track, use a [direct file URL or uploaded path](/integration/inputs-and-outputs)
+in `assets.audio_file_path`. To set the first frame, add `assets.image_file_path`.
+If you change the duration or resolution, update the estimate request too.
+
+### Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
 
 ## Pricing
 
