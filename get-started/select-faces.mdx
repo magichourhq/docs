@@ -1,0 +1,125 @@
+---
+title: Choose who to swap in a photo or video
+sidebarTitle: Select faces
+description: Preview detected faces, pair one person with a replacement portrait and prepare the assets for Face Swap Photo or Video before submitting a paid project.
+---
+
+Use `individual-faces` when you want to change one person in a group. The default
+`all-faces` mode gives every detected person the same replacement face.
+
+Face detection costs **0 credits**. This walkthrough runs detection and builds an `assets`
+object in your terminal. It stops before the paid swap. If you want one identity across many separate photos,
+see [Bulk Face Swap](/get-started/bulk-face-swap).
+
+## Prepare two files
+
+| File | What to choose |
+| --- | --- |
+| Target | The photo or video you want to edit. Use this exact file for detection and the swap. |
+| Replacement | A portrait with one unobstructed face. This supplies the new identity. |
+
+Use media you have permission to edit. For each file, have a [direct URL](/integration/inputs-and-outputs#url-requirements)
+or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
+Keep the same account and terminal for all steps. You'll need Bash, curl 7.76 or later, jq and
+[`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables).
+
+## Detect faces on the target
+
+Run this once. At the prompt, paste the **target** file path or URL, including any query string.
+[Face detection](/api-reference/files/face-detection) takes `target_file_path` for both photos
+and videos. Save the detection ID.
+
+```bash Bash
+unset detection_id result response
+read -r -p "Target file_path or URL: " target &&
+body=$(jq -cn --arg path "${target:?Enter the target file}" '{assets: {target_file_path: $path}}') &&
+if response=$(curl --silent --show-error --fail-with-body --max-time 30 \
+  'https://api.magichour.ai/v1/face-detection' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key}" \
+  -H 'Content-Type: application/json' --data "$body"); then
+  detection_id=$(jq -er '.id // error("Missing detection ID")' <<< "$response") &&
+  printf 'Detection ID: %s\n' "$detection_id"
+else
+  printf '%s\n' "$response" >&2
+fi
+```
+
+## Find the person in the previews
+
+[Get detection details](/api-reference/files/get-face-detection-details) using that ID.
+Repeat only this step while the status is `queued` or `rendering`. Wait a few seconds
+between requests. The list can grow during detection.
+
+```bash Bash
+if result=$(curl --silent --show-error --fail-with-body --max-time 30 \
+  "https://api.magichour.ai/v1/face-detection/${detection_id:?Set the detection ID}" \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key}"); then
+  jq '{id, status, error, faces}' <<< "$result"
+else
+  printf '%s\n' "$result" >&2
+fi
+```
+
+When the status is `complete`, open each `url` privately and identify the person. Copy the
+**`path` from the same entry**. The preview URL is for viewing. The path identifies the
+selected face in the swap. The first entry might belong to someone else.
+
+- If the person is missing, stop. Try a clearer target or a shorter clip containing that person.
+  Run detection again on the file you'll submit.
+- If the status is `error`, read `error.code` and `error.message`. A failed detection has no
+  selection to use.
+- Keep previews and signed links out of shared logs. The SDK mock server returns sample
+  paths and can't identify people in your file.
+
+## Prepare one replacement
+
+Choose `photo` or `video` for the **target**, then paste the selected path and replacement
+portrait. This command runs locally. It checks that the selected path came from the completed
+detection and prints the fields for your SDK.
+
+```bash Bash
+read -r -p "Target type (photo or video): " kind &&
+read -r -p "Selected faces[].path: " selected &&
+read -r -p "Replacement portrait file_path or URL: " portrait &&
+jq -e --arg kind "$kind" --arg target "${target:?Set the original target}" \
+  --arg id "${detection_id:?Set the detection ID}" --arg chosen "${selected:?Select a face}" \
+  --arg portrait "${portrait:?Enter a portrait}" '
+  if .id != $id or .status != "complete" then
+    error("Get the completed detection for this target first.")
+  elif (any(.faces[]?; .path == $chosen) | not) then
+    error("Copy the path from the selected preview in this result.")
+  elif $kind != "photo" and $kind != "video" then
+    error("Choose photo or video.")
+  else
+    {
+      "REST or Python": ({
+        face_swap_mode: "individual-faces",
+        face_mappings: [{original_face: $chosen, new_face: $portrait}]
+      } + (if $kind == "photo" then {target_file_path: $target}
+           else {video_source: "file", video_file_path: $target} end)),
+      "Node.js": ({
+        faceSwapMode: "individual-faces",
+        faceMappings: [{originalFace: $chosen, newFace: $portrait}]
+      } + (if $kind == "photo" then {targetFilePath: $target}
+           else {videoSource: "file", videoFilePath: $target} end))
+    }
+  end' <<< "${result:?Get detection details first}"
+```
+
+## Use the mapping in your swap
+
+Copy the object under your language's label. Replace the entire `assets` object in
+[Face Swap Photo](/tools/image/face-swap-photo#basic-face-swap) or
+[Face Swap Video](/tools/video/face-swap-video#basic-face-swap). Keep the assignment
+(`assets =` or `const assets =`) and remove the single-portrait field from the old example.
+Keep private file paths and signed URLs out of source control.
+
+For more people, add a separate pair to the same array for each selected person, up to
+**five pairs**. Each `original_face` comes from that target's detection. Each `new_face`
+points to the portrait you want to use for that person.
+[See a two-person example](/tools/video/face-swap-video#two-people-two-replacement-portraits).
+
+For video, set the time range to include the selected person. The example uses the first
+two seconds. Run the swap script without arguments to estimate the cost. The estimate
+doesn't validate your files or face choices. Only `create` submits a paid swap. Save the new
+**project ID** for the download. The detection ID only retrieves face previews and status.
