@@ -82,36 +82,53 @@ The older `pro`, `standard`, `stable`, and `expressive` values are deprecated. U
 
 ### Basic Talking Photo
 
+Use Magic Hour's [sample portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-coat-garden.jpg)
+and [recording](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3)
+for a two-second preview. The example selects seconds 2.25–4.25 of the recording.
+At `480p` in `realistic` mode, that costs [96 credits](/api-reference/models#duration-based-endpoints).
+
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#using-api-keys). For a new video, leave
+`MAGIC_HOUR_PROJECT_ID` unset. Save the project ID printed before the script waits
+for the MP4 and downloads it to the current directory.
+
 <CodeGroup>
 
 ```python Python
 from magic_hour import Client
-from os import getenv
+import os
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 
-result = client.v1.ai_talking_photo.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-        "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3"
-    },
-    name="Talking Photo",
-    start_seconds=0,
-    end_seconds=2,
-    resolution="480p",
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if project_id is None:
+    project_id = client.v1.ai_talking_photo.create(
+        assets={
+            "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-coat-garden.jpg",
+            "audio_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3",
+        },
+        name="Talking Photo",
+        start_seconds=2.25,
+        end_seconds=4.25,
+        resolution="480p",
+        style={"generation_mode": "realistic"},
+    ).id
+
+print(f"Project ID: {project_id}", flush=True)
+
+result = client.v1.video_projects.check_result(
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
-    download_directory="."
+    download_directory=".",
+    max_wait_seconds=600,
 )
 
-if result.status == "complete":
-    print(f"✅ Talking photo complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
+
+print(f"Saved: {result.downloaded_paths[0]}")
+print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
@@ -119,40 +136,59 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const result = await client.v1.aiTalkingPhoto.generate(
-  {
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (projectId === undefined) {
+  const job = await client.v1.aiTalkingPhoto.create({
     assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+      imageFilePath:
+        "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-coat-garden.jpg",
       audioFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
+        "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3",
     },
     name: "Talking Photo",
-    startSeconds: 0,
-    endSeconds: 2,
+    startSeconds: 2.25,
+    endSeconds: 4.25,
     resolution: "480p",
-  },
+    style: { generationMode: "realistic" },
+  });
+  projectId = job.id;
+}
+
+console.log(`Project ID: ${projectId}`);
+
+const result = await client.v1.videoProjects.checkResult(
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
     downloadDirectory: ".",
+    maxWaitSeconds: 600,
   }
 );
 
-if (result.status === "complete") {
-  console.log(`✅ Talking photo complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
-} else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
+
+console.log(`Saved: ${result.downloadedPaths[0]}`);
+console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
-<Note>
-  `start_seconds` and `end_seconds` are **required** — they control which segment of the audio is
-  used. Video pricing is duration-based, so shorter segments cost less.
-</Note>
+The script polls for up to ten minutes. If the video is still rendering or the download
+stops, set `MAGIC_HOUR_PROJECT_ID` to the printed ID and rerun the script. It skips
+creation and [checks the same video](/api-reference/video-projects/get-video-details).
+Remove the variable from your environment before starting a new job.
+
+If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. In production, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
+
+To use your own portrait and recording, replace both URLs with
+[direct file URLs or uploaded paths](/integration/inputs-and-outputs) you have permission
+to use. Set both `start_seconds` and `end_seconds` (`startSeconds` and `endSeconds`
+in Node.js) to select a complete phrase within the recording.
 
 ## Pricing
 
