@@ -108,7 +108,9 @@ The REST response field is `estimated_credits`.
   that many outputs. Multiply only by the number of separate requests.
 - **Video.** Use the same [model, resolution, duration and audio setting](/api-reference/video-projects/estimate-video-credits)
   you will send when creating the clip. For a trim, use the start and end times in the
-  source video. For [frame-based tools](/api-reference/models#duration-based-endpoints),
+  source video. For [Text to Video with a video reference](/tools/video/text-to-video#price-a-video-reference),
+  include `has_video_reference=True` in the Python estimate or `hasVideoReference: true` in Node.js.
+  Omitting this flag can give you a lower quote. For [frame-based tools](/api-reference/models#duration-based-endpoints),
   the final charge can depend on the actual frame count.
 - **Speech.** Send the [character count](/api-reference/audio-projects/estimate-audio-credits)
   of each script in [UTF-16 code units](/tools/audio/voice-generator#api-pricing), including

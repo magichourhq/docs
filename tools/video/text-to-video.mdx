@@ -93,13 +93,83 @@ Other current options include `gemini-omni-1.2`, `minimax-h3`, `seedance-2.0-min
 
 ## Reference media
 
-Supported models can use images, video, or audio as references alongside the text prompt. Supply
-a `references` array; each entry has a unique `name` and a `file_path` pointing to a direct media URL,
-an uploaded file, or a compatible [saved asset](/integration/inputs-and-outputs#reuse-saved-assets).
+Use `references` when you want a model to draw on existing images, video or audio.
+To start the clip with a specific image, use [Image to Video](/tools/video/image-to-video).
+To change an existing clip, use [AI Video Editor](/tools/video/video-editor).
 
-Name each reference without the `@` prefix and mention it as `@name` in `style.prompt`. For example,
-a reference named `hero` must be mentioned as `@hero` in the prompt. Every supplied reference must
-be mentioned, and every reference mention must have a matching entry.
+### Name each reference
+
+Put the name in `references[].name` without `@`. Mention the file in `style.prompt`
+with `@` and the **same spelling and capitalization**. For example, use `@hero` for
+`hero`. You can mention one file several times.
+
+| If the API reports | Check |
+| --- | --- |
+| Invalid reference name | Start with an English letter. Use only `A–Z`, `a–z`, `0–9`, `-` or `_`. For example, `red-kite` works and `red kite` fails. |
+| Names must be unique | `hero` and `Hero` count as the same name. Give each file a distinct name. |
+| No reference was provided for `@hero` | Match the mention to an entry named `hero`. Check capitalization. |
+| The prompt must include `@hero` | Put `@hero` at the start of the prompt or after a space. Remove entries you don't use. |
+
+Use a [direct file URL](/integration/inputs-and-outputs#url-requirements), an uploaded
+`file_path` or a compatible [saved asset](/integration/inputs-and-outputs#reuse-saved-assets).
+For a direct URL, keep the file extension in the path so the API can identify the media type.
+For a prompt alone, omit `references`.
+
+### Price a video reference
+
+This example uses the motion of a [red kite](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/kite-3s.mp4)
+in a new five-second clip. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
+For the same five seconds at 720p, the estimate is **600 credits** without a video
+reference and **1,200 credits** with one.
+
+[Set your API key](/get-started/authentication#environment-variables) and run this
+estimate in Bash with cURL 7.76 or later. It creates no project and costs no credits.
+
+```bash Estimate with a video reference
+curl -sS --fail-with-body --get 'https://api.magichour.ai/v1/estimate/video' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  --data-urlencode 'tool=text-to-video' \
+  --data-urlencode 'model=happywan' \
+  --data-urlencode 'resolution=720p' \
+  --data-urlencode 'end_seconds=5' \
+  --data-urlencode 'audio=false' \
+  --data-urlencode 'has_video_reference=true'
+```
+
+Set `has_video_reference=true` on the **estimate** when at least one reference is a
+video. To compare, change it to `false` and rerun the estimate. The estimate doesn't
+check your access or validate the file.
+
+### Submit the reference
+
+When you're ready to start a **billable project**, send this JSON body to
+[`POST /v1/text-to-video`](/api-reference/video-projects/text-to-video).
+The create request takes the actual `references` array. Leave out `has_video_reference`.
+
+```json
+{
+  "model": "happywan",
+  "resolution": "720p",
+  "aspect_ratio": "16:9",
+  "end_seconds": 5,
+  "audio": false,
+  "references": [
+    {
+      "name": "red-kite",
+      "file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/kite-3s.mp4"
+    }
+  ],
+  "style": {
+    "prompt": "Follow the upward motion of @red-kite over a snowy meadow at sunrise."
+  }
+}
+```
+
+Save the returned `id`. [Check that video project](/api-reference/video-projects/get-video-details)
+and download the file when it's complete. If the download fails, check the same ID again.
+A new POST can spend credits again.
+
+### Model limits for references
 
 **HappyWan** accepts up to 10 entries, including at most one video. Include an image or video
 when you supply audio. A video changes the [credit rate](/api-reference/models#video-reference-pricing).
