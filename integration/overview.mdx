@@ -1,30 +1,25 @@
 ---
 title: Integration Overview
 sidebarTitle: Overview
-description: Understand how the Magic Hour API works and how to integrate it into your application.
+description: Try create, get, download and generate in Python or Node.js without a live API key. Choose polling or webhooks and recover jobs by project ID.
 ---
 
 ## What is the Magic Hour API?
 
-Magic Hour API provides programmatic access to AI-powered video, image, and audio generation tools. Instead of using the web interface manually, you can build these capabilities directly into your applications, workflows, and products.
+Use the Magic Hour API to generate and edit images, videos and audio from your application.
+
+- **New to the API?** [Try the SDK without spending credits](#testing-without-credits).
+- **Already have a project ID?** [Check its status](/integration/project-errors) or
+  [download an existing result](/integration/inputs-and-outputs#streaming-downloads).
+- **Building a service?** [Compare SDK methods](#create-vs-generate) and
+  [choose how to track progress](#integration-approaches).
 
 ## Why Use the API?
 
-The API enables you to:
-
-- **Build AI features into your products** - Embed video and image generation in your applications
-- **Automate content workflows** - Process large batches of media without manual intervention
-- **Scale your operations** - Handle high-volume generation with enterprise-grade infrastructure
-- **Integrate with existing systems** - Connect AI generation to your current tech stack
-- **Create custom experiences** - Build unique user interfaces and workflows on top of our AI models
-
-**Example use cases:**
-
-- Social media apps that auto-generate content for users
-- Marketing platforms with automated video creation
-- E-commerce sites with AI product visualization
-- Gaming platforms with dynamic avatar generation
-- Education apps with custom learning materials
+Use the API when generation is part of a larger workflow. A store can turn a product
+photo into a [short video](/get-started/starter-recipes), for example. A localization
+team can [sync existing video to recorded dialogue](/integration/agency-lip-sync).
+In both cases your application can keep the project ID alongside the product or clip.
 
 ## Choose your integration
 
@@ -32,28 +27,13 @@ Comparing providers? Use the [API evaluation guide](/integration/evaluating-medi
 downloadable scorecard to measure quality, completion time, and cost per accepted output on your
 own inputs.
 
-Choose the interface that matches who—or what—is creating the media:
-
-**🌐 Web App ([magichour.ai](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview)):**
-
-- Full suite of 100+ AI tools and features
-- User-friendly interface with templates and presets
-- New features launch here first
-- Perfect for creators and individual use
-
-**⚡ API ([create an API key](https://magichour.ai/developer?tab=api-keys))**
-
-- Send generation requests to `https://api.magichour.ai` from your application
-- Find supported models and parameters in the [API reference](/api-reference/overview)
-- Features added after web app validation
-- [Download the Postman collection](/postman/magic-hour.postman_collection.json) or follow the [Postman setup guide](/integration/postman) for complete request flows
-
-**🤖 MCP ([setup guide](https://magichour.ai/mcp))**
-
-- Connect your AI assistant to `https://mcp.magichour.ai/` to create images, video, and audio
-- Turns natural-language requests into authenticated tool calls
-- Adds agent guidance for uploads, job waiting, and exact download URLs
-- Uses the same account credits and shared dashboard as API calls
+| If you want to | Start here |
+| --- | --- |
+| Create media yourself with templates and presets | Use the [Magic Hour web app](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview). |
+| Submit requests from a server | [Create an API key](https://magichour.ai/developer?tab=api-keys) and send requests to `https://api.magichour.ai`. See the [API reference](/api-reference/overview). |
+| Try requests in Postman | [Download the collection](/postman/magic-hour.postman_collection.json) and follow the [setup guide](/integration/postman). |
+| Create media from an AI assistant | [Connect Magic Hour MCP](https://magichour.ai/mcp) at `https://mcp.magichour.ai/`. Live generations use your account's credits. |
+| Search the docs from an editor or assistant | Use the [documentation MCP server](/integration/api-docs-mcp). |
 
 ### Use an existing integration
 
@@ -62,6 +42,12 @@ For a visual workflow or website project, start with a released app:
 - **Make:** Add the [verified Magic Hour app](https://www.make.com/integrations/magic-hour) to your
   scenario. Follow the [create, retrieve, and save workflow](https://github.com/magichourhq/docs/tree/main/examples/make#create-and-retrieve-a-generation)
   to keep the accepted generation ID and save the completed file to your destination.
+- In [**Zapier**](https://zapier.com/apps/magic-hour-api/integrations), choose **Image-To-Video (Start Only)**.
+  Add **Delay by Zapier**, then pass the returned project ID to **Get Completed Video Project**.
+- In **n8n**, an instance owner or admin can install the [verified Magic Hour node](https://n8n.io/integrations/magic-hour/)
+  from the nodes panel. Choose **Image to Video** and leave **Wait for Completion** on to use
+  `outputUrl` in the next node. [Download the starter workflows](https://github.com/magichourhq/docs/tree/main/examples/n8n#workflows-for-the-official-node)
+  to save the video or check an existing project.
 - **Framer:** Find [Magic Hour Video in the Framer Marketplace](https://www.framer.com/marketplace/plugins/magic-hour-video/) and choose **Open Plugin**. The plugin animates an image or text brief, previews the result, and inserts a native Video component into your project. See the [setup guide](/integration/framer) for details.
 
 For code-based workflows, use the maintained [LangChain](/integration/langchain),
@@ -74,294 +60,245 @@ and release status. Generation uses Magic Hour API credits; check [API pricing](
 before submitting paid work.
 
 <Info>
-  **Shared Dashboard:** All API-generated content automatically appears in your [magichour.ai
-  dashboard](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview),
-  where you can view, manage, and share your creations.
+  Look up live API projects in [My Library](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview).
+  The sample server below doesn't create projects in your account.
 </Info>
 
 ## How the API Works
 
-Magic Hour APIs use an **asynchronous processing model**. Unlike typical REST APIs that return results immediately, AI generation takes time, so the workflow follows these steps:
+Generation runs in the background. A successful create request gives you a **project ID**.
+Save it before waiting. If your process stops, you can look up the same project from
+another process using the same account.
 
 ```mermaid
 sequenceDiagram
-    participant App as Your Application
+    participant App as Your application
     participant API as Magic Hour API
-    participant AI as AI Processing
+    participant Files as File host
 
-    App->>API: 1. Submit job (create)
-    API-->>App: Returns job ID immediately
-    API->>AI: Queue job for processing
-
-    Note over App,AI: Processing time varies by tool and model
-
-    AI->>AI: Render video/image
-
-    alt Polling Method
-        loop Every 3-10 seconds
-            App->>API: 2. Check status (poll)
-            API-->>App: Status: queued/rendering/complete/error/canceled
-        end
-    else Webhook Method
-        AI->>API: Processing complete
-        API->>App: 2. Send webhook notification
+    App->>API: Submit one generation
+    API-->>App: Project ID
+    Note over App: Save the project ID
+    opt Webhook received
+        API->>App: Send an event
+        Note over App: Verify and save the event
     end
-
-    App->>API: 3. Get download URL
-    API-->>App: Temporary download URL
-    App->>API: Download result
+    App->>API: Read the project by ID
+    alt Complete with files
+        API-->>App: Signed download URLs
+        App->>Files: Download each file
+        Files-->>App: Media
+    else In progress
+        API-->>App: Queued or rendering
+        Note over App: Check the same ID later
+    else Failed or canceled
+        API-->>App: Final status and any error details
+    end
 ```
 
 ### The Three Steps
 
-**1. Submit (Create)**
-
-- Send a request to create a video, image, or audio
-- Receive a job ID immediately (no waiting)
-- Job enters the processing queue
-
-**2. Monitor (Poll or Webhook)**
-
-- **Polling**: Periodically check job status using the job ID
-- **Webhooks**: Receive automatic notifications when job completes
-- Track progress through status updates
-
-**3. Download**
-
-- Retrieve the generated file using a secure download URL
-- Check each URL's `expires_at`. If it expires, [retrieve the same completed project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
-- Save the result to your storage
-
-<Warning>
-  **Asynchronous Processing:** Jobs don't complete instantly. Always implement status monitoring
-  (polling or webhooks) before attempting to download results.
-</Warning>
+1. **Submit once.** Save a [request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+   before a live submission. Save the project ID when the API accepts the request.
+2. **Check progress.** Read the ID with the matching [image](/api-reference/image-projects/get-image-details),
+   [video](/api-reference/video-projects/get-video-details) or
+   [audio](/api-reference/audio-projects/get-audio-details) endpoint. If you're
+   [using webhooks](#approach-3-webhooks-production), look up the ID when an expected event is late.
+3. **Save the files.** When `status` is `complete`, [copy every output to your storage](/integration/inputs-and-outputs#streaming-downloads).
+   Check each URL's `expires_at`. To refresh a link, read the same project again.
+   Keep signed URLs private and send your API key only to the API.
 
 ## Create vs Generate
 
-The SDKs provide two ways to interact with the API:
+In the Python and Node.js SDKs, **both `create()` and `generate()` submit a new request**.
+For an existing ID, use a project method to read the status or download its files.
+
+| Goal | Python | Node.js | Starts a generation? |
+| --- | --- | --- | --- |
+| Start work and get the ID before waiting | `create()` | `create()` | Yes |
+| Read one status update | `get()` | `get()` | No |
+| Wait for an existing project and download files | `check_result()` | `checkResult()` | No |
+| Start work, wait and download in one call | `generate()` | `generate()` | Yes |
 
 ### `create()` - Full Control
 
-The `create()` function gives you complete control over the workflow:
-
-```python
-# Step 1: Create job
-result = client.v1.ai_image_generator.create(
-    image_count=1,
-    aspect_ratio="16:9",
-    style={"prompt": "A sunset over mountains", "tool": "ai-anime-generator"},
-    name="My image"
-)
-job_id = result.id
-
-# Step 2: Poll for completion (you handle this)
-while True:
-    status = client.v1.image_projects.get(id=job_id)
-    if status.status == "complete":
-        break
-    if status.status in ("error", "canceled"):
-        raise RuntimeError(f"Job {job_id}: {status.status}; {status.error}")
-    time.sleep(3)
-
-# Step 3: Download (you handle this)
-download_url = status.downloads[0].url
-# ... download the file yourself
-```
-
-**Best for:**
-
-- Fine-grained control over polling intervals
-- Custom status monitoring logic
-- Integration with existing job management systems
-- Advanced error handling and retry logic
+Use `create()` when a worker, queue or webhook handler will finish the job. Store the
+returned ID alongside the job in your application. If the worker restarts, call
+`check_result()` or `checkResult()` with that ID. Calling `generate()` here could charge
+for a second project.
 
 ### `generate()` - Simplified Workflow
 
-The `generate()` function handles everything automatically:
+Use `generate()` for a script that can stay open while the job runs. By default, the SDK
+waits for completion and downloads the files. Check the returned status and local paths
+before using the output. If the script stops before it gets a result, follow the
+[recovery steps](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) before
+submitting again.
 
-```python
-# All three steps handled automatically
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="16:9",
-    style={"prompt": "A sunset over mountains", "tool": "ai-anime-generator"},
-    name="My image"
-)
-# Returns when complete with file automatically downloaded
+The `generate()` helper is available from Python SDK 0.36.0 and Node.js SDK 0.37.0.
+[Install the current SDK](/get-started/quick-start#install-the-sdk) for the options used below.
+
+## Testing Without Credits
+
+Try all four operations on the **sample server**. You don't need a Magic Hour account,
+a live API key or credits. The SDK sends the example prompt to the sample server and
+downloads a fixed sample image. Keep private prompts and files out of practice requests.
+
+[Install one SDK](/get-started/quick-start#install-the-sdk) in a writable folder. Save the
+matching script as `practice.py` or `practice.mjs`. Both examples use the same image request.
+
+<CodeGroup>
+
+```python Python
+import sys
+from magic_hour import Client
+from magic_hour.environment import Environment
+
+client = Client(token="mock", environment=Environment.MOCK_SERVER)
+request = {
+    "image_count": 1,
+    "aspect_ratio": "16:9",
+    "style": {"prompt": "A sunset over mountains", "tool": "ai-anime-generator"},
+    "name": "My image",
+}
+options = {
+    "wait_for_completion": True,
+    "download_outputs": True,
+    "download_directory": "./images",
+    "max_wait_seconds": 60,
+}
+args = sys.argv[1:]
+if args == ["create"]:
+    job = client.v1.ai_image_generator.create(**request)
+    print(f"Project ID: {job.id}")
+    sys.exit(0)
+
+if args == ["generate"]:
+    result = client.v1.ai_image_generator.generate(**request, **options)
+elif len(args) == 2 and args[1].strip() and args[0] in ("get", "save"):
+    project_id = args[1].strip()
+    if args[0] == "get":
+        job = client.v1.image_projects.get(id=project_id)
+        print(f"Project {job.id}: {job.status}")
+        sys.exit(0)
+    result = client.v1.image_projects.check_result(id=project_id, **options)
+else:
+    raise SystemExit("Choose create, get PROJECT_ID, save PROJECT_ID or generate.")
+
+print(f"Project {result.id}: {result.status}")
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit("No image saved. Check this project ID before submitting again.")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
 ```
 
-**Best for:**
+```javascript Node.js
+import { Client, Environment } from "magic-hour";
 
-- Quick integrations and prototyping
-- Simple use cases with single job processing
-- Applications that can wait synchronously
-- Minimal boilerplate code
+const client = new Client({ token: "mock", environment: Environment.MockServer });
+const request = {
+  imageCount: 1,
+  aspectRatio: "16:9",
+  style: { prompt: "A sunset over mountains", tool: "ai-anime-generator" },
+  name: "My image",
+};
+const options = {
+  waitForCompletion: true,
+  downloadOutputs: true,
+  downloadDirectory: "./images",
+  maxWaitSeconds: 60,
+};
+const args = process.argv.slice(2);
+const [command, id] = args;
+if (command === "create" && args.length === 1) {
+  const job = await client.v1.aiImageGenerator.create(request);
+  console.log(`Project ID: ${job.id}`);
+} else if (command === "get" && args.length === 2 && id.trim()) {
+  const job = await client.v1.imageProjects.get({ id: id.trim() });
+  console.log(`Project ${job.id}: ${job.status}`);
+} else {
+  let result;
+  if (command === "generate" && args.length === 1) {
+    result = await client.v1.aiImageGenerator.generate(request, options);
+  } else if (command === "save" && args.length === 2 && id.trim()) {
+    result = await client.v1.imageProjects.checkResult({ id: id.trim() }, options);
+  } else {
+    throw new Error("Choose create, get PROJECT_ID, save PROJECT_ID or generate.");
+  }
 
-<Note>
-  **SDK Requirement:** The `generate()` function requires Python SDK v0.36.0+ or Node SDK v0.37.0+.
-</Note>
+  console.log(`Project ${result.id}: ${result.status}`);
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error("No image saved. Check this project ID before submitting again.");
+  }
+  for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+}
+```
 
-**When to use each:**
+</CodeGroup>
 
-- **Use `create()`** for production apps with webhook integration, concurrent job processing, or custom monitoring needs
-- **Use `generate()`** for scripts, simple integrations, or when you want minimal code
+### Run the example
+
+Choose one language. After the first step, replace `PROJECT_ID` with the ID printed by
+`create`. With the [quickstart's Python environment](/get-started/quick-start#run-python-examples-from-other-guides),
+replace `python` with `.venv/bin/python` on macOS or Linux, or
+`.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+| Operation | Python | Node.js | What you should see |
+| --- | --- | --- | --- |
+| 1. Submit | `python practice.py create` | `node practice.mjs create` | A project ID. Copy it for the next two rows. |
+| 2. Read once | `python practice.py get PROJECT_ID` | `node practice.mjs get PROJECT_ID` | The ID and status. No download. |
+| 3. Download | `python practice.py save PROJECT_ID` | `node practice.mjs save PROJECT_ID` | A saved file under `images`. |
+| Alternative | `python practice.py generate` | `node practice.mjs generate` | One command submits, waits and saves a file. |
+
+The alternative demonstrates a separate request. In a live integration, choose either
+the three steps or the one-command path for each new image.
+
+The sample server can reuse IDs and return the same file for different prompts. It
+doesn't test your balance, model access, actual image quality, webhook delivery or
+retry protection. Use a live [first integration](/integration/first-integration) when
+you're ready to spend credits.
 
 ## Integration Approaches
 
 ### Approach 1: Synchronous (Simple)
 
-Good for:
-
-- Scripts and command-line tools
-- Single job processing
-- Testing and development
-
-```python
-# Using generate() - blocks until complete
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="16:9",
-    style={"prompt": "Test image", "tool": "ai-anime-generator"}
-)
-print(f"Image ready: {result.downloads[0].url}")
-```
-
-**Pros:** Simple code, easy to understand  
-**Cons:** Application blocks while waiting, not scalable
+Use `generate()` for a local script that needs the file before continuing. The SDK
+waits inside your call while the service works in the background. Avoid holding a web
+request open if the job can outlast your server's timeout.
 
 ### Approach 2: Polling (Moderate)
 
-Good for:
-
-- Background job processing
-- Applications that can handle wait times
-- Simple queue-based systems
-
-```python
-# Using create() with polling
-job = client.v1.ai_image_generator.create(
-    image_count=1,
-    aspect_ratio="16:9",
-    style={"prompt": "Test image", "tool": "ai-anime-generator"}
-)
-
-# Check periodically in a background task
-def check_status():
-    status = client.v1.image_projects.get(id=job.id)
-    if status.status == "complete":
-        download_result(status.downloads[0].url)
-```
-
-**Pros:** More control, works without webhooks  
-**Cons:** Requires periodic polling, uses resources while waiting
+Use `create()` and a background worker when you want to control the polling schedule.
+Read the ID with `get()` and [increase the delay between checks](/integration/adding-api-to-your-app#option-2-polling-good-for-simple-use-cases).
+Set a deadline. The practice script's 60-second polling limit applies to `save` and
+`generate`. A request already in progress can finish later. The limit doesn't cancel
+a project or guarantee the files were saved.
 
 ### Approach 3: Webhooks (Production)
 
-Good for:
-
-- Production applications
-- High-volume processing
-- Real-time user notifications
-- Efficient resource usage
-
-```python
-# Create job
-job = client.v1.ai_image_generator.create(
-    image_count=1,
-    aspect_ratio="16:9",
-    style={"prompt": "Test image", "tool": "ai-anime-generator"}
-)
-
-# Your webhook endpoint receives notification when complete
-# (See webhook integration guide for setup)
-```
-
-**Pros:** Real-time notifications, efficient, scalable  
-**Cons:** Requires webhook endpoint setup
-
-<Card title="Webhook Integration Guide" icon="webhook" href="/integration/webhook/overview">
-  Complete guide to setting up webhooks for production use
-</Card>
+Use `create()` and [subscribe to completion and error events](/integration/webhook/event-types)
+when your server can receive callbacks. Verify and save each event before acknowledging it.
+Use the project ID to prevent duplicate downloads. A [status lookup](/integration/project-errors)
+also catches cancellations, which don't send a cancellation webhook.
 
 ## Development Workflow
 
 ### Step 1: Start Simple
 
-Begin with the `generate()` function to prototype:
-
-```python
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="1:1",
-    style={"prompt": "Test image", "tool": "ai-anime-generator"}
-)
-```
+[Run the sample](#run-the-example) and check that the saved file opens. Then
+[check your live credentials](/get-started/authentication#in-code) without generating media.
 
 ### Step 2: Add Error Handling
 
-Handle failures gracefully:
-
-```python
-try:
-    result = client.v1.ai_image_generator.generate(...)
-    print("Success!")
-except Exception as e:
-    print(f"Error: {e}")
-```
+Keep the project ID, status and error code. A failed status request can be retried with the
+same ID. If the project itself failed, [look up the error code](/integration/project-errors)
+before changing inputs. If only the download failed, [retrieve the existing file](/integration/inputs-and-outputs#streaming-downloads).
 
 ### Step 3: Move to Production
 
-Use `create()` with webhooks in production. Save the project ID when you submit the job.
-
-```python
-job = client.v1.ai_image_generator.create(...)
-project_id = job.id
-```
-
-If the expected webhook misses your app's deadline, use
-[Get Image Details](/api-reference/image-projects/get-image-details) with that same ID. Status reads
-also detect [canceled jobs](/integration/webhook/event-types#event-naming-convention).
-
-## Testing Without Credits
-
-Use the mock server to develop and test without consuming credits:
-
-<CodeGroup>
-
-```python Python SDK
-from magic_hour import Client
-from magic_hour.environment import Environment
-
-# Use mock server - no credits charged
-client = Client(
-    token="YOUR_API_KEY",
-    environment=Environment.MOCK_SERVER
-)
-
-# Returns realistic sample data instantly
-result = client.v1.ai_image_generator.create(...)
-```
-
-```typescript Node SDK
-import { Client, Environment } from "magic-hour";
-
-// Use mock server - no credits charged
-const client = new Client({
-  token: "YOUR_API_KEY",
-  environment: Environment.MockServer,
-});
-
-// Returns realistic sample data instantly
-const result = await client.v1.aiImageGenerator.create({...});
-```
-
-</CodeGroup>
-
-<Info>
-  **Mock Server:** Returns realistic sample data without processing jobs or charging credits.
-  Perfect for development and testing.
-</Info>
+[Save the request key and project ID](/integration/adding-api-to-your-app) with the work
+they belong to. Keep API keys on the server. Mark the job delivered after you've saved
+every expected file.
 
 ## Processing Times
 
@@ -389,7 +326,7 @@ Choose your path based on your needs:
 
 <CardGroup cols={2}>
   <Card title="Quick Start" icon="rocket" href="/get-started/quick-start">
-    Make your first API call in 3 minutes
+    Set up your API key and save an image or video
   </Card>
   <Card title="Complete Integration Guide" icon="code" href="/integration/adding-api-to-your-app">
     Production-ready integration patterns
@@ -397,7 +334,7 @@ Choose your path based on your needs:
   <Card title="Webhook Setup" icon="webhook" href="/integration/webhook/overview">
     Real-time notifications for production apps
   </Card>
-  <Card title="API Reference" icon="book" href="/api-reference">
+  <Card title="API Reference" icon="book" href="/api-reference/overview">
     Complete endpoint documentation
   </Card>
 </CardGroup>

@@ -1,14 +1,15 @@
 ---
 title: AI Headshot Generator API
 sidebarTitle: Headshot Generator
-description: Generate professional-quality headshots from a single photo.
+description: Turn one portrait into a 4:5 headshot, use the default professional style or write your own prompt, and save the result by ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Headshot Generator creates a professional-quality headshot from a single photo while maintaining the person's facial features and identity.
+Supply a photo with one detectable face to create a 4:5 headshot. Use the built-in
+professional style or describe the background, clothing and lighting you want.
 
 <ToolSection
   title="AI Headshot Generator"
@@ -27,10 +28,10 @@ AI Headshot Generator creates a professional-quality headshot from a single phot
 
 ## How It Works
 
-1. Upload a clear photo containing exactly one detectable face.
-2. **Customize the style** - Optionally specify background, attire, or style preferences
-3. **API generates a headshot** - AI creates a professional headshot
-4. **Download the result** - Retrieve your professional headshot
+1. Choose a clear portrait of one person.
+2. [Pick the default style or write a prompt](#style-customization).
+3. Submit one request and save the returned image project ID.
+4. Download the headshot and compare it with the original photo.
 
 ## Use Cases
 
@@ -44,22 +45,18 @@ AI Headshot Generator creates a professional-quality headshot from a single phot
 
 ### Source Photo Requirements
 
-<Tip>
-  **Use a clear, front-facing photo** - The AI needs to clearly see the person's face for best
-  results.
-</Tip>
+Keep the face large, in focus and evenly lit. Use a front view or a slight angle.
+Avoid sunglasses, masks and heavy shadows. A natural smile or neutral expression
+gives you a clear reference for reviewing the result.
 
-- **Good lighting** - Even, natural lighting works best
-- **Front-facing or slight angle** - Avoid extreme profile shots
-- **Clear face visibility** - No sunglasses, masks, or heavy shadows
-- **Neutral expression** - Natural smile or neutral expression recommended
-- Aim for at least 512x512 pixels in the face area.
+If the photo includes other people, crop it to one face before submitting. For
+[face detection errors](/integration/project-errors#faces-and-subjects), check the
+photo first. A different style prompt won't change the input face count.
 
 ### Style Customization
 
-Omit `style.prompt` to use the default headshot style, or supply a prompt to customize the output:
-
-**✅ Good prompts:**
+Start with the default professional style by omitting `style.prompt`. For a specific
+look, supply a prompt. Here are three examples.
 
 - "Professional corporate headshot with neutral gray background"
 - "Friendly business casual with soft natural lighting"
@@ -69,64 +66,134 @@ Omit `style.prompt` to use the default headshot style, or supply a prompt to cus
 
 ### Basic Headshot Generation
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save the script as `headshot.py` or `headshot.mjs`. Choose one command.
+Each creates a new 4:5 headshot for **50 credits**.
+
+| Style | Python | Node.js |
+| --- | --- | --- |
+| Professional default | `python headshot.py default` | `node headshot.mjs default` |
+| Your own prompt | `python headshot.py custom` | `node headshot.mjs custom` |
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+To use your own photo, replace `photo` with a [direct image URL](/integration/inputs-and-outputs#url-requirements)
+or the `file_path` from a [completed upload](/integration/inputs-and-outputs#upload-process).
+Use a portrait you have permission to edit. A gallery page or sign-in link can cause
+an [input error](/integration/project-errors#files-and-links).
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.ai_headshot_generator.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg"
-    },
-    style={
-        "prompt": "Transform my selfie into a fresh but professional image suitable for Linkedin. The lighting should be natural, flattering, and multidimensional."
-    },
-    name="Professional Headshot",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Headshot complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("default", "custom"):
+    photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg"
+    style = {}
+    if args[0] == "custom":
+        style["prompt"] = (
+            "Transform my selfie into a fresh but professional image suitable for LinkedIn. "
+            "The lighting should be natural, flattering, and multidimensional."
+        )
+    project = client.v1.ai_headshot_generator.create(
+        assets={"image_file_path": photo},
+        style=style,
+        name="Professional Headshot",
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose default, custom, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiHeadshotGenerator.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    },
-    style: {
-      prompt: "Professional corporate headshot with neutral gray background",
-    },
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["default", "custom"].includes(args[0])) {
+  const photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png";
+  const style = args[0] === "custom"
+    ? { prompt: "Professional corporate headshot with neutral gray background" }
+    : {};
+  const project = await client.v1.aiHeadshotGenerator.create({
+    assets: { imageFilePath: photo },
+    style,
     name: "Professional Headshot",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose default, custom, or resume followed by the project ID.");
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
+
+### Review the headshot
+
+Open the file printed after `Saved` and compare it with the source. Check the eyes,
+hairline, glasses and face shape before using it for a profile. If you want to compare
+styles, use the same photo for both commands and change one detail in the prompt.
+Running both commands costs **100 credits**.
+
+### Resume a download
+
+Copy the project ID printed before polling. Replace `ID` below with that value.
+
+| Python | Node.js |
+| --- | --- |
+| `python headshot.py resume ID` | `node headshot.mjs resume ID` |
+
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
+
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another headshot.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 

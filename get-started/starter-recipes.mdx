@@ -3,12 +3,15 @@ title: "Product Video and Lip-Sync Recipes"
 description: "Turn a product photo into a video, budget a catalog workflow, or sync a video to a voiceover with the Magic Hour Python SDK."
 ---
 
-These two standalone Python recipes upload local files, create one video project,
-wait for it to finish, and download the result. They use the official SDK's file
-and polling helpers instead of implementing an upload or polling loop.
+Start with a product photo for a [five-second clip](#product-photo-→-five-second-video)
+or use your own [video and voiceover](#existing-video-+-voiceover-→-lip-synced-clip).
+Already have a project ID? [Download the existing video](#recover-a-result-without-generating-again)
+without buying another generation.
 
-Prefer a browser notebook? Open one recipe in Google Colab, enter your API key
-through its hidden prompt, and upload your files. Each notebook creates one video.
+In Colab, run the install cell and enter your API key at the hidden prompt.
+For a new video, upload your files and run **Create one video** once. Save the printed ID.
+For an existing video, skip upload and creation. Run **Check and download** and paste
+the saved ID, then run **Preview and save**.
 
 <CardGroup cols={2}>
   <Card
@@ -29,27 +32,37 @@ through its hidden prompt, and upload your files. Each notebook creates one vide
 
 ## Before you start
 
-1. Install Python 3.10 or later and create a virtual environment:
+For the local scripts, install Python 3.10 or later. Run these commands in the folder where
+you’ll save the scripts. The examples use the virtual environment’s Python directly.
 
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install "magic-hour==0.78.1"
-   ```
+<CodeGroup>
 
-   On Windows, activate it with `.venv\Scripts\Activate.ps1` in PowerShell.
+```bash macOS/Linux
+python3 -m venv .venv
+.venv/bin/python -m pip install "magic-hour==0.110.3"
+```
 
-2. [Create an API key](https://magichour.ai/developer?tab=api-keys), then set
-   `MAGIC_HOUR_API_KEY` in your terminal environment. Keep the key out of source
-   control, browser code, and shared notebooks.
-3. Use files you own or have permission to use. For lip sync, obtain permission
-   from the person whose likeness and voice you use.
+```powershell Windows PowerShell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "magic-hour==0.110.3"
+```
 
-<Warning>
-  Each run creates a new project and uses generation credits. Check your [API pricing and credit
-  balance](https://magichour.ai/developer) before running. Start with one short clip, review the
-  output, then scale up. Interrupting the script does not cancel a submitted project.
-</Warning>
+</CodeGroup>
+
+[Create an API key](https://magichour.ai/developer?tab=api-keys) and
+[set it in your terminal](/get-started/authentication#environment-variables).
+[Check your balance](/get-started/authentication#using-api-keys) before creating a video.
+Use files you own or have permission to use. For lip sync, get permission from the
+person whose likeness and voice you use.
+
+| Script | What happens | Credits |
+| --- | --- | --- |
+| `product_video.py` | Animate one product photo for five seconds. | 120 |
+| `lip_sync.py` | Sync five seconds of video to a voiceover in Lite mode. | 125 at the default 480p |
+| `recover_video.py` | Look up and download a video by ID. | No new generation charge |
+
+Each run of a creation script submits a separate job. Stopping the script doesn’t cancel
+the job. The scripts poll for up to ten minutes and print the project ID before waiting.
 
 ## Choose a model for product video
 
@@ -60,7 +73,7 @@ human review step before publishing a clip.
 | Option                                         | Best fit                                                | Cost or constraint for a five-second clip                 |
 | :--------------------------------------------- | :------------------------------------------------------ | :-------------------------------------------------------- |
 | Account default                                | First integration and lowest setup friction             | Uses the model and resolution available to your account   |
-| Kling 3.0, 720p, audio off, no video reference | Camera movement from a product photo                    | 300 credits. Requires a paid plan.                        |
+| Kling 3.0, 720p, audio off, no video reference | Camera movement from a product photo                    | 300 credits. Paid plan, qualifying pack or successful Auto Reload. |
 | LTX 2.5, 480p                                  | Lower-cost prompt iteration                             | 120 credits                                               |
 | Seedance 2.0, 720p                             | Reference-driven video experiments                      | 1,080 credits                                             |
 | Template rendering                             | Exact prices, legal copy, logos, and repeatable layouts | Use a deterministic renderer instead of generative motion |
@@ -77,13 +90,26 @@ Those historical clips requested eight seconds at 720p, unlike the five-second r
 
 ## Product photo → five-second video
 
+If you already have a project ID, [download that result](#recover-a-result-without-generating-again)
+to avoid paying for a second render.
+
 To try one photo before writing code, [animate it in ChatGPT or another MCP client](/integration/model-context-protocol#animate-a-product-photo).
 
-For the Python recipe, [set up the SDK and your API key](#before-you-start), then put a clear
-product image named `product.jpg` beside your script. Start with a single product against an
-uncluttered background.
+If you already have the opening and closing photos, use the
+[two-image product reveal](/tools/video/image-to-video#product-reveal-from-two-images).
+You can inspect both photos and watch the existing result before submitting a request.
 
-Save this as `product_video.py`, then run `python product_video.py` from that folder:
+[Set up the SDK and your API key](#before-you-start). The script uses a
+[sample product photo](https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png)
+so you can run it without preparing a file. **Each run uses 120 credits, including the sample.**
+
+To use your own photo, choose a single product against an uncluttered background. Set `image`
+to a direct HTTPS URL that opens without signing in, or to a local filename like `"product.jpg"`.
+The SDK's `upload_file` helper passes URLs through and uploads only local files.
+
+Save this as `product_video.py`. To submit a new video once, run
+`.venv/bin/python product_video.py` on macOS or Linux, or
+`.\.venv\Scripts\python.exe product_video.py` on Windows.
 
 ```python
 import os
@@ -91,16 +117,14 @@ from pathlib import Path
 
 from magic_hour import Client
 
-image = Path("product.jpg")
-if not image.is_file():
-    raise SystemExit("Add product.jpg beside this script before running.")
+image = "https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png"
 
 client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 os.environ.setdefault("MAGIC_HOUR_POLL_INTERVAL", "3")
 
-uploaded_image = client.v1.files.upload_file(file=str(image))
+image_path = client.v1.files.upload_file(file=image)
 job = client.v1.image_to_video.create(
-    assets={"image_file_path": uploaded_image},
+    assets={"image_file_path": image_path},
     end_seconds=5,
     model="ltx-2.5",
     resolution="480p",
@@ -115,17 +139,20 @@ job = client.v1.image_to_video.create(
     },
 )
 print(f"Project ID: {job.id}", flush=True)
+print(f"Initial credits: {job.credits_charged}")
 
 Path("outputs/product-video").mkdir(parents=True, exist_ok=True)
 result = client.v1.video_projects.check_result(
     id=job.id,
     wait_for_completion=True,
+    max_wait_seconds=600,
     download_outputs=True,
     download_directory="outputs/product-video",
 )
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {result.id}: {result.status}; {result.error}")
+    raise SystemExit(f"Project {result.id}: {result.status}. No video saved. {result.error or ''}")
 
+print(f"Final credits: {result.credits_charged}")
 for path in result.downloaded_paths:
     print(f"Downloaded: {path}")
 ```
@@ -154,8 +181,8 @@ guidance, not a guarantee that labels, logos, or product details remain exact.
 The endpoint creates one project per image; it does not accept a catalog in one request.
 If a create request times out, use the
 [safe retry steps](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-to find the original project. Before starting another batch, check `credits_charged` for every
-project and count any charge still reported on failed jobs. Check your
+to find the original project. Before starting another batch,
+[total the charges by project ID](/billing/estimate-credits#total-the-projects-in-a-workflow). Check your
 [account balance](/api-reference/account/get-account-details) and leave room for frame-based
 charges that can still change. For a production catalog, use a durable queue, bounded concurrency,
 webhooks, and explicit per-item state in your database.
@@ -164,8 +191,9 @@ webhooks, and explicit per-item state in your database.
 
 Use [AI Video Translator](/api-reference/video-projects/ai-video-translator) when the source
 video already contains the speech to translate. Supply `assets.video_file_path`, `target_language`
-and the selected `start_seconds`/`end_seconds` interval. Read the endpoint's parameter definitions
-for supported languages, duration, resolution and plan constraints.
+and the selected `start_seconds`/`end_seconds` interval. On Free, start with 1–10 seconds at
+`480p`, the default resolution. To translate up to 30 seconds or use `720p` or `1080p`, you need
+a paid subscription, a qualifying credit pack purchase or a successful Auto Reload.
 
 Before creating the job, [estimate the credits](/api-reference/video-projects/estimate-video-credits)
 with the same time range and resolution. For a five-second dub at 480p, pass
@@ -180,6 +208,9 @@ and download the completed result. Review translated meaning, voice likeness, mo
 the final word; these capabilities do not guarantee perfect fidelity. If replacement audio is
 already supplied, use the Lip Sync recipe below instead.
 
+[Dub a complete sentence from seconds 2 to 7](/tools/video/video-translator#pick-one-complete-sentence)
+with a runnable cURL example.
+
 ## Prepared image + script → spoken ad
 
 Use [AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator) with a prepared
@@ -193,6 +224,9 @@ ID, poll for completion and review the actual product/presenter likeness, spoken
 sentence. For an existing recording whose performance must be preserved, use Talking Photo or
 Lip Sync instead of promising exact voice matching from a script-driven ad.
 
+[Create a five-second product ad](/tools/video/ugc-ad-generator#prepare-a-five-second-ad)
+with a prepared photo and a short script.
+
 ## Existing video + voiceover → lip-synced clip
 
 For a creator or localization workflow: put `speaker.mp4` and `voiceover.mp3`
@@ -203,7 +237,12 @@ This recipe syncs mouth movement to **audio you already supply**; it does not
 translate a script, clone a voice, or generate the voiceover.
 For a still photo and audio, see the [Talking Photo API](/tools/video/talking-photo).
 
-Save this as `lip_sync.py`, then run `python lip_sync.py` from that folder:
+Five seconds at the default 480p in [Lite mode](/tools/video/lip-sync#pricing) cost
+**125 credits**. The rate is 25 credits per started second. Check the charge the script
+prints before budgeting for more videos.
+
+Save this as `lip_sync.py`. To submit a new video once, run `.venv/bin/python lip_sync.py`
+on macOS or Linux, or `.\.venv\Scripts\python.exe lip_sync.py` on Windows.
 
 ```python
 import os
@@ -230,20 +269,24 @@ job = client.v1.lip_sync.create(
     },
     start_seconds=0,
     end_seconds=5,
+    style={"generation_mode": "lite"},
     name="Lip sync starter recipe",
 )
 print(f"Project ID: {job.id}", flush=True)
+print(f"Initial credits: {job.credits_charged}")
 
 Path("outputs/lip-sync").mkdir(parents=True, exist_ok=True)
 result = client.v1.video_projects.check_result(
     id=job.id,
     wait_for_completion=True,
+    max_wait_seconds=600,
     download_outputs=True,
     download_directory="outputs/lip-sync",
 )
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {result.id}: {result.status}; {result.error}")
+    raise SystemExit(f"Project {result.id}: {result.status}. No video saved. {result.error or ''}")
 
+print(f"Final credits: {result.credits_charged}")
 for path in result.downloaded_paths:
     print(f"Downloaded: {path}")
 ```
@@ -254,12 +297,10 @@ adjust `end_seconds` to a range covered by your inputs; review the
 
 ## Recover a result without generating again
 
-Both recipes print the project ID **before** waiting for the render. Save that ID.
-If polling or downloading fails, do not rerun the creation script just to recover
-the output: that would submit another billable generation.
-
-Instead, save this as `recover_video.py`, replace the ID, and run
-`python recover_video.py`:
+If polling or downloading stops, keep the project ID. Save this as `recover_video.py`
+and run `.venv/bin/python recover_video.py` on macOS or Linux, or
+`.\.venv\Scripts\python.exe recover_video.py` on Windows. Paste the saved ID when
+prompted. This script works without the original files.
 
 ```python
 import os
@@ -269,24 +310,32 @@ from magic_hour import Client
 
 client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 os.environ.setdefault("MAGIC_HOUR_POLL_INTERVAL", "3")
+project_id = input("Saved video project ID: ").strip()
+if not project_id:
+    raise SystemExit("Enter the ID of the video you already submitted.")
+print(f"Checking video project {project_id}")
 Path("outputs/recovered").mkdir(parents=True, exist_ok=True)
 result = client.v1.video_projects.check_result(
-    id="YOUR_EXISTING_PROJECT_ID",
+    id=project_id,
     wait_for_completion=True,
+    max_wait_seconds=600,
     download_outputs=True,
     download_directory="outputs/recovered",
 )
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {result.id}: {result.status}; {result.error}")
+    raise SystemExit(f"Project {result.id}: {result.status}. No video saved. {result.error or ''}")
 
+print(f"Final credits: {result.credits_charged}")
 for path in result.downloaded_paths:
     print(f"Downloaded: {path}")
 ```
 
-An `error` or `canceled` project will not resume rendering through this call.
-Inspect the returned error before deciding whether to submit a new project. If
-creation itself times out before returning an ID, check your dashboard before
-retrying; the server may have accepted the request.
+- **Queued or rendering.** Run the recovery script again later with the same ID.
+- **Error or canceled.** [Check the project details](/integration/project-errors#look-up-a-project).
+  Downloading a project won’t restart generation.
+- **No ID after a timeout.** [Find the video ID](/integration/project-errors#find-a-missing-video-id)
+  in your account's recent projects before submitting again. If you find a match, use that
+  ID with `recover_video.py`.
 
 ## Move beyond a local prototype
 

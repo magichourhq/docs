@@ -8,70 +8,52 @@ description: Generate and edit images and video, and create speech and music wit
 
 ## Get Started
 
-[Generate your first image in the API Playground](https://magichour.ai/developer?tab=playground&tool=ai-image-generator&ref=docs-introduction-playground&utm_source=docs&utm_medium=referral&utm_campaign=introduction) after signing in.
+[Try the Image Generator in the API Playground](https://magichour.ai/developer?tab=playground&tool=ai-image-generator&ref=docs-introduction-playground&utm_source=docs&utm_medium=referral&utm_campaign=introduction) after signing in.
 
 <CardGroup cols={2}>
   <Card title="API quickstart" icon="forward-fast" href="/get-started/quick-start">
-    Generate and download your first image.
+    Generate and download the example image for 5 credits.
   </Card>
   <Card
     title="MCP setup guide"
     icon="wand-magic-sparkles"
     href="/integration/model-context-protocol"
   >
-    Connect Magic Hour to Claude, ChatGPT, or Codex.
+    Create media from Claude, ChatGPT, or Codex.
   </Card>
 </CardGroup>
 
-[Create an API key](https://magichour.ai/developer?tab=api-keys&ref=docs-introduction&utm_source=docs&utm_medium=referral&utm_campaign=introduction),
-check [API pricing](/billing/overview), or [evaluate API providers on your own media](/integration/evaluating-media-apis).
+- **Try the SDK without credits.** [Run Python or Node.js against the sample server](/integration/overview#testing-without-credits). It returns a fixed image and needs no Magic Hour account.
+- **Check costs before you run.** [Create an API key](https://magichour.ai/developer?tab=api-keys&ref=docs-introduction&utm_source=docs&utm_medium=referral&utm_campaign=introduction), [check your balance](/get-started/authentication#using-api-keys) and [estimate a request](/billing/estimate-credits) before submitting.
+- **Already have a project ID?** [Check the original job](/integration/project-errors#look-up-a-project) or [get a fresh download URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+
+Jump to [video](#video-tools), [image](#image-tools) or [audio](#audio-tools) APIs.
 
 ## Choose how to use Magic Hour
 
-Magic Hour supports three ways to create, depending on how much control and automation you need:
-
-**🌐 Web App ([magichour.ai](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=introduction)):**
-
-- Full suite of 100+ AI tools and features
-- User-friendly interface with templates and presets
-- New features launch here first
-- Perfect for creators and individual use
-
-**⚡ API**
-
-- Send generation requests to `https://api.magichour.ai`
-- Core popular tools available programmatically
-- Built for developers and applications
-- Supported models and parameters documented in the API reference
-- Features added after web app validation
-
-**🤖 MCP ([setup guide](/integration/model-context-protocol)):**
-
-- Connect your AI assistant to `https://mcp.magichour.ai/` to call Magic Hour's API-backed tools
-- Accepts natural-language requests for images, video, and music
-- Includes helpers for uploads, asynchronous jobs, and completed downloads
-- Uses the same account credits as the API. ChatGPT and Claude can connect by signing in.
-  Clients that use bearer authentication need a Magic Hour API key.
+- **Web app.** Open [magichour.ai](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=introduction) to use the editor, templates and presets.
+- **API.** Send requests to `https://api.magichour.ai` from your backend. The [quickstart](/get-started/quick-start) includes Python, Node.js, Go, Rust and cURL. For an end-to-end example, [turn your first generated image into a video](/integration/first-integration#working-with-video-generation).
+- **AI assistant.** Connect the [creation MCP](/integration/model-context-protocol) at `https://mcp.magichour.ai/`. ChatGPT and Claude can connect by signing in. Clients that use bearer authentication need an API key. Generation uses your account credits.
+- **Documentation search.** Connect the [API Docs MCP](/integration/api-docs-mcp) to look up endpoints and examples in your coding assistant without granting it access to your Magic Hour account.
 
 <Note>
-  **Shared Dashboard:** All API-generated content automatically appears in your [magichour.ai
-  dashboard](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=introduction),
-  where you can view, manage, and share your creations.
+  Save the project ID when you create media. You can find API projects in
+  [My Library](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=introduction) on the same account.
 </Note>
 
 <CardGroup cols={3}>
   <Card title="API Reference" icon="webhook" href="/api-reference/overview">
-    All endpoints in one place.
+    Find request fields and response examples.
   </Card>
   <Card title="Pricing & Billing" icon="credit-card" href="/billing/overview">
-    Costs, plans, and credit usage.
+    Compare credit packs, subscriptions and Auto Reload.
   </Card>
   <Card title="Integration Guide" icon="diagram-project" href="/integration/overview">
-    Lifecycle, polling, and webhooks.
+    Track projects with polling or webhooks.
   </Card>
 </CardGroup>
 
-Prefer a notebook? Use the [Colab cookbook](/get-started/cookbook).
+Use the [Colab cookbook](/get-started/cookbook) to run examples in a notebook or [compare providers on your own media](/integration/evaluating-media-apis).
 
 <CardGroup cols={3}>
   <Card title="Video Tools" icon="video" href="/tools/video-tools">
@@ -87,54 +69,42 @@ Prefer a notebook? Use the [Colab cookbook](/get-started/cookbook).
 
 [Watch the Magic Hour demo](https://d28dkohlqf5vwj.cloudfront.net/landing/landing-page-sizzle-reel.mp4).
 
-**Available via API:**
+## Video tools
 
-**🎥 Video Tools:**
+- **[Text-to-Video](/tools/video/text-to-video)** generates a clip from a prompt and optional references.
+- **[Image-to-Video](/tools/video/image-to-video)** animates a photo or connects a first and last frame.
+- **[AI Video Editor](/tools/video/video-editor)** edits existing footage using text instructions.
+- **[Video-to-Video](/tools/video/video-to-video)** restyles a clip with a prompt or reference image.
+- **[Animation](/tools/video/animation)** animates a prompt with optional starting imagery or music.
+- **[Audio-to-Video](/tools/video/audio-to-video)** generates visuals for a recording.
+- **[AI Talking Photo](/tools/video/talking-photo)** makes a portrait speak from an audio track.
+- **[Lip Sync](/tools/video/lip-sync)** matches mouth movements in an existing video to new audio.
+- **[AI UGC Ad Generator](/tools/video/ugc-ad-generator)** creates a spoken ad from an image and script.
+- **[Face Swap Video](/tools/video/face-swap-video)** replaces selected faces in footage.
+- **[Character Replace](/tools/video/character-replace)** replaces a person with a reference character.
+- **[Auto Subtitle Generator](/tools/video/auto-subtitle-generator)** adds captions to a video.
+- **[AI Video Translator](/tools/video/video-translator)** translates speech in a video.
+- **[AI Video Upscaler](/tools/video/video-upscaler)** increases video resolution.
 
-- **[AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator)** - Create a spoken video from a prepared image and script
-- **[AI Video Translator](/api-reference/video-projects/ai-video-translator)** - Translate speech in an existing video
-- **[AI Video Upscaler](/api-reference/video-projects/ai-video-upscaler)** - Increase video resolution
-- **AI Video Editor** - Edit videos using natural-language prompts
-- **Face Swap Video** - Replace faces in videos with realistic results
-- **AI Talking Photo** - Make still photos speak with any audio
-- **Animation** - Create smooth stop-motion style animations
-- **Audio-to-Video** - Generate video from audio and optional visual guidance
-- **Auto Subtitle Generator** - Add accurate subtitles to videos
-- **Character Replace** - Replace a person in a video with a reference character
-- **Image-to-Video** - Animate static images into dynamic videos
-- **Lip Sync** - Sync audio with video lip movements
-- **Video-to-Video** - Apply style transfers to existing videos
-- **Text-to-Video** - Generate videos from text descriptions
+## Image tools
 
-**🖼️ Image Tools:**
+- **[AI Image Generator](/tools/image/image-generator)** creates an image from a prompt.
+- **[AI Image Editor](/tools/image/image-editor)** edits photos with text instructions and optional references.
+- **[Image Background Remover](/tools/image/background-remover)** isolates a subject from its surroundings.
+- **[AI Image Upscaler](/tools/image/image-upscaler)** enlarges a photo by 2× or 4×.
+- **[Photo Colorizer](/tools/image/photo-colorizer)** adds color to grayscale photos.
+- **[Face Swap Photo](/tools/image/face-swap-photo)** replaces one or more faces in a photo.
+- **[Head Swap](/tools/image/head-swap)** replaces a full head while keeping the body and scene.
+- **[Body Swap](/tools/image/body-swap)** places a person in a different scene.
+- **[AI Face Editor](/tools/image/face-editor)** adjusts expression, gaze or head pose.
+- **[AI Clothes Changer](/tools/image/clothes-changer)** shows a person wearing a different outfit.
+- **[AI Headshot Generator](/tools/image/headshot-generator)** creates headshots from a portrait.
+- **[AI GIF Generator](/tools/image/gif-generator)** turns a prompt into a GIF, MP4 or WebM.
+- **[AI Meme Generator](/tools/image/meme-generator)** writes captions for a topic and meme template.
+- **[AI QR Code Generator](/tools/image/qr-code-generator)** turns a URL or text into a stylized QR code.
 
-- **AI Image Generator** - Create images from text descriptions
-- **Body Swap** - Place a person into a different scene
-- **Face Swap Photo** - Swap faces in static images
-- **AI Clothes Changer** - Try on different outfits virtually
-- **AI Face Editor** - Edit facial features with precision
-- **AI GIF Generator** - Create animated GIFs from text
-- **Head Swap** - Replace a full head while preserving the body and scene
-- **AI Image Editor** - Edit images with text prompts
-- **AI Headshot Generator** - Create professional headshots
-- **AI Image Upscaler** - Enhance image resolution and quality
-- **AI Meme Generator** - Generate memes with AI
-- **AI QR Code Generator** - Create artistic QR codes
-- **Image Background Remover** - Remove backgrounds instantly
-- **Photo Colorizer** - Add color to black and white photos
+## Audio tools
 
-**🎤 Audio Tools:**
-
-- **[AI Music Generator](/api-reference/audio-projects/ai-music-generator)** - Generate music from a description, with optional lyrics or instrumental output
-- **AI Voice Generator** - Generate speech from text with a supported preset voice
-- **AI Voice Cloner** - Clone a voice from an audio sample and generate speech with it
-
-**Why choose the API:**
-
-- **Scalable integration** - Build AI features into your applications
-- **Async workflow support** - Submit jobs, monitor completion, and receive results with polling or webhooks
-- **Flexible pricing** - Use [subscriptions or one-time credit packs](/billing/overview), with
-  Auto Reload to top up automatically
-- **Developer friendly** - RESTful API with SDKs for Python, Node.js, Go, and Rust
-
-Magic Hour handles the AI models, scaling, and infrastructure so you can focus on building your application.
+- **[AI Music Generator](/tools/audio/music-generator)** makes an instrumental or a song with lyrics.
+- **[AI Voice Generator](/tools/audio/voice-generator)** reads a script in a preset voice.
+- **[AI Voice Cloner](/tools/audio/voice-cloner)** reads a script using a recording you have permission to use.

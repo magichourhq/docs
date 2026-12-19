@@ -1,14 +1,16 @@
 ---
 title: AI Clothes Changer API
 sidebarTitle: Clothes Changer
-description: Virtually try on different clothing items with realistic results.
+description: Try on a jersey or jacket with Python or Node.js, check the cost and download the same result again by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Clothes Changer lets you virtually try on different clothing items on a person in an image. The API uses advanced AI to realistically change outfits, styles, and clothing accessories while preserving the person's pose, lighting, and background.
+Supply a photo of a person and an image of a garment. Choose which part of the outfit to
+replace, then [save the edited photo](#basic-clothes-change). A try-on shows how a garment
+might look. It can change small details and can't tell you which size fits.
 
 <ToolSection
   title="AI Clothes Changer"
@@ -76,127 +78,143 @@ AI Clothes Changer lets you virtually try on different clothing items on a perso
 
 ### Basic Clothes Change
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `try_on.py` or `try_on.mjs`. Run it from a writable directory.
+With the quickstart's virtual environment, replace `python` in every command below with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+| What you want | Python | Node.js | Credits spent |
+| --- | --- | --- | ---: |
+| Try the [jersey](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp) | `python try_on.py jersey` | `node try_on.mjs jersey` | 25 |
+| Try the [jacket](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png) | `python try_on.py jacket` | `node try_on.mjs jacket` | 25 |
+| Save a result again | `python try_on.py resume ID` | `node try_on.mjs resume ID` | 0 |
+
+Choose **one command**. Both garments use [the same person photo](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg).
+Each `jersey` or `jacket` run starts a new project. Save its printed ID so you can
+[resume the download](#resume-a-download) without spending another 25 credits.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.ai_clothes_changer.generate(
-    assets={
-        "person_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
-        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp",
-        "garment_type": "upper_body"
-    },
-    name="Clothes Changer image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Clothes change complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("jersey", "jacket"):
+    base = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main"
+    garment = "bullsjersey.webp" if args[0] == "jersey" else "michael-jackson-red-jacket.png"
+    project = client.v1.ai_clothes_changer.create(
+        assets={
+            "person_file_path": f"{base}/rookiesteph.jpg",
+            "garment_file_path": f"{base}/{garment}",
+            "garment_type": "upper_body",
+        },
+        name=f"Try on the {args[0]}",
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose jersey, jacket, or resume followed by the image project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiClothesChanger.generate(
-  {
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["jersey", "jacket"].includes(args[0])) {
+  const base = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main";
+  const garment = args[0] === "jersey" ? "bullsjersey.webp" : "michael-jackson-red-jacket.png";
+  const project = await client.v1.aiClothesChanger.create({
     assets: {
-      personFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
-      garmentFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/bullsjersey.webp",
+      personFilePath: `${base}/rookiesteph.jpg`,
+      garmentFilePath: `${base}/${garment}`,
       garmentType: "upper_body",
     },
-    name: "Clothes Changer image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+    name: `Try on the ${args[0]}`,
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose jersey, jacket, or resume followed by the image project ID.");
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
 ### Different Garment
 
-Keep the same person photo and try a different garment. This runs a separate generation and uses credits.
+To compare both garments, run the other command once. The pair costs **50 credits**.
+Compare the two saved images with the original person photo. Check the neckline, sleeve
+edges, logos and any details that must stay the same.
 
-<CodeGroup>
+For your own photos, replace the person and garment URLs with
+[direct URLs or uploaded file paths](/integration/inputs-and-outputs). Use images you have
+permission to edit. Set `garment_type` in Python or `garmentType` in Node.js to the
+[part of the outfit you want to change](#garment-image-requirements).
 
-```python Python
-result = client.v1.ai_clothes_changer.generate(
-    assets={
-        "person_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
-        "garment_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png",
-        "garment_type": "upper_body"
-    },
-    name="Clothes Changer image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+### Resume a download
 
-if result.status == "complete":
-    print(f"✅ Clothes change complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
+Replace `ID` in the `resume` command with the printed project ID. The script looks up the
+same project and requests a fresh download link. **Project credits** is the charge for
+that original project.
 
-```javascript Node.js
-const alternateResult = await client.v1.aiClothesChanger.generate(
-  {
-    assets: {
-      personFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/rookiesteph.jpg",
-      garmentFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/michael-jackson-red-jacket.png",
-      garmentType: "upper_body",
-    },
-    name: "Clothes Changer image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`✅ Downloaded to: ${alternateResult.downloadedPaths}`);
-```
-
-</CodeGroup>
+- If polling stops after ten minutes or a transfer fails, use `resume` again with the same ID.
+- If the project reports `error` or `canceled`, [check its status and error](/integration/project-errors#look-up-a-project)
+  before starting another. For `no_model_detected`, check the person photo. For
+  `no_outfit_detected`, check the garment photo.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) before resubmitting.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 
-| Output           | Credits    |
-| :--------------- | :--------- |
-| 1 clothes change | 25 credits |
+Each API try-on costs **25 credits**. SDK help text can lag behind pricing, and the
+[sample server](/integration/overview#testing-without-credits) returns example amounts.
+Check the [live estimate](/api-reference/image-projects/estimate-image-credits) before
+generating. This Bash command uses cURL 7.76 or later and spends no credits.
 
-Check an API request before generating by passing `tool=ai-clothes-changer` to the
-[image credit estimate](/api-reference/image-projects/estimate-image-credits). The estimate does
-not start a job or spend credits.
+```bash cURL
+curl -sS --fail-with-body 'https://api.magichour.ai/v1/estimate/image?tool=ai-clothes-changer' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
 
 The API uses a fixed rate and has no model selector. The [signed-in Clothes Changer editor](https://magichour.ai/create/ai-clothes-changer)
 offers its own model choices and shows the credit estimate before you generate.

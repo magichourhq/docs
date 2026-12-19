@@ -1,0 +1,33 @@
+If you stopped the script, reached the polling limit or lost the file, enter the **image
+project ID** in the same terminal. Rerun the script to check that project and fetch its
+available files. The script requests [fresh download URLs](/integration/inputs-and-outputs#getting-fresh-download-urls)
+even if the original link has expired. The credits shown belong to the original job.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+printf 'Saved image project ID: '
+read -r MAGIC_HOUR_PROJECT_ID
+export MAGIC_HOUR_PROJECT_ID
+```
+
+```powershell PowerShell
+do {
+  $savedId = Read-Host "Saved image project ID"
+} until (-not [string]::IsNullOrWhiteSpace($savedId))
+$env:MAGIC_HOUR_PROJECT_ID = $savedId.Trim()
+```
+
+</CodeGroup>
+
+| Last result | Next step |
+| --- | --- |
+| `queued` or `rendering` | The project can continue after the script stops. Resume with the same ID. |
+| `complete` but no file | Check [Get Image Details](/api-reference/image-projects/get-image-details). If `downloads` has files, rerun with the same ID from a writable directory. |
+| `complete` with empty `downloads` | If `enabled` is `false`, the image was deleted. Otherwise, check [My Library](https://magichour.ai/my-library) and contact [support](mailto:support@magichour.ai) with the project ID if it's still missing. |
+| `error` or `canceled` | The job stopped. Check the returned error, if present, before creating another job. |
+| No project ID | Check [My Library](https://magichour.ai/my-library) before submitting again. These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys), so a new request can spend credits again. |
+
+For a new generation, clear the saved ID with `unset MAGIC_HOUR_PROJECT_ID` in Bash or Zsh,
+or `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell. Keep SDK errors private because
+they can contain signed download URLs.

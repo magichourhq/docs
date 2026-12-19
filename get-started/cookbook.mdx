@@ -1,50 +1,64 @@
 ---
 title: "API Cookbook - Google Colab"
-description: "Try the Magic Hour APIs with ready-to-run sample code."
+description: "Set up the Magic Hour API Cookbook in Google Colab, run one example, and recover a result without spending credits again."
 ---
 
 ## Overview
 
-The Magic Hour API Cookbook is a comprehensive Google Colab notebook containing working examples for the most popular Magic Hour APIs. Simply add your API key and start experimenting with:
+Use the [Magic Hour API Cookbook](https://colab.research.google.com/drive/1NTHL_lr_s-qBJ-mSecSXPzRLi9_V5JiU?usp=sharing)
+to try image, video and audio workflows in Google Colab. You can run the setup and display
+helpers without creating a project. **Generation uses your Magic Hour credits.**
 
-- All video tools (Animation, Face Swap, Lip Sync, etc.)
-- All image tools (Image Generator, Face Editor, Upscaler, etc.)
-- All audio tools (Voice Generator)
+## What's Included
+
+| If you want to… | Open this section | What it runs |
+| --- | --- | --- |
+| Compare image variations | AI Image Generator | One request for **four images** |
+| Sync a clip to an existing recording | Lip Sync | One video generation |
+| Generate speech and use it in a video | The **Pipeline** section after **Lip Sync** | A speech request followed by a separate video request |
+
+For a single five-second clip, the [product video and lip-sync notebooks](/get-started/starter-recipes)
+use a hidden key prompt and have a separate download step.
+
+## Getting Started
 
 <Card
-  title="Open Google Colab Cookbook"
+  title="Open the API Cookbook in Google Colab"
   icon="code"
   href="https://colab.research.google.com/drive/1NTHL_lr_s-qBJ-mSecSXPzRLi9_V5JiU?usp=sharing"
   openInNewTab
 >
-  Launch the notebook in Google Colab. Just add your API key and run any example.
+  Open the notebook and review the example you want to run.
 </Card>
 
-## What's Included
+1. [Create a Magic Hour API key](https://magichour.ai/developer?tab=api-keys). In Colab, open
+   **Secrets** (the key icon), add a secret named `MAGIC_HOUR_API_KEY` and put the key in
+   **Value**. Enable **Notebook access** for this notebook. Keep the key out of code cells.
+2. Run **Setup (run once)**. It installs the Python packages in this runtime, reads the secret
+   and creates the API client. If it asks for `MAGIC_HOUR_API_KEY`, check the spelling and
+   notebook access, then rerun Setup.
+3. Run **Display helpers** to define `grid`, `show_media` and the other preview functions.
+   Repeat these two setup steps if Colab gives you a new runtime.
+4. Check the model, number of outputs and [credit cost](/billing/overview#estimate-your-cost).
+   Run only your chosen example. **Run all** can submit multiple paid jobs.
+5. Save the project ID. For a cell that assigns its response to `result`, run `print(result.id)`
+   in a separate cell. The two-step pipeline uses `voice_result.id` and `lip_sync_result.id`.
+   Download your files before the runtime disconnects. Clear outputs before sharing a notebook.
 
-The cookbook includes:
+### Recover a missing preview
 
-- **Working code samples** for the most popular APIs
-- **Pre-configured parameters** optimized for fast execution
-- **Error handling** examples
-- **Best practices** and tips
+If Colab reports that `grid` or `show_media` is undefined after a generation, first look for
+the printed download path in Colab's **Files** panel. Run **Display helpers** and then only
+the preview line in a new cell. Rerunning the entire tool cell can submit another job.
 
-## Getting Started
-
-1. **Get your API key** - If you haven't already, [create an API key](https://magichour.ai/developer?tab=api-keys)
-2. **Open the notebook** - Click the link above to open in Google Colab
-3. **Add your API key** - Set it in the first cell
-4. **Run any example** - Execute any code cell to try that API
-
-<Tip>
-  **No installation required:** Google Colab runs Python in your browser with all dependencies
-  pre-installed.
-</Tip>
+If the runtime has reset, check [My Library](https://magichour.ai/my-library). With a saved
+project ID, [retrieve the existing files](/integration/inputs-and-outputs#getting-fresh-download-urls).
+If the job is missing and you are unsure whether it started, a new request could charge you again.
 
 ## Related Resources
 
 <Card title="Product Video and Lip-Sync Recipes" icon="code" href="/get-started/starter-recipes">
-  Run two focused Python workflows with your own local files, from upload to downloaded video.
+  Try the sample product photo or use your own media for a five-second video.
 </Card>
 
 <CardGroup cols={2}>

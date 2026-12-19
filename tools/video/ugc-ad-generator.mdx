@@ -1,0 +1,98 @@
+---
+title: AI UGC Ad Generator API
+sidebarTitle: UGC Ad Generator
+description: Turn a prepared product image and script into a spoken ad. Estimate the cost, submit one request and save the video.
+---
+
+import { ToolSection } from "/snippets/tool-section.mdx";
+
+## Overview
+
+Start with **one image and the words you want the presenter to say**. The API generates
+the video and speech together. If you already have the voice recording, use
+[Talking Photo](/tools/video/talking-photo) with a portrait or [Lip Sync](/tools/video/lip-sync)
+with existing footage.
+
+<ToolSection
+  title="AI UGC Ad Generator"
+  productSlug="ai-ugc-ad-generator"
+  apiSlug="ai-ugc-ad-generator"
+  type="video"
+/>
+
+## Prepare a five-second ad
+
+Suppose you want a presenter to introduce a water bottle. Use an approved photo that already
+shows the presenter holding the bottle, with the label facing the camera. If you have two
+separate photos, [combine them first](/tools/image/image-editor).
+
+Read the line aloud. For this example, try “Here’s how I pack this bottle for a day out.”
+If the last word falls outside five seconds, shorten the line. Keep camera directions out of
+`script` because the model can speak those words.
+
+## Check the cost
+
+Five seconds with `ltx-2.5` at `480p` costs **240 credits**, including speech. The same
+duration with `kling-3.0` at `720p` costs **420 credits**. Set both fields explicitly
+because [model and resolution defaults](/api-reference/video-projects/ai-ugc-ad-generator)
+depend on your account.
+
+Use Bash, cURL 7.76+, jq and uuidgen. [Set your API key](/get-started/authentication#environment-variables).
+This estimate costs no credits. It doesn’t check your access or inspect the image.
+
+```bash Estimate only
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/video?tool=ai-ugc-ad&model=ltx-2.5&end_seconds=5&resolution=480p' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+## Create the ad
+
+Paste a [direct image URL or uploaded `file_path`](/integration/inputs-and-outputs#input-files)
+when prompted. The image path stays hidden. Then type the line exactly as you want it spoken,
+without surrounding quotes. Save the request key and keep this Bash session open.
+
+```bash Prepare one request
+unset ad_key
+IFS= read -rs -p "Image URL or file_path: " ad_image &&
+  printf '\n' && IFS= read -r -p "Spoken line: " ad_script &&
+  ad_key=$(uuidgen) && printf 'Request key: %s\n' "$ad_key"
+```
+
+Run this once when you’re ready to **spend credits**. Save the returned project `id`.
+
+```bash Create the ad
+ad_body=$(jq -n --arg image "${ad_image:?Enter your image first.}" \
+  --arg line "${ad_script:?Enter your script first.}" '{
+  "assets": {"image_file_path": $image},
+  "script": $line,
+  "model": "ltx-2.5",
+  "resolution": "480p",
+  "end_seconds": 5
+}') &&
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-ugc-ad' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${ad_key:?Set the saved request key.}" \
+  -H "Content-Type: application/json" \
+  --data-binary @- <<< "$ad_body"
+```
+
+## Save the result
+
+import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
+
+<VideoProjectResult />
+
+Watch the full clip with sound. Check the product shape, label and presenter against the
+image. Listen for changed claims, mispronounced names and a cut-off final word.
+
+## Check model and plan limits
+
+- **Unsupported duration.** `ltx-2.5` accepts whole seconds from 1 to 10, then five-second
+  steps through 60. `kling-3.0` accepts 3–15 seconds. For a short `veo3.1` ad, choose
+  4, 6 or 8 seconds. Check the [full list of durations](/api-reference/video-projects/ai-ugc-ad-generator).
+- **Resolution rejected.** Of the three models, only `ltx-2.5` supports `480p`.
+  Check [UGC rates and resolutions](/api-reference/models#ai-ugc-ad-generator) and
+  [account access](/billing/resolution-limits) before switching.
+- **Free duration limit.** You can request up to five seconds on Free. A paid subscription,
+  qualifying credit pack purchase or successful Auto Reload unlocks longer supported durations.

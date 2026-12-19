@@ -83,6 +83,26 @@ creates the upload URL. In request 09, select the PNG as the binary body. This
 collection updates `image_url` only after request 09 succeeds. If the upload fails,
 retry request 09 or run request 08 again if the upload URL expired.
 
+## Retrieve a result without paying twice
+
+Save the `id` from each successful creation response. The collection keeps only
+the latest ID for each media type in your selected environment.
+
+| Sent once | Local variable | Repeat to get the result |
+| --- | --- | --- |
+| 01 Generate, 05 Edit or 06 Face swap | `image_project_id` | 02 Get image result |
+| 03 Animate or 07 Lip-sync | `video_project_id` | 04 Get video result |
+
+For example, editing an image with 05 replaces the ID saved by 01. To retrieve
+the original, set `image_project_id` back to the ID from 01 and send 02. If a
+download link expires, send the same status request for a fresh link.
+
+If creation times out before you receive an ID, the saved value may still
+belong to an earlier job. Check [your library](https://magichour.ai/my-library)
+before sending another creation request. The starter requests omit
+`Idempotency-Key`. Adding one after a timeout cannot recover the original
+request. See [safe retries](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+
 ## Credential and output hygiene
 
 - Requests with missing credentials or required variables are skipped. Check

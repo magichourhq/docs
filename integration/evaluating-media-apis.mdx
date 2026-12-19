@@ -71,8 +71,9 @@ local download needs recovery. Do not create a second generation just to retriev
 
 If you need **1080p**, the same five-second `ltx-2.5` clip with audio off costs **360 credits per
 attempt** at 72 credits per second. Budget **1,080 credits** for three charged attempts. At full
-use of the Creator monthly allowance, that works out to about **$0.57 for one attempt** or
-**$1.71 for three**. [1080p requires a paid plan](/billing/resolution-limits).
+use of the Creator monthly allowance, that works out to about **\$0.57 for one attempt** or
+**\$1.71 for three**. For [1080p access](/billing/resolution-limits), use a paid plan, a qualifying
+credit pack purchase or a successful Auto Reload.
 
 To price your settings before submitting a job, send `GET https://api.magichour.ai/v1/estimate/video`
 with your tool and pricing fields. The [video credit estimate API reference](/api-reference/video-projects/estimate-video-credits)
@@ -153,10 +154,11 @@ multiple speakers or frequent cuts, test those as separate cases.
 Review mouth timing, face texture, identity, and temporal stability. A job that completes but
 introduces unacceptable face changes is a rejected output in the scorecard.
 
-For Magic Hour, keep `style.generation_mode` and `max_fps_limit` explicit. The
-[Lip Sync guide](/tools/video/lip-sync#pricing) explains frame-based charges; the completed job's
-`credits_charged` is the source for its actual credit usage. Convert credits using your own billing
-arrangement before comparing them with another provider's dollar price.
+For Magic Hour, record `style.generation_mode`, `resolution` and the clip duration. The
+[Lip Sync rate](/tools/video/lip-sync#pricing) applies to each started second. If you set
+`max_fps_limit`, record it for the quality comparison. It does not change the price.
+Check the project's `credits_charged` for the amount paid. Convert credits using your own
+billing arrangement before comparing them with another provider's dollar price.
 
 For example, if a pilot spends USD 12 on 20 submitted jobs and accepts 8 outputs, its generation cost
 per accepted output is USD 1.50. This is an arithmetic illustration, not measured provider performance.

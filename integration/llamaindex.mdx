@@ -30,6 +30,7 @@ client after all calls finish.
 import asyncio
 import base64
 import os
+from mimetypes import guess_extension
 from pathlib import Path
 
 from httpx2 import AsyncClient, Timeout
@@ -57,9 +58,10 @@ async def main():
             raise RuntimeError("Magic Hour authorization failed.")
         print("Magic Hour API authorization confirmed.")
 
+        project_id = os.environ["MAGIC_HOUR_IMAGE_PROJECT_ID"]
         result = (
             await by_name["wait_for_image_project"].acall(
-                id=os.environ["MAGIC_HOUR_IMAGE_PROJECT_ID"],
+                id=project_id,
                 timeout_seconds=30,
                 include_inline_downloads=True,
                 max_inline_downloads=1,
@@ -69,24 +71,39 @@ async def main():
         if result.is_error:
             raise RuntimeError("Recovery failed; keep the saved project ID.")
         project = result.structured_content or {}
+        if project.get("id") != project_id:
+            raise RuntimeError("The response did not match the requested image project.")
         if project.get("status") != "complete":
             raise RuntimeError("Image project is not complete; keep the saved ID and inspect its status.")
         image = next((item for item in result.content if item.type == "image"), None)
         if image is None:
-            raise RuntimeError("Completed image was not embedded; retrieve its exact download URL.")
-        Path("magic-hour-image.bin").write_bytes(base64.b64decode(image.data, validate=True))
-        print("Saved magic-hour-image.bin; inspect its format before renaming.")
+            raise RuntimeError("No inline image. Reuse this project ID in the Streaming Downloads guide.")
+        extension = guess_extension(image.mime_type)
+        if not extension:
+            raise RuntimeError("Unknown image format. Use the Streaming Downloads guide.")
+        output = Path(f"magic-hour-{project_id}{extension}")
+        data = base64.b64decode(image.data, validate=True)
+        with output.open("xb") as file:
+            file.write(data)
+        print("Saved", output)
 
 
 asyncio.run(main())
 ```
 
+The script saves the first image in the current directory. For a PNG, the filename is
+`magic-hour-<project-id>.png`. If that file already exists, Python raises `FileExistsError`
+and leaves the original intact. Run in another directory to keep a second copy.
+
 Tool discovery is public; the account read checks actual Magic Hour authorization without printing
 private account fields. The example only invokes account access and image recovery.
 
-Recovery reuses the saved project ID without another creation or generation charge. A timeout does
-not cancel the accepted job: keep its ID and retry recovery. Inline media is limited to 8 MiB here;
-use the exact returned signed download URL, preserving its query parameters, for larger outputs.
+Recovery reuses the saved project ID without another creation or generation charge.
+If the wait times out, keep the project ID and retry recovery.
+
+If the completed image exceeds the 8 MiB inline limit, [save it directly to disk](/integration/inputs-and-outputs#streaming-downloads).
+Run `python save.py image PROJECT_ID` with the value of `MAGIC_HOUR_IMAGE_PROJECT_ID`. The
+script retrieves all available outputs from that project.
 
 ## Use with an agent
 

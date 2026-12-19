@@ -1,0 +1,56 @@
+Paste the **project ID** from the create response at the prompt. This step
+[checks the video](/api-reference/video-projects/get-video-details) once and costs no
+generation credits. If you already have an ID, skip the create request.
+
+Use Bash or Zsh with `jq` to save the MP4 in a new folder. The cURL-only option prints the
+full response, including private download links.
+
+<CodeGroup>
+
+```bash Save MP4 with jq
+(
+  set -e
+  printf 'Video project ID: ' >&2
+  read -r id
+  details=$(curl -fsS --globoff --max-time 30 \
+    "https://api.magichour.ai/v1/video-projects/${id:?Enter the project ID.}" \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}")
+  jq '{id, status, enabled, credits_charged}
+      + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
+  if url=$(jq -er 'select(.status == "complete" and .enabled)
+      | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
+    folder=$(mktemp -d ./video.XXXXXXXX)
+    curl -fsSL --globoff --max-time 300 --output "$folder/video.part" "$url"
+    test -s "$folder/video.part" || { echo "Empty download. Check this ID again." >&2; exit 1; }
+    mv "$folder/video.part" "$folder/video.mp4"
+    printf 'Saved %s/video.mp4\n' "$folder"
+  fi
+)
+```
+
+```bash Check status with cURL only
+(
+  printf 'Video project ID: ' >&2
+  read -r id &&
+  curl -sS --fail-with-body --globoff --max-time 30 \
+    "https://api.magichour.ai/v1/video-projects/${id:?Enter the project ID.}" \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+)
+```
+
+</CodeGroup>
+
+- **Queued or rendering.** Wait 5–10 seconds and repeat just this step with the same ID.
+- **Complete.** Open the saved MP4. With cURL alone, open `downloads[0].url` privately and
+  save the file. If the transfer fails or you see only a `.part` file, repeat this step for a
+  [fresh link](/integration/inputs-and-outputs#download-url-expiration).
+- **Complete with no file.** If `enabled` is `false`, the video was deleted. For an active
+  project, check the same ID again. If `downloads` stays empty, contact
+  [support](mailto:support@magichour.ai) with the project ID.
+- **Error or canceled.** Stop polling. Check any [error code](/integration/project-errors)
+  before starting a new job.
+
+**No ID after a timeout?** Within 24 hours, [retry the original POST](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+with the same account, endpoint, body and saved key. Skip key creation. This can spend credits
+if the original request never arrived. If the key is missing or expired,
+[find the video ID](/integration/project-errors#find-a-missing-video-id) in your recent projects before submitting again.

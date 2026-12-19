@@ -3,10 +3,9 @@ title: Strands Agents
 description: Generate and retrieve images with Strands Agents' native MCP client and Magic Hour.
 ---
 
-Connect the Strands Agents Python SDK's native MCP client to Magic Hour's hosted server.
-Discover tools, verify API authorization, then generate an image and retrieve its actual
-image bytes. This example uses no Strands Agent, AWS account, or model-provider key.
-Magic Hour performs the image generation and charges API credits.
+Use the Strands Agents Python SDK to check the price of an image or download a project
+you already created. Neither step spends generation credits. The example uses the
+native MCP client directly, so you don't need an AWS account or a model-provider key.
 
 ## Install and configure
 
@@ -25,15 +24,15 @@ download URLs private. The SDK sends your key to Magic Hour's MCP server in a be
 
 ## Generate an image and save the result
 
-This example requests one Flux 2 Klein image at 640px and 1:1, currently estimated at
-[5 credits](https://magichour.ai/models/flux-2-klein). It saves the accepted project ID before
-waiting. Running it again with the same local project file resumes that project instead of
-creating another image.
+Save the script as `strands_image.py` and run `python strands_image.py` in a terminal.
 
-Use prompts and media you are authorized to send to Magic Hour. Run the creation step once;
-if a request fails without returning an ID, check your Magic Hour projects before trying again.
-An empty project file means creation was interrupted. Recover the accepted ID from your
-Magic Hour projects before editing or removing that file; do not repeat creation.
+- **Check the price.** With no saved project, the script quotes one square [Flux 2 Klein](https://magichour.ai/models/flux-2-klein) image at 640px. Press Enter to stop. The estimate doesn't check your balance or plan.
+- **Create one image.** Type `CREATE` to spend credits. The script saves the project ID in `magic-hour-image-project.json` before waiting. Rerun it in the same directory to resume.
+- **Recover an image by ID.** Set `MAGIC_HOUR_IMAGE_PROJECT_ID` to an existing image project ID. It takes precedence over the file and skips estimation and creation. You can use an ID from another integration on the same account.
+
+An empty file means the previous run stopped before it could save the ID. Check
+[My Library](https://magichour.ai/my-library) for the project before starting another one.
+Use only prompts and media you're authorized to send to Magic Hour.
 
 ```python
 import json
@@ -62,6 +61,7 @@ def metadata(result):
     raise RuntimeError("Magic Hour returned no project or account metadata.")
 
 
+project_id = os.getenv("MAGIC_HOUR_IMAGE_PROJECT_ID", "").strip()
 project_file = Path("magic-hour-image-project.json")
 with MCPClient(
     url="https://mcp.magichour.ai/",
@@ -79,9 +79,28 @@ with MCPClient(
     )
     print("Magic Hour API authorization confirmed.")
 
-    if project_file.exists():
-        accepted = json.loads(project_file.read_text())
-    else:
+    if not project_id and project_file.exists():
+        saved = project_file.read_text().strip()
+        if not saved:
+            raise RuntimeError("Check My Library and set MAGIC_HOUR_IMAGE_PROJECT_ID to resume.")
+        project_id = json.loads(saved).get("id")
+        if not project_id:
+            raise RuntimeError("Missing saved ID. Check My Library before creating another image.")
+
+    if not project_id:
+        settings = {"model": "flux-2-klein", "resolution": "640px", "image_count": 1}
+        quote = metadata(
+            client.call_tool_sync(
+                tool_use_id="estimate-image",
+                name="estimate_image",
+                arguments={"tool": "ai-image-generator", **settings},
+                read_timeout_seconds=timedelta(seconds=30),
+            )
+        )
+        print("Estimated credits:", quote["estimated_credits"])
+        if input("Type CREATE to generate one image or press Enter to stop: ").strip() != "CREATE":
+            raise SystemExit(0)
+
         project_file.touch(exist_ok=False)
         accepted = metadata(
             client.call_tool_sync(
@@ -89,10 +108,8 @@ with MCPClient(
                 name="generate_image",
                 arguments={
                     "name": "Strands product draft",
-                    "model": "flux-2-klein",
-                    "resolution": "640px",
+                    **settings,
                     "aspect_ratio": "1:1",
-                    "image_count": 1,
                     "style": {
                         "prompt": "Studio product photograph of an original unbranded cobalt-blue reusable water bottle on a pale stone pedestal, sunrise desert backdrop, no people, text, or logos.",
                         "tool": "general",
@@ -101,39 +118,44 @@ with MCPClient(
                 read_timeout_seconds=timedelta(seconds=45),
             )
         )
+        project_id = accepted.get("id")
+        if not project_id:
+            raise RuntimeError("No project ID returned. Check My Library before retrying.")
+        print("Keep this project ID:", project_id)
         temporary_file = project_file.with_suffix(".tmp")
         temporary_file.write_text(
-            json.dumps({"id": accepted["id"], "credits_charged": accepted["credits_charged"]})
+            json.dumps({"id": project_id, "credits_charged": accepted["credits_charged"]})
         )
         temporary_file.replace(project_file)
-    print("Saved project:", accepted["id"])
-    print("Credits charged:", accepted["credits_charged"])
+        print("Credits charged:", accepted["credits_charged"])
 
     project = metadata(
         client.call_tool_sync(
             tool_use_id="wait-for-image",
             name="wait_for_image_project",
             arguments={
-                "id": accepted["id"],
+                "id": project_id,
                 "timeout_seconds": 90,
                 "include_inline_downloads": False,
             },
             read_timeout_seconds=timedelta(seconds=120),
         )
     )
-    if project.get("id") != accepted["id"] or project.get("status") != "complete":
-        raise RuntimeError("Image is not complete; resume the saved project, not creation.")
+    if project.get("id") != project_id or project.get("status") != "complete":
+        raise RuntimeError("Image is not complete. Check the saved project before starting another.")
 
     result = client.call_tool_sync(
         tool_use_id="download-image",
         name="fetch_image_download",
-        arguments={"download_url": project["downloads"][0]["url"], "max_bytes": 8388608},
+        arguments={"project_id": project_id},
         read_timeout_seconds=timedelta(seconds=30),
     )
     if result.get("status") != "success" or result.get("isError"):
         raise RuntimeError("Download failed; retain the saved project ID.")
-    image = next(block["image"] for block in result["content"] if "image" in block)
-    output = Path("magic-hour-image." + image["format"])
+    image = next((block["image"] for block in result["content"] if "image" in block), None)
+    if image is None:
+        raise RuntimeError("No inline image. Open this project in My Library for the original.")
+    output = Path(f"magic-hour-{project_id}.{image['format']}")
     output.write_bytes(image["source"]["bytes"])
     print("Saved image:", output)
 ```
@@ -141,20 +163,24 @@ with MCPClient(
 Tool discovery is public; the separate account call verifies API authorization. Strands
 returns its own tool-result dictionary with a status, structured metadata when available,
 and content blocks. The native client converts inline MCP image content into image bytes.
-The context manager closes the MCP connection.
+The download tool gets a fresh link for the saved ID and returns the first image. For
+files larger than 8 MiB, open the original in My Library. The context manager closes the
+MCP connection.
 
 A timeout does not cancel the server job. Retain the local project file and rerun only
-retrieval, waiting, or download. To start another image intentionally, use a separate saved
-project file. Never treat `tool_use_id` as a server idempotency key.
+retrieval, waiting, or download. To start another image intentionally, unset
+`MAGIC_HOUR_IMAGE_PROJECT_ID` and run in a new directory. Never treat `tool_use_id`
+as a server idempotency key.
 
 ## Verified behavior
 
-Native validation discovered and adapted 48 tools, verified account access, and retrieved
+The original Strands run discovered and adapted 48 tools, verified account access, and retrieved
 an existing completed project. One separate native creation returned an accepted ID and
-charged 5 credits; waiting on that same ID completed and native download returned a
+charged 5 credits. Waiting on that same ID completed and native download returned a
 640×640 PNG. The image was opened and visually inspected. The connection closed and the
-task process exited. No Strands Agent or model-provider inference was run; that flow
-requires separate provider configuration and remains unverified.
+task process exited. A separate call to `fetch_image_download` using the project ID
+instead of the signed URL returned the identical PNG. No Strands Agent or model-provider
+inference was run.
 
 See [Magic Hour MCP](/integration/model-context-protocol) for other media tools,
 our [privacy policy](https://magichour.ai/privacy-policy), and the
