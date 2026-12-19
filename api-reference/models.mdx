@@ -142,9 +142,10 @@ Text-to-Video and Image-to-Video still accept `sora-2` for compatibility. Those 
 `minimax-h3` and use MiniMax H3’s current limits and credit rates. Use `minimax-h3` for new
 requests.
 
-[AI video editor](/api-reference/video-projects/ai-video-editor) has its own roster:
-`gemini-omni-1.2`, `wan-3.0`, `ltx-2.5`, and `kling-4.0`. The default is `ltx-2.5` on the free
-tier and `gemini-omni-1.2` on paid tiers. The other models require a paid plan. On this endpoint,
+[AI Video Editor](/tools/video/video-editor#models-and-limits) has its own models and clip limits.
+It defaults to `ltx-2.5` on Free without a qualifying purchase and `gemini-omni-1.2` with
+Creator-level access or higher.
+You can also select `happywan`, `wan-3.0`, or `kling-4.0` with Creator-level access. On this endpoint,
 `ltx-2.3` maps to `ltx-2.5`, and `gemini-omni` and `gemini-omni-1.1` map to `gemini-omni-1.2`.
 
 ## Image models
@@ -163,6 +164,7 @@ Available on [AI image generator](/api-reference/image-projects/ai-image-generat
 | `seedream-v5-pro`     | Yes      | Yes  | 640px, 1k, 2k     |  75 credits | creator, pro, business       |
 | `nano-banana`         | Yes      | Yes  | 640px, 1k         |  50 credits | creator, pro, business       |
 | `nano-banana-2-lite`  | Yes      | Yes  | 640px, 1k         |  50 credits | creator, pro, business       |
+| `nano-banana-2`       | Yes      | Yes  | 640px, 1k, 2k, 4k | 100 credits | creator, pro, business       |
 | `nano-banana-2.1`     | Yes      | Yes  | 640px, 1k, 2k, 4k |  50 credits | creator, pro, business       |
 | `nano-banana-3`       | Yes      | Yes  | 640px, 1k, 2k, 4k |  50 credits | creator, pro, business       |
 | `nano-banana-pro`     | Yes      | Yes  | 1k, 2k, 4k        | 150 credits | creator, pro, business       |
@@ -178,8 +180,9 @@ resolution, and image count; do not assume every batch costs the single-image ra
 the count. For example, `nano-banana-2.1` costs 50 credits for one image at `640px` or `1k`, and
 150 credits total for a grid of 4, 9, or 16 images. Free-plan image models are available at `640px`.
 Larger resolutions require a paid plan even if the model is available on the free plan. Set `model`
-to `nano-banana-2.1` explicitly to use the 2.1 rates above. If your integration sends `nano-banana-2`,
-check the current model and credit details for the
+to `nano-banana-2.1` explicitly to use the 2.1 rates above. The older `nano-banana-2` is a separate
+model. At `1k` it costs 100 credits for one image or 200 for a four-image grid.
+Check the available settings in the
 [generator](/api-reference/image-projects/ai-image-generator#body-model) or
 [editor](/api-reference/image-projects/ai-image-editor#body-model) before estimating cost.
 The generator reference also lists the available resolutions and credits for Seedream 4.5.
@@ -195,6 +198,7 @@ The generator reference also lists the available resolutions and credits for See
 | `seedream-v5-pro`     | 1, 2, 3, 4                       | 9                                    |
 | `nano-banana`         | 1, 2, 3, 4                       | 9                                    |
 | `nano-banana-2-lite`  | 1, 2, 3, 4                       | 9                                    |
+| `nano-banana-2`       | 1, 4, 9, 16                      | 9                                    |
 | `nano-banana-2.1`     | 1, 4, 9, 16                      | 9                                    |
 | `nano-banana-3`       | 1, 4, 9, 16                      | 9                                    |
 | `nano-banana-pro`     | 1, 4, 9, 16                      | 9                                    |
@@ -217,7 +221,7 @@ These endpoints use tool-specific pricing. Some rates vary by resolution or outp
 | [AI Headshot Generator](/api-reference/image-projects/ai-headshot-generator)       | 50 per headshot                         |
 | [AI Meme Generator](/api-reference/image-projects/ai-meme-generator)               | 10 per meme                             |
 | [AI QR Code Generator](/api-reference/image-projects/ai-qr-code-generator)         | Free                                    |
-| [Body Swap](/api-reference/image-projects/body-swap)                               | 50+ per image, based on resolution      |
+| [Body Swap](/api-reference/image-projects/body-swap)                               | 50 at 640px or 1k, 75 at 2k, 150 at 4k |
 | [Face Swap Photo](/api-reference/image-projects/face-swap-photo)                   | 10 per image                            |
 | [Head Swap](/api-reference/image-projects/head-swap)                               | 10 per image                            |
 | [Image Background Remover](/api-reference/image-projects/image-background-remover) | 5 per image                             |
@@ -238,25 +242,43 @@ Cost depends on `style.mode` and `scale_factor`.
 
 ## Duration-based endpoints
 
-These charge by output length rather than per generation.
+For a trimmed clip, use `end_seconds - start_seconds` to calculate the duration.
 
 | Endpoint                                                                         | Credits                                            |
 | :------------------------------------------------------------------------------- | :------------------------------------------------- |
 | [AI Music Generator](/api-reference/audio-projects/ai-music-generator)           | 1 credit per requested second (15–300 seconds)     |
+| [AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator)         | [Rates by model](#ai-ugc-ad-generator)             |
+| [AI Video Editor](/api-reference/video-projects/ai-video-editor)                 | [Video-reference rate](#video-reference-pricing) where listed, otherwise the base rate |
+| [AI Video Translator](/api-reference/video-projects/ai-video-translator)         | 48/second at 480p, 72 at 720p, 96 at 1080p         |
+| [AI Video Upscaler](/api-reference/video-projects/ai-video-upscaler)             | 30/second at 720p, 40 at 1080p, 50 at 2k, 60 at 4k |
 | [Animation](/api-reference/video-projects/animation)                             | 24 credits/second at 24fps                         |
 | [Audio to Video](/api-reference/video-projects/audio-to-video)                   | 24 credits/second at 480p, 48 at 720p, 72 at 1080p |
-| [Auto Subtitle Generator](/api-reference/video-projects/auto-subtitle-generator) | ~4.8 credits/second at 24fps                       |
+| [Auto Subtitle Generator](/api-reference/video-projects/auto-subtitle-generator) | 0.2 credits/frame (6 per second at 30 fps)         |
 | [Character Replace](/api-reference/video-projects/character-replace)             | [Model-specific rates below](#character-replace)   |
-| [Face Swap Video](/api-reference/video-projects/face-swap-video)                 | 24 credits/second at 24fps                         |
+| [Face Swap Video](/api-reference/video-projects/face-swap-video)                 | 1 credit/frame (30 per second at 30 fps)           |
 | [Lip Sync](/api-reference/video-projects/lip-sync)                               | 1 credit/frame, doubled on `pro`                   |
 | [AI Talking Photo](/api-reference/video-projects/ai-talking-photo)               | 24 credits/second prompted, 48 realistic at 24 fps |
 | [Video to Video](/api-reference/video-projects/video-to-video)                   | 48 credits/second at 24fps                         |
 
-<Info>
-  Video jobs return an estimate in `credits_charged` on the create response. The final amount is
-  corrected once the render finishes and the true frame rate is known. Read `credits_charged` from
-  the get-details response for the actual charge.
-</Info>
+Video Translator rounds the clip length up to a whole second. A 10.12-second translation at 480p
+costs 11 × 48 = 528 credits. Video Upscaler multiplies the exact length by the rate and rounds the
+total down to whole credits. A 5.04-second upscale to 4k costs 302 credits.
+
+Face Swap Video and Auto Subtitle Generator estimate at 30 fps when you submit a job. The final
+charge depends on the frames rendered. Read `credits_charged` in the
+[completed project](/api-reference/video-projects/get-video-details) for the actual charge.
+
+### AI UGC Ad Generator
+
+These rates include speech. Use the credits per output second below when you call `/v1/ai-ugc-ad`.
+
+| Model       | 480p | 720p | 1080p |
+| :---------- | ---: | ---: | ----: |
+| `ltx-2.5`   |   48 |   96 |   144 |
+| `kling-3.0` |    - |   84 |   108 |
+| `veo3.1`    |    - |  360 |     - |
+
+A dash means the model doesn't support that resolution for UGC ads.
 
 ### Character Replace
 
