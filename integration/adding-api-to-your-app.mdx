@@ -925,9 +925,12 @@ for (const [i, download] of statusRes.downloads.entries()) {
 
 ### Cleaning up storage
 
-Download completed outputs you want to keep and store your own copies. Availability depends on the
-feature and whether the project or file has been deleted. Delete a completed project only after
-confirming that you have saved the outputs you need:
+<Warning>
+  You can’t undo a project deletion. Download and verify every output you want to keep first.
+  Deletion applies to the whole project, even if you downloaded only one file.
+</Warning>
+
+Replace `cuid` with the ID of the completed video project you want to delete.
 
 <CodeGroup>
 ```python Python SDK
@@ -940,9 +943,8 @@ await client.v1.videoProjects.delete({ id: "cuid" });
 
 </CodeGroup>
 
-<Warning>
-  Deletion is permanent and cannot be undone. Only delete after confirming successful download.
-</Warning>
+A `204` confirms project deletion. It doesn’t confirm that every upload or backup was erased.
+See [what project deletion covers](/integration/inputs-and-outputs#generated-files-outputs).
 
 ## Development and testing
 
