@@ -1,14 +1,16 @@
 ---
 title: AI Image Generator API
 sidebarTitle: Image Generator
-description: Create high-quality images from text descriptions using AI.
+description: Generate a landscape, square or portrait image in Python or Node.js, save it locally and resume an interrupted download by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Image Generator creates high-quality images from text descriptions using advanced AI models. The API generates original artwork, photos, illustrations, and designs based on detailed text prompts with customizable styles, aspect ratios, and resolutions.
+Describe an image in `style.prompt` and choose its shape with `aspect_ratio`.
+[Run one of three examples](#basic-image-generation) or
+[resume an existing project](#resume-an-image-download) without generating again.
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -64,14 +66,19 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ### Style Selection
 
-Magic Hour offers 30+ art styles. Match the style to your use case:
+Use a supported value for `style.tool`. Describe lighting, colors and composition in
+`style.prompt`. If you omit `tool`, the API uses `general`.
 
-| Use Case         | Recommended Styles         |
-| :--------------- | :------------------------- |
-| Marketing photos | Photorealistic, Cinematic  |
-| Illustrations    | Anime, Cartoon, Watercolor |
-| Logos & icons    | Vector, Minimalist         |
-| Concept art      | Digital Art, Fantasy       |
+| For this image | Set `style.tool` to | Example prompt detail |
+| --- | --- | --- |
+| Marketing photo | `ai-photo-generator` | Soft window light, white background |
+| Illustration | `ai-illustration-generator` | Loose watercolor washes |
+| Anime character | `ai-anime-generator` | Bold outlines and flat colors |
+| Logo | `ai-logo-generator` | Simple geometric shapes in blue |
+| Concept art | `ai-art-generator` | A floating city at dusk |
+
+See the [Image Generator request body](/api-reference/image-projects/ai-image-generator)
+for all supported tool names.
 
 ### Aspect Ratio Guidelines
 
@@ -87,32 +94,62 @@ Set the `aspect_ratio` parameter to control the output shape:
 
 ### Basic Image Generation
 
-Generate one image with Z-Image Turbo at `640px` for 5 credits. These settings work on the
-Free plan with [enough credits](/api-reference/account/get-account-details).
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). Choose Python or Node.js.
+Save the example as `image.py` or `image.mjs`. It downloads files to the directory where you run it.
+
+- For a **new image**, leave `MAGIC_HOUR_PROJECT_ID` unset. Pick one shape with `ratio` at the top.
+  Each new run uses **5 credits** for one Z-Image Turbo image at `640px`. The Free plan works
+  with [enough credits](/api-reference/account/get-account-details).
+- For an **existing image**, [set the saved project ID](#resume-an-image-download) before running.
+  The script skips creation, even if you changed the prompt or ratio.
 
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+ratio = "16:9"  # Choose an example: 16:9 landscape, 1:1 cat, 9:16 portrait
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY.")
+client = Client(token=token)
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 
-job = client.v1.ai_image_generator.create(
-    image_count=1,
-    aspect_ratio="16:9",
-    model="z-image-turbo",
-    resolution="640px",
-    style={
-        "prompt": "A serene mountain landscape at sunset with vibrant colors",
-        "tool": "ai-photo-generator"
-    },
-    name="Mountain Sunset",
-)
-print(f"Project ID: {job.id}", flush=True)
+if project_id is None:
+    name, prompt, tool = {
+        "16:9": (
+            "Mountain Sunset",
+            "A serene mountain landscape at sunset with vibrant colors",
+            "ai-photo-generator",
+        ),
+        "1:1": (
+            "Cat Illustration",
+            "Cute cat wearing sunglasses, digital art style",
+            "ai-anime-generator",
+        ),
+        "9:16": (
+            "Business Portrait",
+            "Professional business woman in modern office",
+            "ai-photo-generator",
+        ),
+    }[ratio]
+    job = client.v1.ai_image_generator.create(
+        image_count=1,
+        aspect_ratio=ratio,
+        model="z-image-turbo",
+        resolution="640px",
+        style={"prompt": prompt, "tool": tool},
+        name=name,
+    )
+    project_id = job.id
+elif not project_id.strip():
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved image project ID.")
 
+print(f"Project ID: {project_id}", flush=True)
 result = client.v1.image_projects.check_result(
-    id=job.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -120,32 +157,56 @@ result = client.v1.image_projects.check_result(
 )
 
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {job.id}: {result.status}. No image saved. {result.error or ''}")
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
 
-print(f"Saved: {result.downloaded_paths[0]}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
 print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const ratio = "16:9"; // Choose an example: 16:9 landscape, 1:1 cat, 9:16 portrait
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY.");
+const client = new Client({ token });
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
 
-const job = await client.v1.aiImageGenerator.create({
-  imageCount: 1,
-  aspectRatio: "16:9",
-  model: "z-image-turbo",
-  resolution: "640px",
-  style: {
-    prompt: "A serene mountain landscape at sunset with vibrant colors",
-    tool: "ai-photo-generator",
-  },
-  name: "Mountain Sunset",
-});
-console.log(`Project ID: ${job.id}`);
+if (projectId === undefined) {
+  const [name, prompt, tool] = {
+    "16:9": [
+      "Mountain Sunset",
+      "A serene mountain landscape at sunset with vibrant colors",
+      "ai-photo-generator",
+    ],
+    "1:1": [
+      "Cat Illustration",
+      "Cute cat wearing sunglasses, digital art style",
+      "ai-anime-generator",
+    ],
+    "9:16": [
+      "Business Portrait",
+      "Professional business woman in modern office",
+      "ai-photo-generator",
+    ],
+  }[ratio];
+  const job = await client.v1.aiImageGenerator.create({
+    imageCount: 1,
+    aspectRatio: ratio,
+    model: "z-image-turbo",
+    resolution: "640px",
+    style: { prompt, tool },
+    name,
+  });
+  projectId = job.id;
+} else if (!projectId.trim()) {
+  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved image project ID.");
+}
 
+console.log(`Project ID: ${projectId}`);
 const result = await client.v1.imageProjects.checkResult(
-  { id: job.id },
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
@@ -154,128 +215,71 @@ const result = await client.v1.imageProjects.checkResult(
   }
 );
 
+for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+if (result.downloadErrors?.length) {
+  throw new Error(`A download failed. Check the output directory and resume project ${projectId}.`);
+}
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  throw new Error(`Project ${job.id}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
+  throw new Error(`Project ${projectId}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
 }
 
-console.log(`Saved: ${result.downloadedPaths[0]}`);
 console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
-The examples set a ten-minute polling limit. If rendering continues or no file is saved, use
-[Get Image Details](/api-reference/image-projects/get-image-details) with the same project ID.
+Run `python image.py` or `node image.mjs`. Save the project ID printed before the script
+starts waiting. The example polls for up to ten minutes.
 
 ### Square image
 
-<CodeGroup>
-
-```python Python
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="1:1",
-    style={
-        "prompt": "Cute cat wearing sunglasses, digital art style",
-        "tool": "ai-anime-generator"
-    },
-    name="Cat Illustration",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Image complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
-
-```javascript Node.js
-const result = await client.v1.aiImageGenerator.generate(
-  {
-    imageCount: 1,
-    aspectRatio: "1:1",
-    style: {
-      prompt: "Cute cat wearing sunglasses, digital art style",
-      tool: "ai-anime-generator",
-    },
-    name: "Cat Illustration",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
-```
-
-</CodeGroup>
+Set `ratio` to `"1:1"` in the [script above](#basic-image-generation) to use the cat illustration
+prompt and `ai-anime-generator`. Edit the prompt under `"1:1"` to change the subject.
 
 ### Portrait Orientation
 
+Set `ratio` to `"9:16"` for the business portrait example. To keep your own prompt across
+shapes, use the same prompt and tool in each entry.
+
+### Resume an image download
+
+If you stopped the script, reached the polling limit or lost the file, enter the **image
+project ID** in the same terminal and rerun the script. This only checks that project and
+downloads its available files.
+
 <CodeGroup>
 
-```python Python
-result = client.v1.ai_image_generator.generate(
-    image_count=1,
-    aspect_ratio="9:16",
-    style={
-        "prompt": "Professional business woman in modern office",
-        "tool": "ai-photo-generator"
-    },
-    name="Business Portrait",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Images complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+```bash Bash or Zsh
+printf 'Saved image project ID: '
+read -r MAGIC_HOUR_PROJECT_ID
+export MAGIC_HOUR_PROJECT_ID
 ```
 
-```javascript Node.js
-const result = await client.v1.aiImageGenerator.generate(
-  {
-    imageCount: 1,
-    aspectRatio: "9:16",
-    style: {
-      prompt: "Professional business woman in modern office",
-      tool: "ai-photo-generator",
-    },
-    name: "Business Portrait",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
+```powershell PowerShell
+do {
+  $savedId = Read-Host "Saved image project ID"
+} until (-not [string]::IsNullOrWhiteSpace($savedId))
+$env:MAGIC_HOUR_PROJECT_ID = $savedId.Trim()
 ```
 
 </CodeGroup>
 
+| Last result | Next step |
+| --- | --- |
+| `queued` or `rendering` | The project can continue after the script stops. Resume with the same ID. |
+| `complete` but no file | Check [Get Image Details](/api-reference/image-projects/get-image-details). If `downloads` is empty, check [My Library](https://magichour.ai/my-library). There is no file for this script to fetch. |
+| `error` or `canceled` | The job stopped. Check the returned error, if present, before creating another job. |
+| No project ID | Check My Library first. A new request can spend credits again. |
+
+For a new generation, clear the saved ID with `unset MAGIC_HOUR_PROJECT_ID` in Bash or Zsh,
+or `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell. Keep SDK errors private because
+they can contain signed download URLs.
+
 ## Pricing
 
-Cost depends on the model, resolution, and image count. The
+One Z-Image Turbo image at `640px` costs 5 credits. Four images in the same request cost
+20 credits. [Estimate your request](/api-reference/image-projects/estimate-image-credits)
+before changing the model, resolution or image count. The
 [Models and Credit Costs reference](/api-reference/models#image-models) lists all current image
 models, starting credit costs, supported resolutions, plan tiers, and batch sizes.
 
@@ -283,9 +287,8 @@ See the [API reference](/api-reference/image-projects/ai-image-generator) for th
 parameters and model-specific limits.
 
 <Tip>
-  **Try this in our Google Colab Cookbook:** [Run this API with sample
-  code](https://colab.research.google.com/drive/1NTHL_lr_s-qBJ-mSecSXPzRLi9_V5JiU?usp=sharing). Just
-  add your API key.
+  The [Google Colab Cookbook](/get-started/cookbook) runs the Image Generator example
+  with **four images**. Check the settings before running the cell.
 </Tip>
 
 ## API Reference
