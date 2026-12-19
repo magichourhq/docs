@@ -32,8 +32,8 @@ description: "Generate and download your first Magic Hour image in the browser, 
 
 Prefer your terminal? [Use the CLI](#generate-from-your-terminal) to generate and download an image without writing SDK code.
 
-Already have a project ID? [Resume the same example](#resume-an-existing-project) to retrieve
-the result without starting another generation.
+Already have a project ID? [Resume the SDK or cURL example](#resume-an-existing-project)
+or [download your image with the CLI](#resume-a-cli-image) without starting a new generation.
 
 Before generating, check [model credit costs](/api-reference/models), your
 [credit balance](/api-reference/account/get-account-details), and [API billing options](/billing/overview).
@@ -1081,15 +1081,16 @@ in Bash or Zsh, `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell, or
 `set "MAGIC_HOUR_PROJECT_ID="` in Command Prompt. The examples stop if they receive an
 empty value.
 
-If the first request timed out **before you received an ID**, check
-[My Library](https://magichour.ai/my-library) before submitting again. In a production app,
+If the first submission stopped **before you received an ID**, the project may still
+have been accepted. Check [My Library](https://magichour.ai/my-library) before submitting
+again. In a production app,
 [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
 before sending the first request so you can retry it safely.
 
 ## Generate from your terminal
 
 Install `mh` using the [CLI installation instructions](https://github.com/magichourhq/magic-hour-cli#install)
-for macOS, Linux, or Windows. Then sign in through your browser and check your account and credits:
+for macOS, Linux, or Windows. Sign in through your browser and check your account and credits.
 
 ```sh
 mh login
@@ -1097,29 +1098,33 @@ mh whoami
 ```
 
 <Warning>
-  Each generation creates a new project and uses credits. The command below requests one
-  `z-image-turbo` image at `640px`, currently 5 credits. Check your balance before running it.
-  Stopping the command does not cancel a submitted project.
+  `mh image generate` creates a new project even if you set `MAGIC_HOUR_PROJECT_ID`.
+  The command below costs 5 credits. Stopping it does not cancel a submitted project.
 </Warning>
+
+To preview the request without calling the API, add `--dry-run` to the command. To submit
+the job and get its ID immediately, use `--no-wait` instead.
 
 ```sh
 mh image generate --prompt "A mountain landscape at sunrise" --model z-image-turbo --resolution 640px --count 1
 ```
 
-The CLI waits for completion, downloads the image into your current directory, and prints its
-path and project ID. No SDK project or manual polling loop is needed.
+By default the CLI waits for completion, downloads the image into your current directory
+and prints the file path and project ID.
 
-If waiting or downloading is interrupted, keep the project ID printed by the CLI. Recover the
-same project instead of running the generation command again:
+### Resume a CLI image
+
+If you used `--no-wait` or the download was interrupted, replace `PROJECT_ID` with the
+saved image ID. Wait for completion, then download the existing result.
 
 ```sh
 mh image wait PROJECT_ID
 mh image download PROJECT_ID
 ```
 
-Replace `PROJECT_ID` with your existing image project ID. These commands do not create another
-generation. An errored or canceled project cannot be resumed this way. If creation times out
-before returning an ID, check Images in your [Library](https://magichour.ai/my-library) before retrying.
+These commands read the same project. An errored or canceled project cannot be resumed.
+If the submission stopped before you received an ID, check Images in
+[My Library](https://magichour.ai/my-library) before retrying.
 
 If the download stopped after saving some files, create a new empty directory and run
 `mh image download PROJECT_ID --output RECOVERY_DIR` with that directory's path.
