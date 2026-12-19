@@ -149,8 +149,9 @@ cargo add reqwest@0.12 --features blocking
 
 import SdkInstallation from "/snippets/code-groups/sdk-installation.mdx";
 
-If you already have a Python virtual environment, use its Python to install the SDK and run
-`main.py`. Otherwise, create `.venv` in your project folder.
+The Python SDK requires Python 3.10 or later. If you already use a virtual environment,
+install the SDK and run `main.py` with its Python. Otherwise, create `.venv` in your project
+folder with the commands below.
 
 <SdkInstallation />
 
@@ -163,6 +164,21 @@ On Ubuntu/Debian, run `sudo apt-get install pkg-config libssl-dev`. See the
   server](/integration/development-and-testing#mock-server-recommended-for-development) that returns
   sample responses instantly.
 </Tip>
+
+### Run Python examples from other guides
+
+Creating `.venv` doesn't change what the `python` command runs. From the folder that
+contains `.venv`, replace the first word in commands like `python image.py` or
+`python -m pip install requests`. Keep the filename and any arguments.
+
+| Terminal | Replace `python` with | Check the installation without an API call |
+| --- | --- | --- |
+| macOS or Linux | `.venv/bin/python` | `.venv/bin/python -m pip show magic_hour` |
+| Windows PowerShell | `.\.venv\Scripts\python.exe` | `.\.venv\Scripts\python.exe -m pip show magic_hour` |
+
+If you see `python: command not found` or `ModuleNotFoundError: No module named 'magic_hour'`,
+run the check above. Look for the SDK version and a `Location` inside your project's `.venv`.
+If the package is missing, [install the SDK](#install-the-sdk) with that same Python.
 
 ## 3. Generate your first output
 
@@ -217,8 +233,10 @@ See the [image generation guide](/tools/image/image-generator) for prompt exampl
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
@@ -624,8 +642,10 @@ The final charge depends on the [actual number of frames rendered](/tools/video/
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
