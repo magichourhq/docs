@@ -117,38 +117,65 @@ For a final reference frame, set `assets.end_image_file_path` on a supported mod
 
 ### Basic Image to Video
 
+Animate this [sunset photo](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg) with a slow pan.
+The five-second `ltx-2.5` example uses `480p` with audio off. The estimate is **120 credits**.
+
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
-[set your API key](/get-started/authentication#using-api-keys). For a new video, leave
-`MAGIC_HOUR_PROJECT_ID` unset. Save the project ID printed before the script waits
-for the MP4 and downloads it to the current directory.
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `sunset.py` or `sunset.mjs`. Use the same terminal and folder for all steps.
+
+1. **Estimate for free.** Run `python sunset.py` or `node sunset.mjs` with no arguments.
+   This prints the current estimate and a unique `create` command. It doesn't start a job.
+2. **Create one video.** To spend credits, save and run the printed `create` command once.
+   It prints a project ID and a `resume` command before waiting up to ten minutes for the MP4.
+3. **Save the result.** Open the printed file path. If the wait or download stops, run the
+   printed `resume` command to [retrieve the same video](/api-reference/video-projects/get-video-details).
+
+With the [quickstart virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
+replace `python` in every command with `.venv/bin/python` on macOS or Linux or
+`.\.venv\Scripts\python.exe` in Windows PowerShell.
 
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import re
+import secrets
+import sys
+from magic_hour import Client
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if project_id is None:
+client = Client(token=token)
+settings = dict(model="ltx-2.5", resolution="480p", end_seconds=5, audio=False)
+args = sys.argv[1:]
+if not args:
+    quote = client.v1.estimate.video.list(tool="image-to-video", **settings)
+    print(f"Estimate: {quote.estimated_credits} credits")
+    print(f"To create: python sunset.py create sunset-{secrets.token_hex(16)}")
+    raise SystemExit
+
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 2 and args[0] == "create" and re.fullmatch(r"sunset-[0-9a-f]{32}", args[1]):
     project_id = client.v1.image_to_video.create(
+        **settings,
+        name="Sunset Animation",
         assets={
             "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg"
         },
         style={
             "prompt": "Sunset landscape with subtle parallax effect while panning, clouds moving cinematic depth"
         },
-        end_seconds=5,
-        name="Sunset Animation",
-        model="ltx-2.5",
-        resolution="480p",
-        audio=False,
+        request_options={"additional_headers": {"Idempotency-Key": args[1]}},
     ).id
-elif not project_id.strip():
-    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.")
+else:
+    raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 
 print(f"Project ID: {project_id}", flush=True)
+print(f"To resume: python sunset.py resume {project_id}", flush=True)
 
 result = client.v1.video_projects.check_result(
     id=project_id,
@@ -166,61 +193,77 @@ print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
+import { randomBytes } from "node:crypto";
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-if (projectId === undefined) {
-  const job = await client.v1.imageToVideo.create({
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg",
-    },
-    style: {
-      prompt:
-        "Sunset landscape with subtle camera movement, gentle parallax effect, cinematic depth",
-    },
-    endSeconds: 5,
-    name: "Sunset Animation",
-    model: "ltx-2.5",
-    resolution: "480p",
-    audio: false,
-  });
-  projectId = job.id;
-} else if (!projectId.trim()) {
-  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.");
-}
-
-console.log(`Project ID: ${projectId}`);
-
-const result = await client.v1.videoProjects.checkResult(
-  { id: projectId },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-    maxWaitSeconds: 600,
+const client = new Client({ token });
+const settings = { model: "ltx-2.5", resolution: "480p", endSeconds: 5, audio: false };
+const args = process.argv.slice(2);
+if (!args.length) {
+  const quote = await client.v1.estimate.video.list({ tool: "image-to-video", ...settings });
+  console.log(`Estimate: ${quote.estimatedCredits} credits`);
+  console.log(`To create: node sunset.mjs create sunset-${randomBytes(16).toString("hex")}`);
+} else {
+  const [action, value] = args;
+  let projectId;
+  if (args.length === 2 && action === "resume" && value.trim()) {
+    projectId = value.trim();
+  } else if (args.length === 2 && action === "create" && /^sunset-[0-9a-f]{32}$/.test(value)) {
+    const job = await client.v1.imageToVideo.create(
+      {
+        ...settings,
+        name: "Sunset Animation",
+        assets: {
+          imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg",
+        },
+        style: {
+          prompt:
+            "Sunset landscape with subtle parallax effect while panning, clouds moving cinematic depth",
+        },
+      },
+      { additionalHeaders: { "Idempotency-Key": value } }
+    );
+    projectId = job.id;
+  } else {
+    throw new Error("Run the printed create command or use resume PROJECT_ID.");
   }
-);
 
-if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
+  console.log(`Project ID: ${projectId}`);
+  console.log(`To resume: node sunset.mjs resume ${projectId}`);
+
+  const result = await client.v1.videoProjects.checkResult(
+    { id: projectId },
+    {
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
+    }
+  );
+
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
+  }
+
+  console.log(`Saved: ${result.downloadedPaths[0]}`);
+  console.log(`Credits charged: ${result.creditsCharged}`);
 }
-
-console.log(`Saved: ${result.downloadedPaths[0]}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
-The script polls for up to ten minutes. If the video is still rendering or the download
-stops, set `MAGIC_HOUR_PROJECT_ID` to the printed ID and rerun the script. It skips
-creation and [checks the same video](/api-reference/video-projects/get-video-details).
-Remove the variable from your environment before starting a new job.
+**Lost the response before you got an ID?** [Retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+by running the original `create` command with the same script and account. Its last argument
+is the request key. If the first attempt never arrived, this can start a paid job. A new
+estimate prints a different key. If you lost the command or 24 hours have passed, check
+[My Library](https://magichour.ai/my-library) first.
 
-If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
-before submitting again. In production, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-before the first request.
+Once you have an ID, you can run `python sunset.py resume PROJECT_ID` or
+`node sunset.mjs resume PROJECT_ID` with that ID. If the project failed,
+[check the error](/integration/project-errors) before trying a new request.
 
 ### Product reveal from two images
 
