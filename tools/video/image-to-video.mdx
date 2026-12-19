@@ -105,7 +105,7 @@ The motion prompt is optional. Use it to describe the movement you want:
 
 ## Model selection
 
-At five seconds and 480p, `model="default"` selects `ltx-2.5` on Free and `seedance-1.5` on paid plans. Set the model explicitly to reproduce a quoted price. The examples below set `model="ltx-2.5"` and use 120 credits for a five-second clip without audio.
+For a five-second clip at 480p, `model="default"` starts with `ltx-2.5` on Free. With a paid plan, a qualifying credit pack purchase or a successful Auto Reload, it selects `seedance-1.5`. Set the model explicitly to reproduce a quoted price. The examples below set `model="ltx-2.5"` and use 120 credits for a five-second clip without audio.
 
 Other current options include `gemini-omni-1.2`, `minimax-h3`, `seedance-2.0-mini`, `seedance-2.5`, and `veo3.1-lite`. Check the [API reference](/api-reference/video-projects/image-to-video) for each model's supported durations, resolutions, and audio settings. Audio is disabled by default. With `gemini-omni-1.2`, set `audio: true` to include audio at the same credit rate.
 
@@ -228,7 +228,7 @@ For example, the five-second `ltx-2.5` request at `480p` without audio above use
 
 ## Resolution Limits
 
-Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your subscription tier. For example, `kling-3.0` supports 4k. If you omit both `resolution` and the legacy quality override, the default is `720p`. On the Free plan, leaving `model` unset or set to `default` uses `480p` instead. When you choose a model explicitly on Free, pass a supported resolution such as `480p` for `ltx-2.5`. See [Resolution Limits](/billing/resolution-limits) for tier details.
+Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your account’s access. For example, `kling-3.0` supports 4k. If you omit both `resolution` and the legacy quality override, the default is `720p`. On Free before a qualifying purchase, leaving `model` unset or set to `default` uses `480p` instead. When you choose a model explicitly, pass a supported resolution such as `480p` for `ltx-2.5`. See [Resolution Limits](/billing/resolution-limits) for tier details.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample

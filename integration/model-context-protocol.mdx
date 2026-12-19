@@ -68,7 +68,9 @@ You need:
 
 Tool discovery is public, but every tool call requires authentication. Real generation requests
 spend Magic Hour credits, and creation tools return the credits charged with the project ID. The
-same account credits fund API and MCP generations. A qualifying credit pack purchase or successful Auto Reload unlocks premium models and resolutions in the web editor. Each generation still uses credits. API and MCP requests still follow your plan’s model and resolution limits. For prepaid Kling 3.0 use, compare the
+same account credits fund API and MCP generations. On Free, a qualifying credit pack purchase or a
+successful Auto Reload unlocks Creator-level models and resolutions on supported API and MCP tools.
+Each generation still uses credits. For prepaid Kling 3.0 use, compare the
 [annual subscription example](/billing/subscription-pricing#kling-3-0-annual-pricing-example) for
 Creator, Pro and Business, with upfront payments and full-use cost assumptions. Keep your API key
 private and never commit it to source control.
@@ -336,8 +338,9 @@ frame or changing the scene with `edit_video` costs credits.
 
 Use `plan_film` to review the shots before generating anything. Pass a `story` with
 `aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
-reports the Free tier, set `story.free` to `true` so the planner accounts for the 10-second
-limit per generated clip. Resolve any warnings before running the steps.
+reports the Free tier, set `story.free` to `true`. This tells the planner to keep each generated
+clip within 10 seconds. Buying a qualifying credit pack can unlock longer generations without
+changing the tier that `get_account_info` returns. Resolve any warnings before running the steps.
 
 Planning and assembly use no credits. Generating clips, narration or music costs credits.
 Keep the project ID from each step so you can resume a job without paying for another render.
@@ -448,10 +451,9 @@ Unless the user gives different instructions, guide the assistant to:
 
 User instructions take precedence over these defaults.
 
-For AI Image Editor, omitted `model` or `model="default"` selects a default model the account's
-plan can use. When the user hasn't chosen a model, resolution, or image count, leave them out and let
-the API choose defaults the plan can use. Keep any model, resolution, or image count the user chose.
-Available credits alone do not unlock paid-only models or larger resolutions. If a request returns
+For AI Image Editor, omitted `model` or `model="default"` selects a model your account can use. When the user hasn't chosen a model, resolution, or image count, leave them out and let
+the API choose supported defaults. Keep any model, resolution, or image count the user chose.
+A credit balance alone does not tell you which models or resolutions the account can use. If a request returns
 `plan_upgrade_required`, explain the limit and offer a model and resolution supported by the
 account, or an upgrade, before changing anything; do not retry the unchanged request. Do not
 silently change a user-selected model.
