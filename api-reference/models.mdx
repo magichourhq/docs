@@ -231,7 +231,8 @@ These endpoints use tool-specific pricing. Some rates vary by resolution or outp
 
 ### AI Image Upscaler
 
-Cost depends on `style.mode` and `scale_factor`.
+Cost depends on `style.mode` and `scale_factor`. Every account can use 2x. For 4x, you need
+a qualifying credit pack purchase, a successful Auto Reload or a paid subscription.
 
 | Mode and scale               | Credits       |
 | :--------------------------- | :------------ |
@@ -259,6 +260,13 @@ For a trimmed clip, use `end_seconds - start_seconds` to calculate the duration.
 | [Lip Sync](/api-reference/video-projects/lip-sync)                               | 1 credit/frame, doubled on `pro`                   |
 | [AI Talking Photo](/api-reference/video-projects/ai-talking-photo)               | 24 credits/second prompted, 48 realistic at 24 fps |
 | [Video to Video](/api-reference/video-projects/video-to-video)                   | 48 credits/second at 24fps                         |
+
+**Video Translator and Video Upscaler access.** On Free, you can translate 1–10 seconds at
+`480p`. A qualifying credit pack purchase, a successful Auto Reload or a paid subscription
+lets you translate up to 30 seconds and choose `720p` or `1080p`.
+
+All four Video Upscaler API resolutions (`720p`, `1080p`, `2k` and `4k`) require one of those
+purchases or a paid subscription. The 2x and 4x options are only in the web editor.
 
 Video Translator rounds the clip length up to a whole second. A 10.12-second translation at 480p
 costs 11 × 48 = 528 credits. Video Upscaler multiplies the exact length by the rate and rounds the
