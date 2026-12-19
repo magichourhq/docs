@@ -259,19 +259,22 @@ before returning a 2xx response. Deduplicate deliveries by `payload.id` and the 
 
 ### Database Update Pattern
 
-Two different events can report the same final status. In one transaction, check the saved state
-and claim the work for that project only once. A late `started` event must never move a finished
-project back to `rendering` or send a second notification.
+Two different events can report the same final status. Update the project in a transaction.
+A late `started` event must never move a finished project back to `rendering`.
 
-Track file delivery separately from generation. If the project is complete but still has no
-downloads, check `enabled` and keep the project ID for troubleshooting. Don't create another
-project to get a fresh link. Save durable file paths in your database and notify the user once
-the files are stored. Keep signed URLs out of logs.
+Track file delivery separately from generation. Allow only one active download worker per
+project. If a worker stops or a link expires, retry unfinished files by project ID. If the
+project is complete but still has no downloads, check `enabled` and keep the ID for support.
+
+Save durable file paths in your database. Mark delivery complete only after all the files
+are stored and use the project ID to prevent duplicate notifications. Keep signed URLs
+out of logs. A new generation isn't needed to refresh a link.
 
 ### Error Handling Pattern
 
-- **Create request rejected.** Handle HTTP `402` (insufficient credits) or `422` (validation)
-  in the create response. If no project was created, there's no webhook to wait for.
+- **Create request rejected.** For HTTP `402`, check the response's `code` for a credit
+  shortfall, subscription requirement or plan restriction. For `422`, correct the invalid
+  fields. If no project was created, there's no webhook to wait for.
 - **Project failed.** Read `payload.error.code` and `payload.error.message` when present.
   For `nsfw`, stop and review the content guidelines. For an unrecognized code, keep the
   project ID for support. Check `credits_charged` on the project for the updated charge.
