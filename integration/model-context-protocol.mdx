@@ -369,6 +369,11 @@ path on your computer.
 Direct public media URLs may work when they return stable raw file bytes, but uploaded Magic Hour
 `file_path` values are more reliable.
 
+For a saved image, call `list_saved_items` first. If the item has a `file_path`, pass it to
+`edit_image` in `assets.image_file_paths`. For a single image, include its `@name` in
+`style.prompt` to [use it as a reference](/tools/image/image-editor#use-a-saved-reference).
+Omit the mention to edit the photo directly. Collages count as references automatically.
+
 ## Recommended video guidance
 
 Unless the user gives different instructions, guide the assistant to:
