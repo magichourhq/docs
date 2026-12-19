@@ -94,6 +94,8 @@ Open the folder in your editor. Before saving your key, add this line to a UTF-8
 ```
 
 Choose one language below. Each script starts a new job unless you give it an existing job ID.
+If you already set `MAGIC_HOUR_API_KEY` or `MAGIC_HOUR_PROJECT_ID` in your shell, clear those
+values first. They take precedence over `.env`.
 
 <Tabs>
 <Tab title="Python">
@@ -327,6 +329,7 @@ You should see output like this:
 ### Step 2: Install Dependencies
 
 Initialize the project, enable ES modules and install the Magic Hour SDK and dotenv.
+In Windows PowerShell, use `npm.cmd` in place of `npm`.
 
 ```bash
 npm init -y
@@ -552,7 +555,7 @@ response = requests.get(url, stream=True)
 - Checks for API errors and displays helpful messages
 - Implements timeouts to prevent infinite loops
 - Checks for a key before sending the first request. To verify the key without generating an
-  image, [check your account](/get-started/authentication#using-api-keys).
+  image, use [Get account details](/api-reference/account/get-account-details).
 
 ## Using the Simpler `generate()` Function
 
