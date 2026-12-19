@@ -19,10 +19,17 @@ download. If a request has already started, [choose the next step using the ID y
   in step 1. The live example creates a paid Face Swap job.
 </Tip>
 
-Use an empty project directory with a `services` subdirectory. Choose Python or Node.js
-and [install its SDK](/get-started/quick-start#install-the-sdk). For Python, install
-`requests` with `python -m pip install requests` in the same environment. For Node.js,
-use Node.js 22 or later for the streaming example and set `"type": "module"` in `package.json`.
+Use an empty project folder with a `services` subfolder. [Install the SDK](/get-started/quick-start#install-the-sdk)
+for the language you choose.
+
+- For **Python**, install `requests` with the same Python you'll use for `main.py` and `recover.py`.
+  With the [quickstart's virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
+  run `.venv/bin/python -m pip install requests` on macOS or Linux, or
+  `.\.venv\Scripts\python.exe -m pip install requests` in Windows PowerShell.
+  Use the same path in place of `python` in every command below, including
+  `python main.py` and `python recover.py`. In an active environment, you can use
+  `python -m pip install requests` and run the commands as written.
+- For **Node.js**, set `"type": "module"` in `package.json`. The streaming example needs Node.js 22 or later.
 
 For live requests, set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables)
 in the server environment. Get a key from the [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app).
@@ -68,8 +75,10 @@ Create a client that reads the key from the environment.
 from magic_hour import Client
 import os
 
-# Initialize client with environment variable
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise RuntimeError("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 def get_client():
     """Get configured Magic Hour client"""
@@ -602,7 +611,10 @@ request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
 if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 project = client.v1.ai_image_generator.create(
     image_count=1,
     style={"prompt": "Cool image"},
@@ -679,7 +691,10 @@ request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
 if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 project = client.v1.ai_image_generator.generate(
     image_count=1,
     style={"prompt": "Cool image"},
