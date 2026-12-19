@@ -139,7 +139,7 @@ cargo new magic-hour-quickstart
 cd magic-hour-quickstart
 
 # Install the runtime and download dependencies used by the examples below
-cargo add tokio@1 --features macros,rt-multi-thread
+cargo add tokio@1 --features macros,rt-multi-thread,time
 cargo add reqwest@0.12 --features blocking
 ```
 
@@ -408,20 +408,14 @@ func main() {
 ```
 
 ```rust Rust SDK
-use magic_hour;
-use reqwest;
+use tokio::time::{sleep, timeout, timeout_at, Duration, Instant};
 
 #[tokio::main]
 async fn main() {
     // Use environment variable for security
     let api_key = std::env::var("MAGIC_HOUR_API_KEY")
         .expect("MAGIC_HOUR_API_KEY environment variable not set");
-    let http_client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .expect("Build HTTP client");
     let mut client = magic_hour::Client::default()
-        .with_client(http_client)
         .with_bearer_auth(&api_key);
 
     let project_id = match std::env::var("MAGIC_HOUR_PROJECT_ID") {
@@ -430,22 +424,26 @@ async fn main() {
             id
         }
         Err(std::env::VarError::NotPresent) => {
-            let create_res = client
-                .v1()
-                .ai_image_generator()
-                .create(magic_hour::resources::v1::ai_image_generator::CreateRequest {
-                    image_count: 1,
-                    model: Some(magic_hour::models::V1AiImageGeneratorCreateBodyModelEnum::ZImageTurbo),
-                    aspect_ratio: Some(magic_hour::models::V1AiImageGeneratorCreateBodyAspectRatioEnum::Enum169),
-                    resolution: Some(magic_hour::models::V1AiImageGeneratorCreateBodyResolutionEnum::Enum640px),
-                    style: magic_hour::models::V1AiImageGeneratorCreateBodyStyle {
-                        prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'".to_string(),
+            let create_res = timeout(
+                Duration::from_secs(30),
+                client
+                    .v1()
+                    .ai_image_generator()
+                    .create(magic_hour::resources::v1::ai_image_generator::CreateRequest {
+                        image_count: 1,
+                        model: Some(magic_hour::models::V1AiImageGeneratorCreateBodyModelEnum::ZImageTurbo),
+                        aspect_ratio: Some(magic_hour::models::V1AiImageGeneratorCreateBodyAspectRatioEnum::Enum169),
+                        resolution: Some(magic_hour::models::V1AiImageGeneratorCreateBodyResolutionEnum::Enum640px),
+                        style: magic_hour::models::V1AiImageGeneratorCreateBodyStyle {
+                            prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'".to_string(),
+                            ..Default::default()
+                        },
                         ..Default::default()
-                    },
-                    ..Default::default()
-                })
-                .await
-                .unwrap();
+                    }),
+            )
+            .await
+            .expect("Creation timed out. Check My Library before submitting again.")
+            .expect("Creation failed");
             let project_id = create_res.id;
             let credits_charged = create_res.credits_charged;
             println!("queued image with id {project_id}, spent {credits_charged} credits");
@@ -456,16 +454,20 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
-    while std::time::Instant::now() < deadline {
-        let res = client
-            .v1()
-            .image_projects()
-            .get(magic_hour::resources::v1::image_projects::GetRequest {
-                id: project_id.clone(),
-            })
-            .await
-            .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(180);
+    while Instant::now() < deadline {
+        let res = timeout_at(
+            deadline.min(Instant::now() + Duration::from_secs(30)),
+            client
+                .v1()
+                .image_projects()
+                .get(magic_hour::resources::v1::image_projects::GetRequest {
+                    id: project_id.clone(),
+                }),
+        )
+        .await
+        .expect("Status check timed out. Resume with the saved project ID.")
+        .expect("Could not read project status");
         match res.status {
             magic_hour::models::V1ImageProjectsGetResponseStatusEnum::Complete => {
                 println!("render complete!");
@@ -475,7 +477,9 @@ async fn main() {
                     .url.clone();
 
                 tokio::task::block_in_place(move || {
-                    let mut response = reqwest::blocking::get(url).unwrap();
+                    let mut response = reqwest::blocking::get(url)
+                        .map_err(reqwest::Error::without_url)
+                        .expect("Download failed. Resume with the saved project ID.");
                     let output_path = "output.png";
                     if response.status().is_success() {
                         let partial_path = format!("{output_path}.{}.part", std::process::id());
@@ -506,7 +510,7 @@ async fn main() {
             }
             _ => {
                 println!("render in progress: {}", res.status);
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                sleep(Duration::from_secs(1)).await;
             }
         }
     }
@@ -813,20 +817,14 @@ func main() {
 ```
 
 ```rust Rust SDK
-use magic_hour;
-use reqwest;
+use tokio::time::{sleep, timeout, timeout_at, Duration, Instant};
 
 #[tokio::main]
 async fn main() {
     // Use environment variable for security
     let api_key = std::env::var("MAGIC_HOUR_API_KEY")
         .expect("MAGIC_HOUR_API_KEY environment variable not set");
-    let http_client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .expect("Build HTTP client");
     let mut client = magic_hour::Client::default()
-        .with_client(http_client)
         .with_bearer_auth(&api_key);
 
     let project_id = match std::env::var("MAGIC_HOUR_PROJECT_ID") {
@@ -835,27 +833,31 @@ async fn main() {
             id
         }
         Err(std::env::VarError::NotPresent) => {
-            let create_res = client
-                .v1()
-                .face_swap()
-                .create(magic_hour::resources::v1::face_swap::CreateRequest {
-                    name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
-                    assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
-                        image_file_path: Some(
-                            "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
-                        ),
-                        video_file_path: Some(
-                            "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
-                        ),
-                        video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
+            let create_res = timeout(
+                Duration::from_secs(30),
+                client
+                    .v1()
+                    .face_swap()
+                    .create(magic_hour::resources::v1::face_swap::CreateRequest {
+                        name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
+                        assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
+                            image_file_path: Some(
+                                "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
+                            ),
+                            video_file_path: Some(
+                                "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
+                            ),
+                            video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
+                            ..Default::default()
+                        },
+                        start_seconds: 2.3,
+                        end_seconds: 8.5,
                         ..Default::default()
-                    },
-                    start_seconds: 2.3,
-                    end_seconds: 8.5,
-                    ..Default::default()
-                })
-                .await
-                .unwrap();
+                    }),
+            )
+            .await
+            .expect("Creation timed out. Check My Library before submitting again.")
+            .expect("Creation failed");
             let project_id = create_res.id;
             let credits_charged = create_res.credits_charged;
             println!("queued face swap video with id {project_id}, spent {credits_charged} estimated credits. The final charge is available after rendering.");
@@ -867,16 +869,20 @@ async fn main() {
         }
     };
 
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(600);
-    while std::time::Instant::now() < deadline {
-        let res = client
-            .v1()
-            .video_projects()
-            .get(magic_hour::resources::v1::video_projects::GetRequest {
-                id: project_id.clone(),
-            })
-            .await
-            .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(600);
+    while Instant::now() < deadline {
+        let res = timeout_at(
+            deadline.min(Instant::now() + Duration::from_secs(30)),
+            client
+                .v1()
+                .video_projects()
+                .get(magic_hour::resources::v1::video_projects::GetRequest {
+                    id: project_id.clone(),
+                }),
+        )
+        .await
+        .expect("Status check timed out. Resume with the saved project ID.")
+        .expect("Could not read project status");
         match res.status {
             magic_hour::models::V1VideoProjectsGetResponseStatusEnum::Complete => {
                 println!(
@@ -889,7 +895,9 @@ async fn main() {
                     .url.clone();
 
                 tokio::task::block_in_place(move || {
-                    let mut response = reqwest::blocking::get(url).unwrap();
+                    let mut response = reqwest::blocking::get(url)
+                        .map_err(reqwest::Error::without_url)
+                        .expect("Download failed. Resume with the saved project ID.");
                     let output_path = "output.mp4";
                     if response.status().is_success() {
                         let partial_path = format!("{output_path}.{}.part", std::process::id());
@@ -920,7 +928,7 @@ async fn main() {
             }
             _ => {
                 println!("render in progress: {}", res.status);
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                sleep(Duration::from_secs(1)).await;
             }
         }
     }
