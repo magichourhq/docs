@@ -1,5 +1,5 @@
 {
-  "name": "Magic Hour: animate a product photo",
+  "name": "Animate a product photo with Magic Hour",
   "nodes": [
     {
       "id": "1",
@@ -12,30 +12,22 @@
     {
       "id": "2",
       "name": "Magic Hour",
-      "type": "@gladiator1st/n8n-nodes-magichour.magicHour",
+      "type": "@magichourhq/n8n-nodes-magichour.magicHour",
       "typeVersion": 1,
       "position": [250, 300],
       "parameters": {
         "resource": "video",
         "operation": "imageToVideo",
-        "imageFilePath": "REPLACE_WITH_DIRECT_IMAGE_URL_OR_UPLOADED_FILE_PATH",
-        "imageToVideoPrompt": "A slow camera push toward the product on the studio background.",
-        "videoModel": "ltx-2.3",
-        "resolution": "480p",
-        "endSeconds": 1,
-        "audio": false,
-        "videoName": "Product animation",
+        "imageSource": "url",
+        "imageUrl": "",
+        "prompt": "A slow camera push toward the product on the studio background.",
+        "durationSeconds": 1,
+        "options": {
+          "model": "ltx-2.5",
+          "resolution": "480p"
+        },
         "waitForCompletion": true,
-        "additionalOptions": {
-          "pollingInterval": 10,
-          "maxWaitTime": 600
-        }
-      },
-      "credentials": {
-        "magicHourApi": {
-          "id": "MAGIC_HOUR_CREDENTIAL_ID",
-          "name": "Magic Hour API"
-        }
+        "timeoutSeconds": 600
       }
     },
     {
@@ -56,7 +48,7 @@
             {
               "id": "status-complete",
               "leftValue": "={{ $json.status }}",
-              "rightValue": "complete",
+              "rightValue": "succeeded",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -75,7 +67,7 @@
       "typeVersion": 4.2,
       "position": [750, 300],
       "parameters": {
-        "url": "={{ $json.downloads[0].url }}",
+        "url": "={{ $json.outputUrl }}",
         "options": {
           "response": {
             "response": {
@@ -93,7 +85,7 @@
       "typeVersion": 1,
       "position": [750, 500],
       "parameters": {
-        "errorMessage": "={{ \"Generation is \" + $json.status + \". Keep project ID \" + $json.id + \" and resume with Get Details. Do not create another generation to retrieve it.\" }}"
+        "errorMessage": "={{ \"Generation is \" + $json.status + \". Keep project ID \" + $json.projectId + \" and use Project → Get Status. Do not submit another generation.\" }}"
       }
     },
     {
@@ -101,11 +93,11 @@
       "name": "Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [100, 0],
+      "position": [100, -120],
       "parameters": {
-        "content": "## Setup\nSelect your API credential and replace the image field with a direct URL or uploaded file_path. A Drive share page is not an image URL.\nThis one-second ltx-2.3 example uses credits. The result is binary `data`, ready for a storage connector.\nKeep the returned project ID if execution stops; use the recovery template rather than regenerating.",
-        "height": 230,
-        "width": 550
+        "content": "## Animate a product photo\nAsk an owner or admin to install the verified **Magic Hour** node (`@magichourhq/n8n-nodes-magichour`). Select a **Magic Hour API** credential with your [API key](https://magichour.ai/developer?tab=api-keys).\n\nSet **Image URL** to a direct link to your photo. One second at 480p uses credits. Auto Reload may charge your card.\n\nOpen **Download result → Binary → data**. If the run stops, copy the project ID from the **Magic Hour** output or error into the recovery template. Repeating generation can cost credits.\n\n[MIT license](https://github.com/magichourhq/docs/blob/main/LICENSE) © Magic Hour AI.",
+        "height": 390,
+        "width": 650
       }
     }
   ],
@@ -156,5 +148,6 @@
   },
   "active": false,
   "pinData": {},
-  "tags": []
+  "tags": [],
+  "description": "Animate a product photo into a one-second video, require completion and download binary data."
 }
