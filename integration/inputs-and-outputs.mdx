@@ -687,6 +687,16 @@ You can reuse that available `file_path` in either request:
 
 **Output Storage**: Download completed outputs you want to retain and keep your own copies. Availability depends on the feature and whether the project or file has been deleted.
 
+Deleting a video, image, or audio project affects **all outputs** in that project. A successful
+`DELETE` returns `204` with no body. If you look up a deleted project by ID, its status can still
+be `complete`, but `enabled` is `false` and `downloads` is empty. Requesting fresh links won’t
+restore the files.
+
+Project deletion leaves approved templates and saved voices in place. To take down a template or
+request deletion of a specific upload, [contact support](mailto:support@magichour.ai) with your
+account email and any available project IDs or template links. See
+[how retention works](https://magichour.ai/trust).
+
 **Download URL Expiration**: Use each download's `expires_at`; retrieving a project does not guarantee another full 24 hours. If a URL expires, retrieve that same available, completed project for current URLs rather than generating again.
 
 **Web Dashboard**: All generated content appears in your [magichour.ai/my-library](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=inputs-and-outputs) dashboard.
