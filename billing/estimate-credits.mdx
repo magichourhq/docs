@@ -6,6 +6,7 @@ description: "Price an image, video and voice workflow before creating any proje
 
 You can price a workflow before uploading files or spending credits. Ask for one estimate
 per distinct set of settings, then multiply by the number of times you plan to submit it.
+Already submitted? [Add up the charges by project ID](#check-charges-by-project-id).
 
 ## Price two photos and one clip
 
@@ -117,6 +118,124 @@ The REST response field is `estimated_credits`.
   spaces. Use `len(text.encode("utf-16-le")) // 2` in Python or `text.length` in Node.js to
   count emoji correctly. Each request rounds up separately. Two 101-character requests
   cost 11 credits each. One 202-character request costs 21 credits.
+
+## Check charges by project ID
+
+Credit estimates and project charges describe different stages of a request.
+
+| When | Where to look | What the number means |
+| --- | --- | --- |
+| Before you submit | Estimate response, `estimated_credits` | A quote for the settings you supplied. No credits are reserved. |
+| When you submit | Create response, `credits_charged` | The initial amount deducted for this project. Save the returned `id` with it. |
+| After processing | Project details, `credits_charged` | The current charge for that ID, including adjustments. For video priced by frame, the actual frame count can change the amount. |
+
+If generation ends in `error`, Magic Hour returns the project credits and updates
+`credits_charged`. A timeout in your app or an interrupted download doesn’t mean generation
+failed. [Check the original project](/integration/project-errors#look-up-a-project) before
+sending another request.
+
+### Total the projects in a workflow
+
+For the [182-credit example](#price-two-photos-and-one-clip), use both image IDs, the
+video ID and the audio ID. Each project counts once, even if you downloaded it multiple
+times. Two distinct generations have separate IDs even when the prompts match.
+
+Save one script as `charges.py` or `charges.mjs` and use the API key for the account
+that created the projects. It makes one read-only request per unique type and ID,
+prints the charges and skips the total if any project is still pending.
+
+<CodeGroup>
+
+```python Python
+import os
+import sys
+from magic_hour import Client
+
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
+projects = {
+    "image": client.v1.image_projects,
+    "video": client.v1.video_projects,
+    "audio": client.v1.audio_projects,
+}
+if len(sys.argv) < 2:
+    raise SystemExit("Pass at least one image:ID, video:ID or audio:ID.")
+
+total = 0
+pending = False
+for ref in dict.fromkeys(arg.strip() for arg in sys.argv[1:]):
+    kind, _, project_id = ref.partition(":")
+    if kind not in projects or not project_id.strip() or ":" in project_id:
+        raise SystemExit(f"Expected image:ID, video:ID or audio:ID. Got {ref!r}.")
+    project = projects[kind].get(id=project_id)
+    print(f"{ref} {project.status}: {project.credits_charged} credits")
+    if project.status not in ("complete", "error", "canceled"):
+        pending = True
+    total += project.credits_charged
+
+if pending:
+    print("Some projects are unfinished. Check their status and rerun with the same IDs.")
+else:
+    print(f"Total for these projects: {total} credits")
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
+const projects = {
+  image: client.v1.imageProjects,
+  video: client.v1.videoProjects,
+  audio: client.v1.audioProjects,
+};
+const refs = new Set(process.argv.slice(2).map((arg) => arg.trim()));
+if (!refs.size) throw new Error("Pass at least one image:ID, video:ID or audio:ID.");
+
+let total = 0;
+let pending = false;
+for (const ref of refs) {
+  const [kind, id, ...extra] = ref.split(":");
+  if (!Object.hasOwn(projects, kind) || !id?.trim() || extra.length) {
+    throw new Error(`Expected image:ID, video:ID or audio:ID. Got ${ref}.`);
+  }
+  const project = await projects[kind].get({ id });
+  console.log(`${ref} ${project.status}: ${project.creditsCharged} credits`);
+  if (!["complete", "error", "canceled"].includes(project.status)) pending = true;
+  total += project.creditsCharged;
+}
+
+console.log(pending
+  ? "Some projects are unfinished. Check their status and rerun with the same IDs."
+  : `Total for these projects: ${total} credits`);
+```
+
+</CodeGroup>
+
+Keep the `image:`, `video:` and `audio:` prefixes and replace the uppercase IDs. Remove
+any arguments for projects you didn’t create. For a single video, pass only `video:VIDEO_ID`.
+
+<CodeGroup>
+
+```bash Python (macOS/Linux)
+.venv/bin/python charges.py image:PHOTO_1 image:PHOTO_2 video:VIDEO_ID audio:AUDIO_ID
+```
+
+```powershell Python (Windows)
+.\.venv\Scripts\python.exe charges.py image:PHOTO_1 image:PHOTO_2 video:VIDEO_ID audio:AUDIO_ID
+```
+
+```bash Node.js
+node charges.mjs image:PHOTO_1 image:PHOTO_2 video:VIDEO_ID audio:AUDIO_ID
+```
+
+</CodeGroup>
+
+This total covers only the IDs you supplied. Your [account balance](/api-reference/account/get-account-details)
+also reflects other projects and credit purchases.
 
 ## If the numbers differ
 
