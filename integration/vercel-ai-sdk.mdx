@@ -1,6 +1,6 @@
 ---
 title: Vercel AI SDK
-description: Generate images and videos with the Magic Hour provider for Vercel AI SDK.
+description: Estimate the cost of an image and video, generate them with the Vercel AI SDK, and recover either project by ID.
 ---
 
 The Magic Hour provider adds image generation and video generation, from text or from an image, to AI SDK 7. It handles uploads, waiting for the job and downloading the result.
@@ -8,7 +8,7 @@ The Magic Hour provider adds image generation and video generation, from text or
 ## Install
 
 ```sh
-npm install @magichourhq/ai-sdk-provider ai
+npm install @magichourhq/ai-sdk-provider ai@7
 ```
 
 Requires AI SDK 7 and Node.js 22 or newer.
@@ -19,12 +19,45 @@ Requires AI SDK 7 and Node.js 22 or newer.
 
 ## Usage
 
-Set `MAGIC_HOUR_API_KEY` in your terminal and save this as `generate.mjs`. Keep the key server-side.
+Set `MAGIC_HOUR_API_KEY` in your terminal using a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys). Keep the key server-side.
+
+### Estimate both projects
+
+Save this as `estimate.mjs` and run `node estimate.mjs`. It prices one image and a five-second animation of that image. These two requests use no credits. They don't check your balance or confirm that your plan supports the settings.
 
 ```js
-import { writeFile } from "node:fs/promises";
-import { experimental_generateVideo as generateVideo, generateImage } from "ai";
 import { magichour } from "@magichourhq/ai-sdk-provider";
+
+const image = await magichour.estimate("image", {
+  tool: "ai-image-generator",
+  model: "flux-2-klein",
+  image_count: 1,
+});
+const video = await magichour.estimate("video", {
+  tool: "image-to-video",
+  model: "ltx-2.5",
+  resolution: "480p",
+  end_seconds: 5,
+});
+
+console.log("Image credits:", image.estimated_credits);
+console.log("Video credits:", video.estimated_credits);
+console.log("Total credits:", image.estimated_credits + video.estimated_credits);
+```
+
+### Generate the image and video
+
+**This step spends credits on two projects.** Save the following as `generate.mjs`. It creates a new folder and saves each project ID as soon as Magic Hour accepts the request, before waiting for the result.
+
+```js
+import { mkdir, writeFile } from "node:fs/promises";
+import { experimental_generateVideo as generateVideo, generateImage } from "ai";
+import { createMagicHour } from "@magichourhq/ai-sdk-provider";
+
+await mkdir("magic-hour-run", { mode: 0o700 });
+const magichour = createMagicHour({
+  onProjectCreated: ({ id, kind }) => writeFile(`magic-hour-run/${kind}.txt`, id),
+});
 
 const { image } = await generateImage({
   model: magichour.image("flux-2-klein"),
@@ -35,24 +68,28 @@ const { image } = await generateImage({
 const { video } = await generateVideo({
   model: magichour.video("ltx-2.5"),
   prompt: { image: image.uint8Array, text: "A slow camera push toward the mug" },
+  duration: 5,
   providerOptions: { magichour: { resolution: "480p" } },
 });
 
-await writeFile("magic-hour-video.mp4", video.uint8Array);
+await writeFile("magic-hour-run/magic-hour-video.mp4", video.uint8Array);
 ```
 
-Run `node generate.mjs`, then open `magic-hour-video.mp4` in the same folder.
+Run `node generate.mjs`, then open `magic-hour-run/magic-hour-video.mp4`. If the folder already exists, Node.js stops with `EEXIST` before either request. Keep that folder for recovery. Use a different working directory only when you want to pay for a new pair.
 
 Keep the video resolution at `480p` on the Free plan. With `ltx-2.5` selected explicitly, leaving out the resolution defaults to `720p`. [See the resolution rules](/api-reference/video-projects/image-to-video#body-resolution).
 
 For text-to-video, pass a string prompt.
 
-Generations consume Magic Hour credits, and the provider never retries a paid request. Once a job is accepted, every error is a `MagicHourError` with its `projectId`. Retrieve that project instead of generating again. To keep the ID even if your process stops, save it in `onProjectCreated`:
+## Recover a project without generating again
 
-```ts
-import { createMagicHour } from "@magichourhq/ai-sdk-provider";
+If the script stops while waiting or downloading, open `magic-hour-run/image.txt` or `magic-hour-run/video.txt`. Use the matching ID and the same account. If saving an ID failed, check `MagicHourError.projectId`.
 
-const magichour = createMagicHour({
-  onProjectCreated: ({ id, kind }) => saveProject(id, kind),
-});
-```
+With the [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli#install) installed, replace `PROJECT_ID` with the saved ID. Run the download command once the project is complete.
+
+| Saved ID | Wait for completion | Download |
+| --- | --- | --- |
+| `image.txt` | `mh image wait PROJECT_ID` | `mh image download PROJECT_ID` |
+| `video.txt` | `mh video wait PROJECT_ID` | `mh video download PROJECT_ID` |
+
+You can also [download the same project with Node.js](/integration/inputs-and-outputs#streaming-downloads). If you don't have an ID, check [My Library](https://magichour.ai/my-library) before submitting again. The provider never retries a paid request. A timeout can leave a project running.
