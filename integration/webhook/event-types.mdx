@@ -1,67 +1,50 @@
 ---
 title: Webhook Event Types
 sidebarTitle: Event Types
-description: Complete reference of all webhook events, payloads, and when they're triggered.
+description: Match a webhook to its project, handle delayed events and recover from missing downloads or failed jobs.
 ---
 
 ## Event Structure
 
-All webhook events follow a consistent structure with two main fields:
-
-```jsonc
-{
-  "type": "event.name",
-  "payload": {
-    // Event-specific data matching API response format
-  }
-}
-```
+When you create a project, save its ID. Match it to `payload.id` in each
+[verified webhook](/integration/webhook/secure-handler). One endpoint can receive updates for
+many projects on the same account.
 
 ### Event Naming Convention
 
-Events use dot notation: `{resource}.{action}`
+The top-level `type` combines the resource (`video`, `image` or `audio`) and the action.
+Subscribe to both completion and error events for each resource you use.
 
-- **Resource**: `video`, `image`, `audio`
-- **Action**: `started`, `completed`, `errored`
+| Action | What triggered the event | Project status at that point |
+| --- | --- | --- |
+| `started` | Processing began | `rendering` |
+| `completed` | Processing succeeded | `complete` |
+| `errored` | Processing failed | `error` |
 
 <Warning>
-  **`canceled` is a job status, not a webhook event.** When a user cancels a job (for example from
-  the Magic Hour web app), the job's `status` field becomes `canceled` but no webhook fires:
-  there is no `video.canceled`, `image.canceled`, or `audio.canceled` event. If you rely on
-  webhooks alone, a canceled job never sends a final event — poll the corresponding details
-  endpoint ([video](/api-reference/video-projects/get-video-details),
-  [image](/api-reference/image-projects/get-image-details),
-  [audio](/api-reference/audio-projects/get-audio-details)) to detect cancellation.
+  A canceled project has status `canceled` and sends no cancellation event. If you need to
+  detect cancellation or an expected event never arrives, poll the project details with backoff.
 </Warning>
 
 ### Payload Format
 
-The `payload` field contains the same data structure as the corresponding API endpoint:
+`payload.type` identifies the tool, such as `AI_IMAGE`. The rest of `payload` follows the
+same schema as [video details](/api-reference/video-projects/get-video-details),
+[image details](/api-reference/image-projects/get-image-details) or
+[audio details](/api-reference/audio-projects/get-audio-details). The examples below show
+selected fields.
 
-- **Video events**: Match [`GET /v1/video-projects/:id`](/api-reference/video-projects/get-video-details)
-- **Image events**: Match [`GET /v1/image-projects/:id`](/api-reference/image-projects/get-image-details)
-- **Audio events**: Match [`GET /v1/audio-projects/:id`](/api-reference/audio-projects/get-audio-details)
-
-<Info>
-  **Consistent Data**: Webhook payloads use the exact same format as API responses, making it easy
-  to reuse your existing data handling code.
-</Info>
+<Note>
+  Magic Hour reads project details for each delivery attempt. A delayed `image.started`
+  can arrive after `image.completed` and already have `payload.status` set to `complete`.
+  [Handle the current status](#basic-event-router) even if you never saw a start event.
+</Note>
 
 ## Video Events
 
-Video events are triggered during the lifecycle of video processing jobs. All payloads match the [`GET /v1/video-projects/:id`](/api-reference/video-projects/get-video-details) response format.
-
 ### `video.started`
 
-**When triggered**: Video processing begins (job moves from `queued` to `rendering`)
-
-**Use cases**:
-
-- Update UI to show "processing" status
-- Log job start time for analytics
-- Send user notification that processing began
-
-**Key payload fields**:
+Video processing began. Show progress only if the project is still rendering.
 
 ```json
 {
@@ -80,23 +63,9 @@ Video events are triggered during the lifecycle of video processing jobs. All pa
 }
 ```
 
-<Note>
-  **Processing Time**: Video processing can take 30 seconds to several minutes depending on length
-  and complexity.
-</Note>
-
 ### `video.completed`
 
-**When triggered**: Video processing finishes successfully
-
-**Use cases**:
-
-- Download the completed video
-- Update database with completion status
-- Send user notification with download link
-- Trigger downstream workflows
-
-**Key payload fields**:
+Save the video to your storage before notifying the user.
 
 ```json
 {
@@ -124,16 +93,7 @@ Video events are triggered during the lifecycle of video processing jobs. All pa
 
 ### `video.errored`
 
-**When triggered**: Video processing fails due to an error
-
-**Use cases**:
-
-- Log error details for debugging
-- Retry processing if appropriate
-- Notify user of failure
-- Update job status in database
-
-**Key payload fields**:
+Read `payload.error.code` to decide what the user can fix.
 
 ```json
 {
@@ -144,37 +104,23 @@ Video events are triggered during the lifecycle of video processing jobs. All pa
     "downloads": [],
     "error": {
       "code": "invalid_video_file",
-      "message": "The video file contains invalid data. Please try a different file."
+      "message": "We couldn't process your video. It may be in an unsupported format or encoded in a way we can't read. Try re-exporting it as MP4 and uploading again."
     }
   }
 }
 ```
 
-**Common error codes**:
-
-- `invalid_video_file` - Corrupted or unsupported video format
-- `file_too_large` - Video file exceeds size limits
-- `insufficient_credits` - Not enough credits to process
-- `invalid_parameters` - Invalid width, height, or other parameters
-- `processing_timeout` - Processing took too long and was terminated
-
-<Info>**No Charges**: You're never charged credits when processing fails with an error.</Info>
+| Code | Next step |
+| --- | --- |
+| `invalid_video_path` | Check that the URL still opens the video directly or use the path from a finished upload. |
+| `invalid_video_file` | Re-export the video as MP4 and upload the new file. |
+| `invalid_youtube_url` | If you have permission, upload the video file directly or use a public link without age or region restrictions. |
 
 ## Image Events
 
-Image events track the lifecycle of image processing jobs. All payloads match the [`GET /v1/image-projects/:id`](/api-reference/image-projects/get-image-details) response format.
-
 ### `image.started`
 
-**When triggered**: Image processing begins (job moves from `queued` to `rendering`)
-
-**Use cases**:
-
-- Show processing indicator in UI
-- Track processing start time
-- Update job status in database
-
-**Key payload fields**:
+Image processing began. A completion or error event can be the first one you receive.
 
 ```json
 {
@@ -182,35 +128,19 @@ Image events track the lifecycle of image processing jobs. All payloads match th
   "payload": {
     "id": "clx8abc123def456ghi789",
     "status": "rendering",
-    "type": "AI_IMAGE_GENERATOR",
+    "type": "AI_IMAGE",
     "created_at": "2024-10-19T05:10:19.027Z",
-    "width": 1024,
-    "height": 1024,
-    "credits_charged": 10,
+    "image_count": 1,
+    "credits_charged": 5,
     "downloads": [],
     "error": null
   }
 }
 ```
 
-<Warning>
-  **Fast Processing**: Some image modes (like AI Image Generator) process so quickly that
-  `image.started` events may not be sent. Always handle cases where you only receive
-  `image.completed`.
-</Warning>
-
 ### `image.completed`
 
-**When triggered**: Image processing finishes successfully
-
-**Use cases**:
-
-- Download the generated image
-- Display result to user
-- Update completion status
-- Trigger post-processing workflows
-
-**Key payload fields**:
+A single project can produce multiple images. Save each file in `payload.downloads`.
 
 ```json
 {
@@ -218,7 +148,7 @@ Image events track the lifecycle of image processing jobs. All payloads match th
   "payload": {
     "id": "clx8abc123def456ghi789",
     "status": "complete",
-    "type": "AI_IMAGE_GENERATOR",
+    "type": "AI_IMAGE",
     "image_count": 1,
     "credits_charged": 5,
     "downloads": [
@@ -232,23 +162,10 @@ Image events track the lifecycle of image processing jobs. All payloads match th
 }
 ```
 
-<Info>
-  **Fast Processing**: Most image operations complete within 5-30 seconds, much faster than video
-  processing.
-</Info>
-
 ### `image.errored`
 
-**When triggered**: Image processing fails due to an error
-
-**Use cases**:
-
-- Display error message to user
-- Log error for debugging
-- Retry with different parameters
-- Update job status
-
-**Key payload fields**:
+A readable file can still fail a tool-specific check. For example, Face Swap needs a
+detectable face in the source image.
 
 ```json
 {
@@ -265,26 +182,17 @@ Image events track the lifecycle of image processing jobs. All payloads match th
 }
 ```
 
-**Common error codes**:
-
-- `no_source_face` - Face required but not detected in image
-- `invalid_file_format` - Unsupported image format
-- `file_too_large` - Image file exceeds size limits
-- `insufficient_credits` - Not enough credits for operation
-- `invalid_parameters` - Invalid dimensions or other parameters
-- `content_policy_violation` - Image violates content guidelines
-
-<Info>**No Charges**: Failed image processing never consumes credits.</Info>
+| Code | Next step |
+| --- | --- |
+| `invalid_image_path` | Check that the URL opens the image directly or use the path from a finished upload. |
+| `invalid_image_file` | Save the image as JPG or PNG and upload it again. |
+| `no_source_face` | Choose a source photo with a clearly visible face. |
 
 ## Audio Events
 
-Audio events track the lifecycle of audio processing jobs. All payloads match the [`GET /v1/audio-projects/:id`](/api-reference/audio-projects/get-audio-details) response format.
-
 ### `audio.started`
 
-**When triggered**: Audio processing begins
-
-**Key payload fields**:
+Audio processing began. Keep the project ID for the result.
 
 ```json
 {
@@ -292,7 +200,7 @@ Audio events track the lifecycle of audio processing jobs. All payloads match th
   "payload": {
     "id": "clx9audio123voice456",
     "status": "rendering",
-    "type": "AI_VOICE_GENERATOR",
+    "type": "VOICE_GENERATOR",
     "created_at": "2024-10-19T05:10:19.027Z",
     "credits_charged": 5,
     "downloads": [],
@@ -303,9 +211,7 @@ Audio events track the lifecycle of audio processing jobs. All payloads match th
 
 ### `audio.completed`
 
-**When triggered**: Audio processing finishes successfully
-
-**Key payload fields**:
+Audio processing succeeded. Save the output before the link expires.
 
 ```json
 {
@@ -327,95 +233,51 @@ Audio events track the lifecycle of audio processing jobs. All payloads match th
 
 ### `audio.errored`
 
-**When triggered**: Audio processing fails
+Check [`payload.error.code`](/webhook-reference/audio-events/audio-errored) before asking
+the user to record again. An inaccessible link can fail even when the file is valid.
 
-**Common error codes**:
-
-- `text_too_long` - Input text exceeds maximum length
-- `invalid_voice` - Requested voice not available
-- `insufficient_credits` - Not enough credits
-- `processing_timeout` - Audio generation took too long
+| Code | Next step |
+| --- | --- |
+| `invalid_audio_path` | Check that the URL still opens the audio directly or use the path from a finished upload. |
+| `invalid_audio_file` | Re-export the recording as MP3 and upload the new file. |
+| `audio_too_short` | Choose a longer recording. |
 
 ## Event Handling Patterns
 
 ### Basic Event Router
 
-```python
-async def handle_webhook_event(event):
-    event_type = event['type']
-    payload = event['payload']
+[Verify and save the event](/integration/webhook/create-handler#production-handler-examples)
+before returning a 2xx response. Deduplicate deliveries by `payload.id` and the top-level
+`type`. Then have a worker look up the project and act on `payload.status`.
 
-    match event_type:
-        # Video events
-        case 'video.started':
-            await handle_video_started(payload)
-        case 'video.completed':
-            await handle_video_completed(payload)
-        case 'video.errored':
-            await handle_video_errored(payload)
-
-        # Image events
-        case 'image.started':
-            await handle_image_started(payload)
-        case 'image.completed':
-            await handle_image_completed(payload)
-        case 'image.errored':
-            await handle_image_errored(payload)
-
-        # Audio events
-        case 'audio.started':
-            await handle_audio_started(payload)
-        case 'audio.completed':
-            await handle_audio_completed(payload)
-        case 'audio.errored':
-            await handle_audio_errored(payload)
-
-        case _:
-            print(f"Unknown event type: {event_type}")
-```
+| Status | Worker action |
+| --- | --- |
+| `draft`, `queued`, `rendering` | Update progress only if the project hasn't finished. |
+| `complete` | Save the files. If `downloads` is empty or a link expired, [retrieve the same project](/integration/inputs-and-outputs#getting-fresh-download-urls) before trying to download again. |
+| `error` | Record the error and stop waiting for a download. |
+| `canceled` | Stop waiting. You can detect this status by polling. |
 
 ### Database Update Pattern
 
-```python
-async def handle_completion_event(event):
-    payload = event['payload']
-    job_id = payload['id']
+Two different events can report the same final status. In one transaction, check the saved state
+and claim the work for that project only once. A late `started` event must never move a finished
+project back to `rendering` or send a second notification.
 
-    # Update job status in database
-    # (the payload has no completed_at field - record your own timestamp)
-    await db.execute(
-        "UPDATE jobs SET status = ?, download_url = ?, completed_at = datetime('now') WHERE magic_hour_id = ?",
-        (payload['status'], payload['downloads'][0]['url'], job_id)
-    )
-
-    # Notify user
-    await notify_user_completion(job_id)
-```
+Track file delivery separately from generation. If the project is complete but still has no
+downloads, check `enabled` and keep the project ID for troubleshooting. Don't create another
+project to get a fresh link. Save durable file paths in your database and notify the user once
+the files are stored. Keep signed URLs out of logs.
 
 ### Error Handling Pattern
 
-```python
-async def handle_error_event(event):
-    payload = event['payload']
-    error = payload['error']
-
-    # Log error details
-    logger.error(f"Job {payload['id']} failed", extra={
-        'job_id': payload['id'],
-        'error_code': error['code'],
-        'error_message': error['message'],
-        'job_type': payload['type']
-    })
-
-    # Update database
-    await db.execute(
-        "UPDATE jobs SET status = 'failed', error_code = ?, error_message = ? WHERE magic_hour_id = ?",
-        (error['code'], error['message'], payload['id'])
-    )
-
-    # Notify user of failure
-    await notify_user_error(payload['id'], error)
-```
+- **Create request rejected.** Handle HTTP `402` (insufficient credits) or `422` (validation)
+  in the create response. If no project was created, there's no webhook to wait for.
+- **Project failed.** Read `payload.error.code` and `payload.error.message` when present.
+  For `nsfw`, stop and review the content guidelines. For an unrecognized code, keep the
+  project ID for support. Check `credits_charged` on the project for the updated charge.
+- **Delivery failed.** A non-2xx response can trigger a [webhook retry](/integration/webhook/create-handler#retry-behavior).
+  This redelivers the event. It doesn't restart generation. Acknowledge an `errored` event
+  with 2xx once you've verified and durably saved it.
 
 ## Next Steps
 
