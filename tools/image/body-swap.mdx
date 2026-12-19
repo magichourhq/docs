@@ -56,29 +56,72 @@ Body Swap places the person from one image into another scene. The API combines 
 
 ## Code Example
 
-Input files must be direct URLs or `file_path` values returned by the [file upload API](/api-reference/files/generate-asset-upload-urls).
+Place the person in the tan coat into the market photo. The market is the scene to edit.
 
-```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/body-swap \
-  --header 'accept: application/json' \
-  --header 'authorization: Bearer <token>' \
-  --header 'content-type: application/json' \
-  --data '
-{
-  "name": "My Body Swap image",
-  "resolution": "640px",
-  "assets": {
-    "person_file_path": "api-assets/id/1234.png",
-    "scene_file_path": "api-assets/id/5678.png"
-  }
-}
-'
+| Field | Example input |
+| --- | --- |
+| `person_file_path` | [Person in a tan coat](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-coat-garden.jpg). This is the person to insert. |
+| `scene_file_path` | [Street market](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/man-market-street.jpg). This contains the person to replace. |
+
+For your own images, use direct URLs or [upload the files](/integration/inputs-and-outputs#upload-process)
+and use the returned `file_path` values. Only use images you have permission to edit.
+
+### Check the cost
+
+In Bash with cURL 7.76 or later, [set your API key](/get-started/authentication#environment-variables).
+This [estimate](/api-reference/image-projects/estimate-image-credits) returns **50 credits** for 640px.
+It doesn't create an image or check your balance.
+
+```bash Estimate
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/image?tool=body-swap&resolution=640px' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
 ```
+
+### Create one image
+
+Run this once for a new project and save the printed key. If you don't have `uuidgen`,
+set `body_swap_key` to a new UUID from your application.
+
+```bash Request key
+body_swap_key=$(uuidgen) && printf 'Request key: %s\n' "$body_swap_key"
+```
+
+The next request **spends 50 credits**. Run it once in the same terminal.
+
+```bash Create
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/body-swap' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${body_swap_key:?Set the saved key for this request.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "My Body Swap image",
+    "resolution": "640px",
+    "assets": {
+      "person_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-coat-garden.jpg",
+      "scene_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/man-market-street.jpg"
+    }
+  }'
+```
+
+### Save the result
+
+import ImageProjectResult from "/snippets/code-groups/image-project-result.mdx";
+
+<ImageProjectResult />
 
 ## Pricing
 
-Credit usage depends on `resolution` and starts at 50 credits for 640px. The response reports the amount in `credits_charged`. See [Billing](/billing/overview) for current rates.
+| Resolution | Credits per image |
+| --- | ---: |
+| 640px | 50 |
+| 1k | 50 |
+| 2k | 75 |
+| 4k | 150 |
+
+Use `640px` on Free. If your plan supports a larger size, change `resolution` in both
+the estimate and the create request. Check `credits_charged` in the response and see
+[Billing](/billing/overview) for current rates.
 
 ## API Reference
 

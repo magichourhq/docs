@@ -1,0 +1,33 @@
+Save the `id` from the create response. To [check the image](/api-reference/image-projects/get-image-details)
+and download it when ready, run this block in Bash with `jq` installed. Paste the **project ID**
+at the prompt. This step uses no additional generation credits.
+
+```bash Download by ID
+(
+  set -e
+  read -r -p "Image project ID: " id
+  details=$(curl -fsS --globoff --max-time 30 \
+    "https://api.magichour.ai/v1/image-projects/${id:?Enter the project ID}" \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}")
+  jq '{status, enabled, credits_charged}
+      + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
+  if url=$(jq -er 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
+    folder=$(mktemp -d ./result.XXXXXXXX)
+    curl -fsSL --max-time 120 --output-dir "$folder" --remote-name "$url"
+    printf 'Saved in %s\n' "$folder"
+  fi
+)
+```
+
+- `queued` or `rendering`. Wait a few seconds and rerun **Download by ID** with the same ID.
+- `complete`. Open the image in the new folder. If the transfer fails, rerun the download to
+  get a [fresh URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+  If there is no file, [check the project](/integration/project-errors#look-up-a-project).
+  A deleted image has `enabled: false` and no download link.
+- `error` or `canceled`. Stop polling. Check any [error code](/integration/project-errors)
+  before creating another project.
+
+If the create response never arrived, [retry the same request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+within 24 hours using the same account, endpoint, body and saved key. This can spend credits
+if the original request never reached Magic Hour. If the key is missing or expired, check
+[My Library](https://magichour.ai/my-library) before submitting again.
