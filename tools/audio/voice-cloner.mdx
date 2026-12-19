@@ -175,12 +175,16 @@ set `MAGIC_HOUR_PROJECT_ID` to that audio ID and rerun the script. It skips crea
 and [checks the same project](/api-reference/audio-projects/get-audio-details).
 Clear the variable before starting a new job.
 
+If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
+
 ### Clone Voice with URL
 
 To skip the local upload, replace `"voice_sample.mp3"` in the basic example with the
 direct HTTPS URL of your recording. Both SDKs pass the URL through to Magic Hour.
 The URL must return audio without a login and its path must end in a
-[supported extension](/api-reference/files/generate-asset-upload-urls#input-file)
+[supported extension](/integration/inputs-and-outputs#supported-file-formats)
 such as `.mp3`. Keep any signed query parameters intact and private.
 
 For a podcast intro, try the prompt “Welcome to the show! Today we're going to talk
@@ -203,6 +207,10 @@ can resume either download without repeating the other step.
 Voice cloning costs **0.1 credits per character**, rounded up to a whole credit for
 each request. [Estimate audio credits](/api-reference/audio-projects/estimate-audio-credits)
 with `tool=ai-voice-cloner` and the `character_count` of your prompt.
+
+The limit and price count UTF-16 code units, including spaces and punctuation. For an exact
+count with emoji, use `prompt.length` in JavaScript or `len(prompt.encode("utf-16-le")) // 2`
+in Python.
 
 | Prompt length               | Credits |
 | :-------------------------- | ------: |

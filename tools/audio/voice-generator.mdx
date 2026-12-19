@@ -201,6 +201,10 @@ set `MAGIC_HOUR_PROJECT_ID` to that audio ID and rerun the script. It skips crea
 and [checks the same project](/api-reference/audio-projects/get-audio-details).
 Clear the variable before starting a new job.
 
+If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
+
 ### Podcast-Style Voice
 
 For a conversational intro, change the voice ID to `cv-0002` (Wade) and the prompt to
@@ -229,6 +233,10 @@ await client.v1.files.uploadFile("speech.mp3")
 
 </CodeGroup>
 
+The example uses a two-second preview. Replace the sample video with your own
+footage and set `start_seconds` and `end_seconds` (`startSeconds` and `endSeconds` in
+Node.js) to cover the speech. Check that the video is long enough for that segment.
+
 Clear `MAGIC_HOUR_PROJECT_ID` before starting Lip Sync. It creates a separate,
 [paid video project](/tools/video/lip-sync#pricing). Keep the video ID to resume
 that step without generating the speech again.
@@ -238,6 +246,10 @@ that step without generating the speech again.
 Voice generation costs **0.1 credits per character**, rounded up to a whole credit for
 each request. [Estimate audio credits](/api-reference/audio-projects/estimate-audio-credits)
 with `tool=ai-voice-generator` and the `character_count` of your prompt.
+
+The limit and price count UTF-16 code units, including spaces and punctuation. For an exact
+count with emoji, use `prompt.length` in JavaScript or `len(prompt.encode("utf-16-le")) // 2`
+in Python.
 
 | Prompt length               | Credits |
 | :-------------------------- | ------: |
