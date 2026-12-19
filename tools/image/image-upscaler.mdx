@@ -1,14 +1,16 @@
 ---
 title: AI Image Upscaler API
 sidebarTitle: Image Upscaler
-description: Enhance image resolution and quality using AI-powered upscaling.
+description: Estimate the cost of a 2x or 4x upscale in Python or Node.js, choose a mode and save the result. Recover an existing image by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Image Upscaler enhances image resolution and quality using AI-powered upscaling technology. The API increases image size while preserving and improving details, reducing artifacts, and maintaining visual fidelity at higher resolutions.
+[Check the cost of an upscale](#basic-2x-upscaling) before submitting an image. Choose
+[2x or 4x](#scale-factor-selection) for the size and [a mode](#upscaling-modes) for how much
+the result can change. If you already have an ID, [download that project](#resume-a-download).
 
 <ToolSection
   title="AI Image Upscaler"
@@ -27,10 +29,9 @@ AI Image Upscaler enhances image resolution and quality using AI-powered upscali
 
 ## How It Works
 
-1. **Provide a source image** - Upload the image you want to upscale
-2. **Choose scale factor** - Select how much to increase resolution
-3. **API enhances the image** - AI upscales while preserving and improving details
-4. **Download the result** - Retrieve your high-resolution image
+1. Set the scale and mode in one of the examples. Run it without arguments to get a credit estimate.
+2. Use `create` to submit the source image. Save the project ID printed before polling starts.
+3. Check the saved file at the size you plan to use. For another copy, use `resume` with the same ID.
 
 ## Use Cases
 
@@ -44,16 +45,8 @@ AI Image Upscaler enhances image resolution and quality using AI-powered upscali
 
 ### Input Image Quality
 
-<Tip>
-  **Start with the best quality available** - While AI upscaling is powerful, better input produces
-  better output.
-</Tip>
-
-- **Avoid heavily compressed images** - JPEG artifacts will be amplified
-- **Use original files when possible** - Avoid screenshots of screenshots
-- **Check for existing blur** - AI can't recover details that aren't there
-
-Input images can be at most 4096×4096px.
+Use the original file when you have it. Compression artifacts and blur can become more visible
+after an upscale. Keep both input dimensions at or below **4096 pixels**.
 
 ### Scale Factor Selection
 
@@ -67,150 +60,177 @@ or a successful Auto Reload. Creator, Pro, and Business support both scale facto
 
 ### Upscaling modes
 
-Set `style.mode` to `preserve` to retain details, `balanced` to enhance them, or `creative` to reinterpret them. The default is `balanced`. An optional `style.prompt` only affects `creative` mode. The legacy `pro` mode and `style.enhancement` field are deprecated.
+| `style.mode` | When to use it | 2x | 4x |
+| --- | --- | --- | --- |
+| `preserve` | Keep the result close to the source, especially product details. | 25 credits | 100 credits |
+| `balanced` (default) | Enhance texture and detail in a photo. | 50 credits | 200 credits |
+| `creative` | Allow more reinterpretation. Only this mode uses `style.prompt`. | 50 credits | 200 credits |
+
+For new requests, use `style.mode`. The legacy `pro` value and `style.enhancement` field are deprecated.
 
 ### Image Types That Upscale Well
 
-✅ **Works great:**
-
-- Photographs with clear subjects
-- Artwork and illustrations
-- Product images
-- Portraits and faces
-
-⚠️ **May have limitations:**
-
-- Heavily compressed images (visible artifacts)
-- Very blurry images
-- Text-heavy images (use vector formats instead)
+Start with a photo, portrait or illustration with a clear subject. Compare faces, labels
+and straight edges against the original at full size. If text or logos must match exactly,
+place the original artwork over the final image at the output resolution.
 
 ## Code Examples
 
 ### Basic 2x Upscaling
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one example as `upscale.py` or `upscale.mjs`. Run it without arguments for an estimate.
+The default settings here are 2x and `balanced`. A new upscale costs **50 credits**.
+
 <CodeGroup>
 
 ```python Python
+import os
+import sys
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+source = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sea.jpg"
+scale = 2
+mode = "balanced"
 
-result = client.v1.ai_image_upscaler.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sea.jpg"
-    },
-    scale_factor=2.0,
-    style={
-        "mode": "balanced"
-    },
-    name="Image Upscaler image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
 
-if result.status == "complete":
-    print(f"✅ Upscale complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+
+def save(project_id):
+    print(f"Project ID: {project_id}", flush=True)
+    result = client.v1.image_projects.check_result(
+        id=project_id,
+        wait_for_completion=True,
+        download_outputs=True,
+        download_directory=".",
+        max_wait_seconds=600,
+    )
+    if result.status != "complete" or not result.downloaded_paths:
+        raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+    for path in result.downloaded_paths:
+        print(f"Saved: {path}")
+    print(f"Project credits: {result.credits_charged}")
+
+
+args = sys.argv[1:]
+if not args:
+    quote = client.v1.estimate.image.list(
+        tool="ai-image-upscaler", scale_factor=scale, mode=mode
+    )
+    print(f"{scale}x {mode}: {quote.estimated_credits} credits")
+elif args == ["create"]:
+    project = client.v1.ai_image_upscaler.create(
+        assets={"image_file_path": source},
+        scale_factor=scale,
+        style={"mode": mode},
+        name="Image Upscaler image",
+    )
+    save(project.id)
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    save(args[1].strip())
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const source = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sea.jpg";
+const scale = 2;
+const mode = "balanced";
 
-const result = await client.v1.aiImageUpscaler.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sea.jpg",
-    },
-    scaleFactor: 2.0,
-    style: {
-      mode: "balanced",
-    },
-    name: "Image Upscaler image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
+
+async function save(projectId) {
+  console.log(`Project ID: ${projectId}`);
+  const result = await client.v1.imageProjects.checkResult(
+    { id: projectId },
+    {
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
+    }
+  );
+  for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+  if (result.downloadErrors?.length) {
+    throw new Error(`Check the output directory and resume project ${projectId}.`);
   }
-);
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error(`Project ${projectId}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
+  }
+  console.log(`Project credits: ${result.creditsCharged}`);
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  const quote = await client.v1.estimate.image.list({
+    tool: "ai-image-upscaler", scaleFactor: scale, mode,
+  });
+  console.log(`${scale}x ${mode}: ${quote.estimatedCredits} credits`);
+} else if (args.length === 1 && args[0] === "create") {
+  const project = await client.v1.aiImageUpscaler.create({
+    assets: { imageFilePath: source },
+    scaleFactor: scale,
+    style: { mode },
+    name: "Image Upscaler image",
+  });
+  await save(project.id);
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  await save(args[1].trim());
+} else {
+  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
+}
 ```
 
 </CodeGroup>
+
+| Action | Python | Node.js |
+| --- | --- | --- |
+| Estimate only, no credits spent | `python upscale.py` | `node upscale.mjs` |
+| Submit a new upscale and save it | `python upscale.py create` | `node upscale.mjs create` |
+| Retrieve a previous upscale | `python upscale.py resume PROJECT_ID` | `node upscale.mjs resume PROJECT_ID` |
+
+With the quickstart's virtual environment, replace `python` with `.venv/bin/python` on macOS
+or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+To use your own image, change `source` to a [direct URL](/integration/inputs-and-outputs#url-requirements)
+or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
+The [estimate request](/api-reference/image-projects/estimate-image-credits) sends only the tool,
+scale and mode. It doesn't verify your image, plan or [credit balance](/api-reference/account/get-account-details).
+If you're using the [SDK mock server](/integration/development-and-testing#mock-server-recommended-for-development),
+switch to the live estimate endpoint to check prices. The mock server returns sample credit amounts.
 
 ### 4x Upscale
 
-<CodeGroup>
+Check [4x access](#scale-factor-selection) first. In the [same script](#basic-2x-upscaling),
+set `scale` to `4`. Keep the sea photo to compare both sizes, or replace `source` with
+`https://raw.githubusercontent.com/runshouse/Sample_Assets/main/eagle.jpg` to try the eagle photo.
 
-```python Python
-result = client.v1.ai_image_upscaler.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/eagle.jpg"
-    },
-    scale_factor=4.0,
-    style={
-        "mode": "balanced"
-    },
-    name="Image Upscaler image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+Run the estimate again. At 4x, `balanced` costs **200 credits** and `preserve` costs **100 credits**.
+Only run `create` if you want to spend those credits on a new image.
 
-if result.status == "complete":
-    print(f"✅ Upscale complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
+### Resume a download
 
-```javascript Node.js
-const result = await client.v1.aiImageUpscaler.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sea.jpg",
-    },
-    scaleFactor: 4.0,
-    style: {
-      mode: "balanced",
-    },
-    name: "Image Upscaler image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+Replace `PROJECT_ID` with the ID printed by `create`. The `resume` command checks
+[that image project](/api-reference/image-projects/get-image-details) and saves its files
+in the current directory. You can use it after the ten-minute polling limit, an expired
+download URL or a local write error. The credits shown belong to the original request.
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
-```
-
-</CodeGroup>
+If the request stopped before you saw an ID, check [My Library](https://magichour.ai/my-library)
+before using `create` again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
 
 ## Pricing
 
-| Scale Factor | `preserve`  | `balanced` / `creative` |
-| :----------- | :---------- | :---------------------- |
-| 2x upscale   | 25 credits  | 50 credits              |
-| 4x upscale   | 100 credits | 200 credits             |
+[Compare all six prices](#upscaling-modes) or run the [estimate command](#basic-2x-upscaling)
+with your scale and mode. Moving from 2x to 4x quadruples the credit cost for the same mode.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
