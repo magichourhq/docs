@@ -73,55 +73,79 @@ same account credits fund API and MCP generations. A qualifying credit pack purc
 Creator, Pro and Business, with upfront payments and full-use cost assumptions. Keep your API key
 private and never commit it to source control.
 
+### Set an API key in your shell
+
+For Claude Code, Codex CLI or Hermes Agent, open a private terminal. If your secret manager
+already sets `MAGIC_HOUR_API_KEY`, [connect your client](#connect-a-client). Otherwise,
+run the command for your shell and enter your key at the prompt. Your input stays hidden.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+printf 'Magic Hour API key: '
+read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
+```
+
+```powershell PowerShell
+$key = Read-Host "Magic Hour API key" -AsSecureString
+$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+```
+
+</CodeGroup>
+
+Launch your client from this terminal. Set the variable again when you open a new shell.
+
 ## Connect a client
 
 <Tabs>
 
 <Tab title="Claude">
 
-1. Open **Settings → Connectors** in Claude and add a custom connector.
-2. Name it `Magic Hour` and use `https://mcp.magichour.ai/` as the connector URL.
-3. If Claude asks for an OAuth client ID in Advanced settings, enter `magic-hour-mcp`.
-4. Select **Connect**, sign in to Magic Hour if asked, and select **Allow** on the authorization page. A **Claude connector** API key is created automatically in your [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp); delete that key there to disconnect.
-5. Enable the connector and ask Claude: `Call Magic Hour get_account_info and confirm API access without generating media.`
+1. In Claude, open **Settings → Connectors**. Select **Add** and then
+   [**Add custom connector**](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+2. Enter `https://mcp.magichour.ai/`, continue and check that the name is `Magic Hour`.
+3. Choose **OAuth**. If Claude asks how to identify the client, select
+   **Automatic registration (DCR)**. Claude registers the client for you.
+4. Select **Add**, then **Connect**. Sign in to Magic Hour and select **Allow**.
+5. Enable the connector in your chat and ask Claude to call `get_account_info` to confirm
+   API access without generating media.
 
-A returned credit balance confirms API authorization. Keep account details private.
+A returned balance confirms authorization. Keep account details private.
+To revoke access, delete the automatically created **Claude connector** key in your
+[Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp).
 
 </Tab>
 
 <Tab title="Claude Code">
 
-Add the hosted server with your API key as a bearer token:
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell). If you previously pasted a key into
+the user-level `magic-hour` entry, run `claude mcp remove --scope user magic-hour` before
+adding it again. [Rotate the key](/get-started/authentication#rotating-api-keys) if it was exposed.
+
+In Bash, Zsh or PowerShell, keep the single quotes and the variable name exactly as shown.
+Claude Code saves the variable reference and reads the key from its environment.
 
 ```bash
-claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header "Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY"
+claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header 'Authorization: Bearer ${MAGIC_HOUR_API_KEY}'
 ```
 
-Start a new Claude Code session and ask it to call `get_account_info` to confirm API access without
-generating media.
+Run `claude mcp list` and check for missing environment variables. Start Claude Code
+from the same shell and ask it to call `get_account_info` without generating media.
 
 </Tab>
 
 <Tab title="Codex CLI">
 
-Set your API key in the shell that will launch Codex:
-
-```bash macOS and Linux
-export MAGIC_HOUR_API_KEY="YOUR_MAGIC_HOUR_API_KEY"
-```
-
-```powershell PowerShell
-$env:MAGIC_HOUR_API_KEY = "YOUR_MAGIC_HOUR_API_KEY"
-```
-
-Add the hosted server:
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell), then add the hosted server and
+check the saved configuration.
 
 ```bash
 codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var MAGIC_HOUR_API_KEY
+codex mcp get magic-hour
 ```
 
-Start Codex from the same shell and ask it to call `get_account_info` to confirm API access without
-generating media.
+Check that `bearer_token_env_var` is `MAGIC_HOUR_API_KEY`. Start Codex from the same
+shell and ask it to call `get_account_info` without generating media.
 
 </Tab>
 
@@ -131,12 +155,7 @@ Install [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-starte
 and configure its model provider separately. Connect Magic Hour as a custom MCP server; no
 additional Magic Hour server or plugin is needed.
 
-Set your Magic Hour API key in the shell that will launch Hermes:
-
-```bash
-export MAGIC_HOUR_API_KEY="YOUR_MAGIC_HOUR_API_KEY"
-```
-
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell) in the shell that will launch Hermes.
 Merge this entry into `mcp_servers` in `~/.hermes/config.yaml` (or your selected profile’s config).
 Keep the `${MAGIC_HOUR_API_KEY}` placeholder literal so the key stays out of the YAML:
 
@@ -225,8 +244,8 @@ media to Magic Hour and spends Magic Hour credits; only send inputs authorized f
 ## Verify API access before generating
 
 Use `get_account_info` to confirm API access, then check eligibility for the
-intended generation. Tool discovery can work without credentials, and an invalid API key
-can still receive `pong`; the account read checks actual API authorization.
+intended generation. A client can show `Connected`, list tools or receive `pong` with
+an invalid key. A successful account read confirms authorization.
 
 `Authentication required` means the bearer token is missing. An account `401` means
 authorization failed. Check the key and the environment that launched the agent before
@@ -378,15 +397,17 @@ Check plan access and your available balance separately. See
    For images and audio, it calls `wait_for_image_project` or `wait_for_audio_project`.
 3. The wait helper stops on completion, error, cancellation or timeout. If it times out, call it
    again with the same project ID. Creating a new project can spend credits twice.
-4. Completed projects return `exact_download_urls`. Those signed URLs must be used exactly as
-   returned without removing query parameters or appending expiration metadata.
+4. Use the signed URLs in `exact_download_urls` as returned. Keep the query parameters and
+   leave expiration metadata separate. If a link expires, call `get_video_project`,
+   `get_image_project` or `get_audio_project` with the same ID. If a completed project
+   has no links, [check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
 
 Compatible clients can also receive completed media inline from the wait and download helpers.
 
-If you no longer have a video project ID, call `list_video_projects` with `status: "complete"`
-and `limit: 1` to find the most recently created video that has finished. Pass its ID to
-`get_video_project` for the download URLs. Listing existing projects starts no render and spends no
-credits.
+If you need the most recently created video that has finished, call `list_video_projects`
+with `status: "complete"` and `limit: 1`. For a specific older video, match the name and
+creation time before passing its ID to `get_video_project`. If the user asks to choose,
+show a short list. Listing projects spends no credits.
 
 ## Using input files
 
