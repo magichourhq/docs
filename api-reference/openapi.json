@@ -414,7 +414,7 @@
           {
             "name": "resolution",
             "in": "query",
-            "description": "The `resolution` of the create request. Used by `ai-image-generator`, `ai-image-editor`, `body-swap`. One of `640px`, `1k`, `2k`, `4k`. `ai-image-generator` and `ai-image-editor` default to the resolution the create request uses for your model and plan.",
+            "description": "The `resolution` of the create request. Used by `ai-image-generator`, `ai-image-editor`, `body-swap`, `head-swap`, `face-swap-photo`. One of `640px`, `1k`, `2k`, `4k`. `ai-image-generator` and `ai-image-editor` default to the resolution the create request uses for your model and plan.",
             "schema": {
               "type": "string",
               "example": "2k"
@@ -651,7 +651,7 @@
           {
             "name": "resolution",
             "in": "query",
-            "description": "The `resolution` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`, `audio-to-video`, `ai-video-translator`, `ai-video-upscaler`. `image-to-video`, `text-to-video` and `ai-video-editor` default to the resolution the create request uses for your model and plan. `ai-video-translator` defaults to `480p`.",
+            "description": "The `resolution` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`, `audio-to-video`, `ai-video-translator`, `ai-video-upscaler`, `face-swap`. `image-to-video`, `text-to-video` and `ai-video-editor` default to the resolution the create request uses for your model and plan. `ai-video-translator` and `face-swap` default to `480p`.",
             "schema": {
               "type": "string",
               "example": "720p"
@@ -6608,6 +6608,13 @@
                     "example": "My Face Swap video",
                     "default": "Face Swap - dateTime"
                   },
+                  "resolution": {
+                    "default": "480p",
+                    "type": "string",
+                    "enum": ["480p", "720p", "1080p", "4k"],
+                    "example": "480p",
+                    "description": "Defaults to 480p. 720p and higher require a paid account. Each started second is billed at the selected resolution. The source video limits output resolution."
+                  },
                   "start_seconds": {
                     "type": "number",
                     "minimum": 0,
@@ -7323,6 +7330,13 @@
                     "example": "My Lip Sync video",
                     "default": "Lip Sync - dateTime"
                   },
+                  "resolution": {
+                    "default": "480p",
+                    "type": "string",
+                    "enum": ["480p", "720p", "1080p", "4k"],
+                    "example": "480p",
+                    "description": "Defaults to 480p. 720p and higher require a paid account. Each started second is billed at the selected resolution. The source video limits output resolution."
+                  },
                   "start_seconds": {
                     "type": "number",
                     "minimum": 0,
@@ -7340,7 +7354,7 @@
                   "max_fps_limit": {
                     "type": "number",
                     "minimum": 1,
-                    "description": "Defines the maximum FPS (frames per second) for the output video. If the input video's FPS is lower than this limit, the output video will retain the input FPS. This is useful for reducing unnecessary frame usage in scenarios where high FPS is not required.",
+                    "description": "Caps the output frame rate. This does not change the price.",
                     "example": 12
                   },
                   "assets": {
@@ -7384,7 +7398,7 @@
                         "default": "lite",
                         "type": "string",
                         "enum": ["lite", "standard", "pro"],
-                        "description": "A specific version of our lip sync system, optimized for different needs.\n* `lite` -  Fast lip sync - best for simple videos. Costs 1 credit per frame of video.\n* `standard` -  Natural, accurate lip sync - best for most creators. Requires visible mouth movement in the opening seconds of the input video. Costs 1 credit per frame of video.\n* `pro` -  Premium fidelity with enhanced detail - best for professionals. Requires visible mouth movement in the opening seconds of the input video. Costs 2 credits per frame of video.\n\nIf your source is a still image, including a still image saved as a static video, use [AI Talking Photo](https://docs.magichour.ai/api-reference/video-projects/ai-talking-photo) with the original image and your audio instead.\n\nNote: `pro` is only available for users on Creator, Pro, and Business tiers.\n              ",
+                        "description": "Choose a lip sync mode. Pricing is per started second at the selected resolution.\n* `lite` - Fast lip sync - best for simple videos.\n* `standard` - Natural, accurate lip sync - best for most creators. Requires visible mouth movement in the opening seconds of the input video.\n* `pro` - Premium fidelity with enhanced detail - best for professionals. Requires visible mouth movement in the opening seconds of the input video. Requires a paid account and costs twice the standard rate.\n\nIf your source is a still image, including a still image saved as a static video, use [AI Talking Photo](https://docs.magichour.ai/api-reference/video-projects/ai-talking-photo) with the original image and your audio instead.",
                         "example": "lite"
                       }
                     },
@@ -12594,7 +12608,7 @@
     },
     "/v1/face-swap-photo": {
       "post": {
-        "description": "Create a face swap photo. Each photo costs 10 credits. The height/width of the output image depends on your subscription. Please refer to our [pricing](https://magichour.ai/pricing) page for more details",
+        "description": "Create a face swap photo. Photos start at 10 credits. Cost depends on the selected resolution.",
         "summary": "Face Swap Photo",
         "tags": ["Image Projects"],
         "parameters": [
@@ -12622,6 +12636,12 @@
                     "description": "Give your image a custom name for easy identification.",
                     "example": "My Face Swap image",
                     "default": "Face Swap - dateTime"
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "enum": ["640px", "1k", "2k", "4k"],
+                    "description": "1k and higher require a paid account. Omit this field to keep the default resolution limit and flat rate.",
+                    "example": "1k"
                   },
                   "assets": {
                     "type": "object",
@@ -12919,7 +12939,7 @@
     },
     "/v1/head-swap": {
       "post": {
-        "description": "Swap a head onto a body image. Each image costs 10 credits. Output resolution depends on your subscription; you may set `max_resolution` lower than your plan maximum if desired.",
+        "description": "Swap a head onto a body image. Images start at 10 credits. Cost depends on the selected resolution.",
         "summary": "Head Swap",
         "tags": ["Image Projects"],
         "parameters": [
@@ -12948,10 +12968,11 @@
                     "example": "My Head Swap image",
                     "default": "Head Swap - dateTime"
                   },
-                  "max_resolution": {
-                    "type": "integer",
-                    "description": "Constrains the larger dimension (height or width) of the output. Omit to use the maximum allowed for your plan (capped at 2048px). Values above your plan maximum are clamped down to your plan's maximum.",
-                    "example": 512
+                  "resolution": {
+                    "type": "string",
+                    "enum": ["640px", "1k", "2k"],
+                    "description": "1k and 2k require a paid account. This setting overrides `max_resolution`.",
+                    "example": "1k"
                   },
                   "assets": {
                     "type": "object",

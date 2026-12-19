@@ -215,9 +215,20 @@ skips creation, even if you changed the photos.
 
 ## Pricing
 
-A Face Swap Photo project costs **10 credits per image**. The API deducts credits at
-creation and refunds them if the job fails. The [live estimate](/api-reference/image-projects/estimate-image-credits)
-prices the tool without checking the files or your balance. The SDK mock server returns sample amounts.
+The example omits `resolution`. That keeps your account's default size limit and costs
+**10 credits**. To choose a size, set `resolution` at the top level of the request.
+
+| `resolution` | Credits per photo |
+| --- | ---: |
+| `640px` or `1k` | 10 |
+| `2k` | 20 |
+| `4k` | 40 |
+
+Every plan supports `640px`. For `1k` or higher, you need a paid subscription, a qualifying
+credit pack purchase or a successful Auto Reload. Pass the same resolution to the
+[live estimate](/api-reference/image-projects/estimate-image-credits) with `tool=face-swap-photo`.
+The quote checks the price only. The API charges at creation and refunds failed jobs.
+The SDK mock server returns sample amounts.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample

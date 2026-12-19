@@ -1,7 +1,7 @@
 ---
 title: Face Swap Video API
 sidebarTitle: Face Swap Video
-description: Estimate a Face Swap Video clip, choose who to replace, save the result in Python or Node.js and check the final frame-based charge.
+description: Choose who to replace, estimate the price by duration and resolution, and save your video in Python or Node.js.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
@@ -89,9 +89,9 @@ mapping](/get-started/select-faces) before submitting a clip.
 `style.version="default"` follows the recommended version over time. Set `v1` or `v2` when you need a specific version. Deprecated `width` and `height` fields do not control output resolution.
 
 <Note>
-  On Free, the output's [longest edge](/billing/resolution-limits#tools-that-still-cap-longest-edge)
-  is capped at 576px. A qualifying credit pack purchase or a successful Auto Reload raises the cap
-  to 1024px and removes the watermark. The API has no resolution preset.
+  The API uses `480p` unless you set `resolution`. For `720p`, `1080p` or `4k`, you need a paid
+  subscription, a qualifying credit pack purchase or a successful Auto Reload. The source limits
+  the output size. These purchases also remove the watermark.
 </Note>
 
 ### Two people, two replacement portraits
@@ -107,8 +107,8 @@ is a path from detection. Each `new_face` is a replacement portrait. Omit `image
 in this mode.
 
 To try the first 10 seconds of a 1080p clip, set `start_seconds = 0` and `end_seconds = 10`.
-[Check the resolution limit](/billing/resolution-limits#tools-that-still-cap-longest-edge)
-and estimate the clip before running `create`. After downloading, watch both people and
+For 1080p output, set `resolution` to `1080p` in both the [estimate](#pricing) and create requests.
+Check the price before running `create`. After downloading, watch both people and
 listen to the audio through the full clip.
 
 ```python
@@ -146,7 +146,7 @@ In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
 [set your API key](/get-started/authentication#environment-variables). Save one example as
 `swap-video.py` or `swap-video.mjs`. Run it without arguments to check the price.
-The sample covers seconds 0 to 2 and has an initial estimate of **60 credits**.
+The sample covers seconds 0 to 2 and costs **50 credits** at the default 480p.
 
 <CodeGroup>
 
@@ -286,16 +286,25 @@ before you submit the clip.
 
 ## Pricing
 
-Face Swap Video costs [1 credit per rendered frame](/api-reference/models#duration-based-endpoints).
-Resolution affects output size. The credit calculation uses the clip duration and frame rate.
+The API rounds the selected duration up to a whole second and charges for the
+[resolution you request](/api-reference/models#duration-based-endpoints). Frame rate does
+not change the price.
 
-| When | What to check |
-| --- | --- |
-| Before submitting | [Estimate video credits](/api-reference/video-projects/estimate-video-credits) uses 30 fps. A two-second clip estimates 60 credits. A ten-second clip estimates 300. |
-| After submitting | The create response reports the initial `credits_charged`. Save the project ID. |
-| After completion | Read `credits_charged` from [Get Video Details](/api-reference/video-projects/get-video-details). For example, ten seconds rendered at 24 fps cost 240 credits. |
+| `resolution` | Credits per started second | 10 seconds |
+| --- | ---: | ---: |
+| `480p` (default) | 25 | 250 |
+| `720p` | 30 | 300 |
+| `1080p` | 35 | 350 |
+| `4k` | 40 | 400 |
 
-The estimate uses the time range without checking the files, your plan or your balance.
+[Estimate video credits](/api-reference/video-projects/estimate-video-credits) with
+`tool=face-swap` and the same `start_seconds`, `end_seconds` and `resolution` you plan to submit.
+For example, seconds 2.3 to 8.5 cover 6.2 seconds. At 480p, that costs **7 × 25 = 175 credits**.
+A quote doesn't check your files, plan or balance.
+
+Save the project ID and the upfront `credits_charged`. You can check the charge again in
+[Get Video Details](/api-reference/video-projects/get-video-details).
+
 The [SDK mock server](/integration/development-and-testing#mock-server-recommended-for-development)
 returns a sample video and credit amounts. Its clip can differ in length and content from
 your input. Use the live estimate endpoint to price your clip.

@@ -45,8 +45,8 @@ Before generating, check [model credit costs](/api-reference/models), your
 3. **Generate your first output** - Make an API call and download the result
 
 <Note>
-  The image example costs 5 credits. The face swap video example has an initial estimate of
-  186 credits. To check your key and balance without generating media, use
+  The image example costs 5 credits. The face swap video example costs
+  175 credits at 480p. To check your key and balance without generating media, use
   [Get Account Details](/api-reference/account/get-account-details).
 </Note>
 
@@ -188,7 +188,7 @@ and spends credits. Save the ID as soon as it appears in your terminal.
 | Example | What you get | Credit estimate | Typical wait |
 | --- | --- | --- | --- |
 | Generate image | One widescreen image from a prompt | 5 credits | 5–30 seconds |
-| Face swap video | A 6.2-second clip from the sample video | 186 credits | 2–5 minutes |
+| Face swap video | A 6.2-second clip from the sample video | 175 credits | 2–5 minutes |
 
 Each example checks the [image](/api-reference/image-projects/get-image-details) or
 [video](/api-reference/video-projects/get-video-details) project until it finishes or the
@@ -629,12 +629,12 @@ file downloaded successfully to output.png
 
 </Tab>
 
-<Tab title="Face swap video (186 credits estimated)">
+<Tab title="Face swap video (175 credits)">
 
-The sample uses the segment from 2.3 to 8.5 seconds. The
-[video estimate](/api-reference/video-projects/estimate-video-credits) uses 30 frames per
-second for Face Swap, which gives 186 credits for 6.2 seconds. The source clip is 24 fps.
-The final charge depends on the [actual number of frames rendered](/tools/video/face-swap-video#pricing).
+The sample uses seconds 2.3 to 8.5. [Face Swap Video](/tools/video/face-swap-video#pricing)
+rounds 6.2 seconds up to 7 and charges 25 credits per second at the default 480p.
+The [video estimate](/api-reference/video-projects/estimate-video-credits) is **175 credits**
+regardless of the source frame rate.
 
 <CodeGroup>
 
@@ -778,7 +778,7 @@ func main() {
 		}
 
 		projectID = createRes.Id
-		fmt.Printf("queued video with id %s, spent %d estimated credits. The final charge is available after rendering.\n", createRes.Id, createRes.CreditsCharged)
+		fmt.Printf("queued video with id %s, spent %d credits.\n", createRes.Id, createRes.CreditsCharged)
 	} else {
 		fmt.Printf("Checking project %s\n", projectID)
 	}
@@ -880,7 +880,7 @@ async fn main() {
             .expect("Creation request failed. Check My Library before submitting again.");
             let project_id = create_res.id;
             let credits_charged = create_res.credits_charged;
-            println!("queued face swap video with id {project_id}, spent {credits_charged} estimated credits. The final charge is available after rendering.");
+            println!("queued face swap video with id {project_id}, spent {credits_charged} credits.");
             project_id
         }
         _ => {
@@ -997,7 +997,7 @@ if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
     project_id=$(echo "$create_response" | jq -er '.id')
     credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
 
-    echo "queued face swap video with id $project_id, spent $credits_charged estimated credits. The final charge is available after rendering."
+    echo "queued face swap video with id $project_id, spent $credits_charged credits."
 else
     project_id="${MAGIC_HOUR_PROJECT_ID:?Set this to a saved ID or unset it to start a new project.}"
     echo "Checking project $project_id"
