@@ -1,7 +1,7 @@
 ---
 title: AI Meme Generator API
 sidebarTitle: Meme Generator
-description: Create AI-generated memes using popular templates and custom topics.
+description: Create a meme with a specific or random template, turn on web search for timely topics and download the result by project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
@@ -75,170 +75,165 @@ Popular templates work best with their intended formats:
 
 ### Web Search Option
 
-Use `search_web` in the Python SDK and `searchWeb` in Node.js or raw JSON.
-
-- Enable web search when your topic references current events or trends.
-- Leave web search disabled, the default, for topics that don't need current context.
-- Web search may add slight processing time but improves relevance
+Web search is off by default. For current events, set `style.search_web` to `True`
+in Python or `style.searchWeb` to `true` in Node.js or raw JSON. Leave it off for
+jokes that already have all the context they need.
 
 ## Code Examples
 
 ### Basic Meme Generation
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `meme.py` or `meme.mjs`. Run **one** command for the example you want.
+Each new meme costs **10 credits**. Running all three examples costs **30 credits** per language.
+
+| Template | Web search | Python | Node.js |
+| --- | --- | --- | --- |
+| Drake Hotline Bling | Off | `python meme.py basic` | `node meme.mjs basic` |
+| [Random](#random-template) | Off | `python meme.py random` | `node meme.mjs random` |
+| [Two Buttons](#with-web-search) | On | `python meme.py search` | `node meme.mjs search` |
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+Start with `basic` for a debugging joke. To write your own, change the `topic` in that
+example. Save the project ID printed before the script waits for the image.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.ai_meme_generator.generate(
-    style={
-        "search_web": False,
-        "template": "Drake Hotline Bling",
-        "topic": "When the code finally works after hours of debugging"
-    },
-    name="Code Works Meme",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("basic", "random", "search"):
+    if args[0] == "basic":
+        name = "Code Works Meme"
+        template = "Drake Hotline Bling"
+        topic = "When the code finally works after hours of debugging"
+    elif args[0] == "random":
+        name = "Stove Meme"
+        template = "Random"
+        topic = "Forgetting to turn the stove off at 2am"
+    else:
+        name = "AI Controversy Meme"
+        template = "Two Buttons"
+        topic = "The latest controversy in AI image generation"
 
-if result.status == "complete":
-    print(f"✅ Meme complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+    project = client.v1.ai_meme_generator.create(
+        name=name,
+        style={"template": template, "topic": topic, "search_web": args[0] == "search"},
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose basic, random, search, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiMemeGenerator.generate(
-  {
-    style: {
-      searchWeb: false,
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["basic", "random", "search"].includes(args[0])) {
+  const examples = {
+    basic: {
+      name: "Code Works Meme",
       template: "Drake Hotline Bling",
       topic: "When the code finally works after hours of debugging",
     },
-    name: "Code Works Meme",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+    random: {
+      name: "Framework Meme",
+      template: "Random",
+      topic: "Developers and shiny new frameworks",
+    },
+    search: {
+      name: "AI Trends Meme",
+      template: "Two Buttons",
+      topic: "Latest tech trends in AI development",
+    },
+  };
+  const { name, template, topic } = examples[args[0]];
+  const project = await client.v1.aiMemeGenerator.create({
+    name,
+    style: { template, topic, searchWeb: args[0] === "search" },
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose basic, random, search, or resume followed by the project ID.");
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
 ### Random Template
 
-<CodeGroup>
-
-```python Python
-result = client.v1.ai_meme_generator.generate(
-    style={
-        "search_web": False,
-        "template": "Random",
-        "topic": "Forgetting to turn the stove off at 2am"
-    },
-    name="Stove Meme",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Meme complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
-
-```javascript Node.js
-const result = await client.v1.aiMemeGenerator.generate(
-  {
-    style: {
-      searchWeb: false,
-      template: "Random",
-      topic: "Developers and shiny new frameworks",
-    },
-    name: "Framework Meme",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`✅ Downloaded to: ${result.downloadedPaths}`);
-```
-
-</CodeGroup>
+Use `random` when the joke works in multiple formats. The API picks a template for
+each new project. The Python example uses the stove topic and the Node.js example uses
+new frameworks. To download the same meme again, use [resume](#resume-a-download).
+Running `random` again can give you a different template and costs another 10 credits.
 
 ### With Web Search
 
-<CodeGroup>
+Use `search` for a timely **Two Buttons** meme. The Python example uses AI image
+generation news and the Node.js example uses AI development trends. Only this option
+sets the web search flag to `true`. Review the caption and any facts before sharing.
 
-```python Python
-result = client.v1.ai_meme_generator.generate(
-    style={
-        "search_web": True,
-        "template": "Two Buttons",
-        "topic": "The latest controversy in AI image generation"
-    },
-    name="AI Controversy Meme",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+### Resume a download
 
-if result.status == "complete":
-    print(f"✅ Meme complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
+Copy the project ID printed before polling. Replace `ID` below with that value.
 
-```javascript Node.js
-const result = await client.v1.aiMemeGenerator.generate(
-  {
-    style: {
-      searchWeb: true,
-      template: "Two Buttons",
-      topic: "Latest tech trends in AI development",
-    },
-    name: "AI Trends Meme",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+| Python | Node.js |
+| --- | --- |
+| `python meme.py resume ID` | `node meme.mjs resume ID` |
 
-console.log(`✅ Downloaded to: ${result.downloadedPaths}`);
-```
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
 
-</CodeGroup>
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another meme.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 

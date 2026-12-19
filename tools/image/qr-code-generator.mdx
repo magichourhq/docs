@@ -1,14 +1,15 @@
 ---
 title: AI QR Code Generator API
 sidebarTitle: QR Code Generator
-description: Create visually appealing, artistic QR codes that maintain functionality.
+description: Turn a URL or text into a QR code, choose a style and check the saved image before you print it.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI QR Code Generator creates visually appealing, artistic QR codes that maintain full functionality while incorporating custom designs, colors, and artistic elements. The API generates QR codes that blend seamlessly with branding and creative designs.
+Set `content` to the URL or text you want to encode. Use a preset or describe the artwork
+separately. The API returns an image project ID you can use to retrieve the finished code.
 
 <ToolSection
   title="AI QR Code Generator"
@@ -27,10 +28,10 @@ AI QR Code Generator creates visually appealing, artistic QR codes that maintain
 
 ## How It Works
 
-1. **Provide QR content** - Enter the URL or text for the QR code
-2. **Describe the style** - Use a text prompt to describe the visual design
-3. **API generates the QR code** - AI creates an artistic QR code that still scans
-4. **Download and test** - Retrieve and verify your QR code works
+1. Choose the final URL or text and [check its size](#content-guidelines).
+2. Pick a preset or write a style prompt.
+3. [Create the QR code](#basic-qr-code-generation) and save the project ID.
+4. Download the image and [test it at the size people will scan](#ensuring-scannability).
 
 ## Use Cases
 
@@ -64,126 +65,158 @@ AI QR Code Generator creates visually appealing, artistic QR codes that maintain
 
 ### Ensuring Scannability
 
-- **Test every generated QR code** - Always verify it scans before using
-- **Maintain contrast** - Lighter backgrounds with darker patterns work best
-- **Avoid over-complexity** - Very busy designs may reduce scan reliability
-- **Use error correction** - The AI maintains error correction for reliability
+1. Open the saved image and scan it with a second device. For a URL, open the link and
+   confirm the destination and any campaign parameters. For text, compare the decoded text
+   with what you sent.
+2. Repeat the scan on the final layout. If you're printing menus, for example, test a
+   printed copy at the actual size before printing the full batch.
+3. If the code won't scan, try a larger image or a simpler, higher-contrast design.
+   If it scans but opens the wrong page, correct `content` and create a new code.
 
 ### Content Guidelines
 
-| Content Type | Example                | Best Practice                    |
-| :----------- | :--------------------- | :------------------------------- |
-| URLs         | `https://yoursite.com` | Use short URLs or URL shorteners |
-| Text         | Contact info           | Keep text concise                |
-| vCards       | Contact cards          | Minimize data for smaller codes  |
+The limit is **1,273 UTF-8 bytes** for the whole `content` string, including query parameters
+and line breaks. Some characters use several bytes. For example, `café` takes 5 bytes.
+Both scripts below check the byte count before submitting.
+
+| Content | What to include |
+| --- | --- |
+| URL | A complete address with `https://`, such as `https://magichour.ai` |
+| Text | The exact message you want the scanner to display |
+| vCard | The contact fields you need, with the vCard line breaks intact |
 
 ## Code Examples
 
 ### Basic QR Code Generation
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `qr.py` or `qr.mjs`. Run `python qr.py basic` for watercolor or
+`node qr.mjs basic` for ocean waves. Each command creates one image for **0 credits**.
+
+Both examples encode `https://magichour.ai`. Replace `content` with the exact URL
+you want people to open. Changing the style or project name leaves the destination unchanged.
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.ai_qr_code_generator.generate(
-    content="https://magichour.ai",
-    style={"art_style": "Watercolor"},
-    name="Brand QR Code",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ QR code complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("basic", "custom"):
+    content = "https://magichour.ai"
+    if len(content.encode("utf-8")) > 1273:
+        raise SystemExit("Shorten the QR content to 1,273 UTF-8 bytes or less.")
+    art_style = "Watercolor" if args[0] == "basic" else (
+        "Studio Ghibli style scene of Shibuya streets at rush hour"
+    )
+    project = client.v1.ai_qr_code_generator.create(
+        content=content,
+        style={"art_style": art_style},
+        name="Brand QR Code" if args[0] == "basic" else "City QR Code",
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose basic, custom, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiQrCodeGenerator.generate(
-  {
-    content: "https://yourwebsite.com",
-    style: {
-      artStyle: "Ocean waves with blue and teal colors, flowing organic patterns",
-    },
-    name: "Brand QR Code",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["basic", "custom"].includes(args[0])) {
+  const content = "https://magichour.ai";
+  if (Buffer.byteLength(content, "utf8") > 1273) {
+    throw new Error("Shorten the QR content to 1,273 UTF-8 bytes or less.");
   }
-);
+  const artStyle = args[0] === "basic"
+    ? "Ocean waves with blue and teal colors, flowing organic patterns"
+    : "Elegant gold and black art deco patterns";
+  const project = await client.v1.aiQrCodeGenerator.create({
+    content,
+    style: { artStyle },
+    name: args[0] === "basic" ? "Brand QR Code" : "Event QR Code",
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose basic, custom, or resume followed by the project ID.");
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
+);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
 ### Custom Prompt
 
-<CodeGroup>
+Run `python qr.py custom` for a city scene or `node qr.mjs custom` for a gold and black
+art deco design. Each command creates a new image with the same content.
 
-```python Python
-result = client.v1.ai_qr_code_generator.generate(
-    content="https://openai.com",
-    style={
-        "art_style": "Studio Ghibli style scene of Shibuya streets at rush hour",
-    },
-    name="OpenAI QR Code",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+For your own design, change the prompt in `art_style` (Python or raw JSON) or `artStyle`
+(Node.js). You can also use a [preset](/api-reference/image-projects/ai-qr-code-generator)
+such as `Watercolor`, `Ink Landscape` or `Winter Village`.
+[Scan the new image](#ensuring-scannability) before distributing it.
 
-if result.status == "complete":
-    print(f"✅ QR code complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
+### Resume a download
 
-```javascript Node.js
-const result = await client.v1.aiQrCodeGenerator.generate(
-  {
-    content: "https://event.example.com/tickets",
-    style: {
-      artStyle: "Elegant gold and black art deco patterns",
-    },
-    name: "Event QR Code",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+Copy the project ID printed before polling. Replace `ID` below with that value.
 
-console.log(`✅ Downloaded to: ${result.downloadedPaths}`);
-```
+| Python | Node.js |
+| --- | --- |
+| `python qr.py resume ID` | `node qr.mjs resume ID` |
 
-</CodeGroup>
+The `resume` command checks the same project and saves the result when available.
+It doesn't create a new QR code.
+
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another QR code.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
-
-<Tip>**Free** - Each QR code costs 0 credits.</Tip>
 
 | Output    | Credits          |
 | :-------- | :--------------- |
