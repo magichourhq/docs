@@ -215,12 +215,14 @@ const result = await client.v1.imageProjects.checkResult(
   }
 );
 
+for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+if (result.downloadErrors?.length) {
+  throw new Error(`A download failed. Check the output directory and resume project ${projectId}.`);
+}
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
   throw new Error(`Project ${projectId}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
 }
 
-for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
-if (result.downloadErrors?.length) throw new Error(`Some downloads failed for ${projectId}.`);
 console.log(`Credits charged: ${result.creditsCharged}`);
 ```
 
@@ -254,7 +256,10 @@ export MAGIC_HOUR_PROJECT_ID
 ```
 
 ```powershell PowerShell
-$env:MAGIC_HOUR_PROJECT_ID = Read-Host "Saved image project ID"
+do {
+  $savedId = Read-Host "Saved image project ID"
+} until (-not [string]::IsNullOrWhiteSpace($savedId))
+$env:MAGIC_HOUR_PROJECT_ID = $savedId.Trim()
 ```
 
 </CodeGroup>
@@ -267,7 +272,8 @@ $env:MAGIC_HOUR_PROJECT_ID = Read-Host "Saved image project ID"
 | No project ID | Check My Library first. A new request can spend credits again. |
 
 For a new generation, clear the saved ID with `unset MAGIC_HOUR_PROJECT_ID` in Bash or Zsh,
-or `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell. An empty ID stops the script.
+or `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell. Keep SDK errors private because
+they can contain signed download URLs.
 
 ## Pricing
 
