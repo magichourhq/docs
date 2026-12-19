@@ -284,10 +284,8 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/image-to-vi
   }'
 ```
 
-If the response never arrives, [retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-with the saved key, same account, endpoint and unchanged body. If the API rejected the end
-frame, check [model, resolution and duration support](#model-selection) before trying
-a corrected request with a new key.
+If the API rejected the end frame, check [model, resolution and duration support](#model-selection)
+before trying a corrected request with a new key.
 
 #### Download by project ID
 
