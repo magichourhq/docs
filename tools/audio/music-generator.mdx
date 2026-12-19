@@ -1,0 +1,195 @@
+---
+title: AI Music Generator API
+sidebarTitle: Music Generator
+description: Generate instrumental music or a song with custom or AI-written lyrics. Save the track in Python or Node.js and resume downloads by audio project ID.
+---
+
+import { ToolSection } from "/snippets/tool-section.mdx";
+
+[Create a 15-second track](#create-and-save-a-track) for **15 credits**, or
+[download an existing track](#resume-a-download) using its audio project ID.
+
+## Choose what the track should sound like
+
+Put the genre, mood and instruments in `style.prompt`. Use `style.lyrics` for the words
+you want sung. For spoken narration, use [Voice Generator](/tools/audio/voice-generator).
+
+| You want | `style.instrumental` | `style.lyrics` |
+| --- | --- | --- |
+| Background music without vocals | `true` | Omit it. The API ignores lyrics in this mode. |
+| A song with your own words | `false` | Provide the lyrics as a string. Use `\n` between lines. |
+| A song with generated lyrics | `false` (default) | Omit it or leave it blank. |
+
+Set `duration` to a whole number from **15 to 300 seconds**. Each requested second costs
+**1 credit**, so the 120-second example in the [API reference](/api-reference/audio-projects/ai-music-generator)
+costs 120 credits. [Estimate the cost](/api-reference/audio-projects/estimate-audio-credits)
+before changing the length.
+
+## Create and save a track
+
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one example as `music.py` or `music.mjs` in a writable directory. Then
+[choose one command](#run-the-example) to create a track.
+
+<CodeGroup>
+
+```python Python
+import os
+import sys
+from magic_hour import Client
+
+vocals = {"prompt": "Dreamy synthwave with warm bass and soft vocals", "instrumental": False}
+styles = {
+    "instrumental": {"prompt": "Mellow piano with soft brushed drums", "instrumental": True},
+    "custom": {**vocals, "lyrics": "City lights are fading..."},
+    "generated": vocals,
+}
+
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 1 and args[0] in styles:
+    job = client.v1.ai_music_generator.create(
+        duration=15,
+        style=styles[args[0]],
+        name="First music track",
+    )
+    project_id = job.id
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+else:
+    raise SystemExit("Choose instrumental, custom, generated or resume PROJECT_ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.audio_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    download_outputs=True,
+    download_directory=".",
+    max_wait_seconds=600,
+)
+
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No audio saved. {result.error or ''}")
+
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const vocals = { prompt: "Dreamy synthwave with warm bass and soft vocals", instrumental: false };
+const styles = {
+  instrumental: { prompt: "Mellow piano with soft brushed drums", instrumental: true },
+  custom: { ...vocals, lyrics: "City lights are fading..." },
+  generated: vocals,
+};
+
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 1 && Object.hasOwn(styles, args[0])) {
+  const job = await client.v1.aiMusicGenerator.create({
+    duration: 15,
+    style: styles[args[0]],
+    name: "First music track",
+  });
+  projectId = job.id;
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else {
+  throw new Error("Choose instrumental, custom, generated or resume PROJECT_ID.");
+}
+
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.audioProjects.checkResult(
+  { id: projectId },
+  {
+    waitForCompletion: true,
+    downloadOutputs: true,
+    downloadDirectory: ".",
+    maxWaitSeconds: 600,
+  }
+);
+
+for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+if (result.downloadErrors?.length) {
+  throw new Error(`Check the output directory and resume project ${projectId}.`);
+}
+if (result.status !== "complete" || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. No audio saved. ${result.error?.message ?? ""}`);
+}
+
+console.log(`Project credits: ${result.creditsCharged}`);
+```
+
+</CodeGroup>
+
+### Run the example
+
+Run **one** command below. Each creates a new track and costs **15 credits** with these settings.
+
+| Track | Python | Node.js |
+| --- | --- | --- |
+| Piano and brushed drums | `python music.py instrumental` | `node music.mjs instrumental` |
+| Custom lyrics (replace the line in `custom`) | `python music.py custom` | `node music.mjs custom` |
+| Generated lyrics with the same synthwave prompt | `python music.py generated` | `node music.mjs generated` |
+
+Save the project ID printed before polling starts. The script polls for up to ten minutes,
+then prints the path of each audio file it saves. Change the prompt, lyrics or duration in
+the script before creating another track.
+
+<Note>
+  The [SDK mock server](/integration/development-and-testing#mock-server-recommended-for-development)
+  uses sample audio and credit values. You may hear speech and see a different credit
+  amount. Use it to check file handling. A live request generates music from your settings.
+</Note>
+
+## Resume a download
+
+If the script stopped, a link expired or the file is missing, replace `PROJECT_ID` with
+the printed **audio project ID**. Run the command from a writable directory.
+
+<CodeGroup>
+
+```bash Python
+python music.py resume PROJECT_ID
+```
+
+```bash Node.js
+node music.mjs resume PROJECT_ID
+```
+
+</CodeGroup>
+
+The `resume` command only calls [Get Audio Details](/api-reference/audio-projects/get-audio-details)
+and downloads available files. The credits shown belong to the original project.
+
+- **Still queued or rendering?** Keep the same ID. [Processing time](/api-reference/processing-times) varies.
+- **Complete but no file?** Check `downloads`. If it's empty and `enabled` is `false`, the track was deleted.
+  Otherwise, check [My Library](https://magichour.ai/my-library) and your local write permissions.
+- **Error or canceled?** Stop polling and check the returned error before creating a new track.
+- **No ID after a timeout?** Check [My Library](https://magichour.ai/my-library) before submitting
+  again. For automatic retries, [set an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+  before the first request.
+
+Keep signed download links private. To process the audio without loading it all into memory,
+[stream it to disk](/integration/inputs-and-outputs#streaming-downloads).
+
+## API reference
+
+<ToolSection
+  title="AI Music Generator"
+  productSlug="ai-music-generator"
+  apiSlug="ai-music-generator"
+  type="audio"
+/>

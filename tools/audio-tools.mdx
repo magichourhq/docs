@@ -1,9 +1,10 @@
 ---
 title: Audio Tools
-description: Explore music generation, voice generation, and voice cloning APIs.
+description: Choose a voice for narration, clone a voice from a recording or generate music with or without lyrics using the Magic Hour API.
 ---
 
-Use Magic Hour's audio tools to generate music, synthesize speech from text, or create a reusable voice from a reference recording.
+Choose the sound you need. For speech, start with a preset voice or a recording you
+have permission to use. For a soundtrack, start with a description of the music.
 
 <CardGroup cols={2}>
   <Card title="AI Voice Generator" icon="waveform" href="/tools/audio/voice-generator">
@@ -12,9 +13,9 @@ Use Magic Hour's audio tools to generate music, synthesize speech from text, or 
   <Card
     title="AI Music Generator"
     icon="music"
-    href="/api-reference/audio-projects/ai-music-generator"
+    href="/tools/audio/music-generator"
   >
-    Generate a 15–300 second track from a description, with optional lyrics or instrumental output.
+    Create a track with instruments only, your own lyrics or generated lyrics.
   </Card>
   <Card title="AI Voice Cloner" icon="microphone-lines" href="/tools/audio/voice-cloner">
     Clone a voice from a reference audio sample.
@@ -23,44 +24,16 @@ Use Magic Hour's audio tools to generate music, synthesize speech from text, or 
 
 ## Music generation
 
-Music costs 1 credit per requested second. Set `duration` and `style.prompt`; use
-`style.instrumental: true` for music without vocals, or supply `style.lyrics` for custom lyrics.
-
-The create response returns a project ID. Keep it and poll
-[Get Audio Details](/api-reference/audio-projects/get-audio-details) until the project is
-`complete`, then retrieve the result from `downloads`.
+[Choose a music style](/tools/audio/music-generator#choose-what-the-track-should-sound-like)
+before sending the [create request](/api-reference/audio-projects/ai-music-generator).
+Set `style.instrumental` to `true` for backing music. For a song, set it to `false` and
+supply `style.lyrics` or leave the words to the model.
 
 ### Create and save a track
 
-After [setting up your API key and Python SDK](/get-started/quick-start), run this example to save
-a 15-second instrumental track for 15 credits.
+[Run the Python or Node.js example](/tools/audio/music-generator#create-and-save-a-track)
+to save 15 seconds of mellow piano and brushed drums for **15 credits**. Music costs
+1 credit per requested second, from 15 to 300 seconds.
 
-```python Python
-from os import getenv
-from magic_hour import Client
-
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
-
-job = client.v1.ai_music_generator.create(
-    duration=15,
-    style={"prompt": "Mellow piano with soft brushed drums", "instrumental": True},
-    name="First music track",
-)
-print(f"Project ID: {job.id}", flush=True)
-
-result = client.v1.audio_projects.check_result(
-    id=job.id,
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory=".",
-    max_wait_seconds=600,
-)
-
-if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {job.id}: {result.status}. No audio saved. {result.error or ''}")
-
-print(f"Saved: {result.downloaded_paths[0]}")
-```
-
-If waiting or downloading stops, use [Get Audio Details](/api-reference/audio-projects/get-audio-details)
-with the printed project ID to retrieve the same track.
+If you already have an audio project ID, [resume the download](/tools/audio/music-generator#resume-a-download)
+without creating another track.
