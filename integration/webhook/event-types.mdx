@@ -239,7 +239,8 @@ the user to record again. An inaccessible link can fail even when the file is va
 | Code | Next step |
 | --- | --- |
 | `invalid_audio_path` | Check that the URL still opens the audio directly or use the path from a finished upload. |
-| `invalid_audio_file` | Re-export the recording as MP3 and upload the new file. |
+| `invalid_audio_file` | Check for clear speech in the first 30 seconds for [Voice Cloner](/tools/audio/voice-cloner#fix-a-recording-error). For an encoding problem, export and upload a new MP3 even if the original plays locally. |
+| `voice_reference_no_speech` | [Trim the reference recording](/tools/audio/voice-cloner#voice-sample-requirements) to start with the speaker. Keep the script unchanged. |
 | `audio_too_short` | Choose a longer recording. |
 
 ## Event Handling Patterns
