@@ -76,7 +76,36 @@ a sign-in page.
 | `invalid_video_file` | Check playback through the requested end time. Re-export as MP4 and upload the new file. |
 | `invalid_audio_file` | Listen to the file. Re-export as MP3 and upload the new file. |
 | `empty_file`, `upload_failed` | Confirm that the local file has data and the [upload](/integration/inputs-and-outputs#upload-process) finished successfully. |
-| `invalid_youtube_url` | If you have permission, upload the original video file or use a supported public YouTube link. |
+| `invalid_youtube_url` | [Switch to an audio or video file](#replace-a-youtube-source) if Magic Hour couldn't fetch the YouTube source. |
+
+### Replace a YouTube source
+
+A link can play in your browser and still fail when Magic Hour tries to fetch it. If you
+keep using YouTube, use a public video without age or region restrictions. If you have
+permission to use the original file, you can supply it directly.
+
+1. [Look up the project](#look-up-a-project). If it's still `queued` or `rendering`, keep
+   tracking that ID. If it failed, check which input the tool needs below.
+2. [Upload the file](/integration/inputs-and-outputs#upload-process) and copy its `file_path`
+   after the upload finishes. You can also use a [direct file URL](/integration/inputs-and-outputs#url-requirements).
+   A watch page won't work as a file URL.
+3. Remove `assets.youtube_url`. In the REST request, change the fields for your tool.
+
+| Tool | What to put in `assets` |
+| --- | --- |
+| [Animation](/api-reference/video-projects/animation) | Set `audio_source` to `"file"` and put the soundtrack in `audio_file_path`. Keep `image_file_path` if you supplied a starting image. |
+| [Face Swap Video](/api-reference/video-projects/face-swap-video) | Set `video_source` to `"file"` and put the clip in `video_file_path`. Keep the replacement portrait. For selected faces, [run detection on this file](/get-started/select-faces#detect-faces-on-the-target) and update `face_mappings`. |
+| [Lip Sync](/api-reference/video-projects/lip-sync) | Set `video_source` to `"file"` and put the clip in `video_file_path`. Keep `audio_file_path` for the separate replacement speech. |
+| [Video to Video](/api-reference/video-projects/video-to-video) | Set `video_source` to `"file"` and put the clip in `video_file_path`. For [v3](/tools/video/video-to-video#version-3-inputs), keep `initial_image_path` and check the new clip's dimensions and frame rate. |
+
+For a silent Animation, set `assets.audio_source` to `"none"` and omit `assets.audio_file_path`.
+Set `style.prompt_type` to `"custom"` and supply `style.prompt`. The `use_lyrics` and
+`ai_choose` options require audio.
+
+Check that the requested time range fits the new file. Submitting the corrected request
+starts a new project and can spend credits. If you use
+[idempotency keys](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys),
+use a new key for the changed input.
 
 ## Faces and subjects
 
