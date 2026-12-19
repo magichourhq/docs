@@ -582,7 +582,7 @@ Magic Hour accepted a job.
 | --- | --- |
 | A project ID | [Retrieve that video, image or audio project](#option-2-polling-good-for-simple-use-cases). For the Face Swap example, set `MAGIC_HOUR_PROJECT_ID` to the ID and rerun the same file. The request key is no longer needed. |
 | No ID, but you sent an `Idempotency-Key` less than 24 hours ago | Use the same account, endpoint, body and key. In step 5, restore the original `MAGIC_HOUR_REQUEST_ID`, leave `MAGIC_HOUR_PROJECT_ID` unset and rerun the file unchanged. If the first request was accepted, the API returns its ID. Otherwise this can create the job and spend credits. |
-| No ID and no original key, or 24 hours have passed | Check [My Library](https://magichour.ai/my-library). If you cannot identify the original job, its outcome is unknown. Stop automatic retries. A new request can spend credits again. |
+| No ID and no original key, or 24 hours have passed | For a video, [find the video ID](/integration/project-errors#find-a-missing-video-id) by submission time, type and name. For any project, check [My Library](https://magichour.ai/my-library). If you cannot identify the original job, its outcome is unknown. Stop automatic retries. A new request can spend credits again. |
 | A completed project with a failed download | [Retrieve the same project's files](/integration/inputs-and-outputs#getting-fresh-download-urls) and keep the full signed URL private. |
 
 Keys are shared across **all video, image and audio creation endpoints on the account**.

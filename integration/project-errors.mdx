@@ -10,7 +10,7 @@ you whether the generation failed. A second submission can spend more credits.
 | What you received | Next step |
 | --- | --- |
 | The API rejected a request with HTTP 400, 401, 402 or 422 | Check the response `code` and `message` when present. [Fix the request](/get-started/quick-start#http-error-codes) before resubmitting. |
-| The create request timed out or returned a server error without an ID | [Recover the original request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) with the key saved before submission. If you have no key or 24 hours have passed, check [My Library](https://magichour.ai/my-library) before starting another project. |
+| The create request timed out or returned a server error without an ID | [Recover the original request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) with the key saved before submission. If you have no key or 24 hours have passed, [find the video ID](#find-a-missing-video-id) or check [My Library](https://magichour.ai/my-library) first. |
 | A project ID, even if the SDK stopped waiting | [Read the project](#look-up-a-project). The GET can succeed with HTTP 200 while the project's own `status` is `error`. |
 | A [verified webhook](/integration/webhook/secure-handler) | Use `payload.id` to look up the project. For an errored event, check `payload.error.code`. [Webhook delivery retries](/integration/webhook/create-handler#retry-behavior) resend the notification. |
 
@@ -62,6 +62,81 @@ See the full response for
 If a completed project has no files, check `enabled`. A deleted project has `enabled: false`.
 For an active project, check the same ID again. If there are still no files,
 [contact support](#when-to-contact-support).
+
+## Find a missing video ID
+
+If you lost the create response, [list your recent videos](/api-reference/video-projects/list-video-projects)
+before submitting again. This read-only request costs no generation credits. Use the
+[API key](/get-started/authentication#environment-variables) for the account that submitted the job.
+
+The list starts with the newest videos and excludes deleted ones. Leave the status filter
+off while you search. A job that timed out in your app may still be queued or rendering.
+
+Choose one example. In Bash or Zsh with cURL 7.76+, press **Enter** at the first prompt. For an
+[installed SDK](/get-started/quick-start#install-the-sdk), save the script as
+`videos.py` or `videos.mjs` and run `python videos.py` or `node videos.mjs`.
+Use the [Python interpreter from your project](/get-started/quick-start#run-python-examples-from-other-guides).
+
+<CodeGroup>
+
+```bash cURL
+(
+  printf 'Cursor (Enter for the first page): ' >&2
+  read -r cursor || exit 1
+  query=(--data-urlencode "limit=20")
+  if [[ -n "$cursor" ]]; then
+    query+=(--data-urlencode "cursor=$cursor")
+  fi
+  curl -sS --fail-with-body --max-time 30 --get \
+    'https://api.magichour.ai/v1/video-projects' \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+    "${query[@]}"
+)
+```
+
+```python Python
+import os
+import sys
+from magic_hour import Client
+
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+
+client = Client(token=token)
+options = {"cursor": sys.argv[1]} if len(sys.argv) > 1 else {}
+page = client.v1.video_projects.list(limit=20, **options)
+print(page.model_dump_json(by_alias=True, indent=2))
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+
+const client = new Client({ token });
+const page = await client.v1.videoProjects.list({ limit: 20, cursor: process.argv[2] });
+console.log(JSON.stringify(page, null, 2));
+```
+
+</CodeGroup>
+
+1. **Match the submission.** Compare `created_at` (`createdAt` in Node.js), `type` and
+   `name` against your request. A name can be empty or shared by several jobs. Don't
+   assume the first item belongs to your request.
+2. **Check older videos.** If `next_cursor` (`nextCursor` in Node.js) has a value, pass it
+   unchanged at the cURL prompt or as the last argument in `python videos.py CURSOR` or
+   `node videos.mjs CURSOR`. Stop at `null`. Use the cursor only for pagination.
+3. **Use the matching `id`.** [Check the project](#look-up-a-project) or
+   [save its MP4](/get-started/starter-recipes#recover-a-result-without-generating-again).
+   The list itself contains no download links.
+
+If several jobs match or you can't find the video, check [My Library](https://magichour.ai/my-library)
+and any [verified webhook](/integration/webhook/secure-handler) for the original request.
+A missing match doesn't prove the request failed. Stop automatic retries while the outcome
+is uncertain. For images and audio, use the library or the project ID in the verified
+webhook's `payload.id`.
 
 ## Files and links
 
