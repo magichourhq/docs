@@ -119,6 +119,7 @@ $env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
 ```
 
 ```cmd Windows Command Prompt
+set "MAGIC_HOUR_API_KEY="
 set /p "MAGIC_HOUR_API_KEY=Magic Hour API key: "
 ```
 
@@ -173,13 +174,14 @@ Invoke-RestMethod -Uri "https://api.magichour.ai/v1/account" -Headers $headers |
 ```
 
 ```cmd Windows Command Prompt
-curl.exe -fsS -o NUL "https://api.magichour.ai/v1/account" -H "Authorization: Bearer %MAGIC_HOUR_API_KEY%" && echo Key verified
+if not defined MAGIC_HOUR_API_KEY echo Set MAGIC_HOUR_API_KEY first.
+if defined MAGIC_HOUR_API_KEY curl.exe -fsS -o NUL "https://api.magichour.ai/v1/account" -H "Authorization: Bearer %MAGIC_HOUR_API_KEY%" -w "HTTP %{http_code}\n"
 ```
 
 </CodeGroup>
 
-A valid key returns your plan and credit balance in the SDKs and PowerShell, `HTTP 200` in
-Bash or Zsh, or `Key verified` in Command Prompt. Zero credits still means the key works.
+A valid key returns your plan and credit balance in the SDKs and PowerShell or `HTTP 200`
+with cURL. Zero credits still means the key works.
 If you get [`401 Unauthorized`](#401-unauthorized), check the key before creating a job.
 
 ## Security Best Practices
