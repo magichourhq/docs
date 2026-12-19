@@ -1,36 +1,32 @@
 ---
 title: Adding API to Your App
-description: Complete guide to integrating Magic Hour APIs into your production application.
+description: Submit a generation once, recover an interrupted request, and download the result with Python or Node.js.
 ---
 
-This guide provides the essential concepts and patterns for integrating Magic Hour APIs into your production application. You'll learn the API workflow, project structure, and production-ready patterns.
+Build a server-side Face Swap workflow that can recover from a lost response or an interrupted
+download. If a request has already started, [choose the next step using the ID you have](#safe-retries-with-idempotency-keys).
 
 ## What you'll accomplish
 
-By the end of this guide, you'll have:
-
-- ✅ Secure API integration setup
-- ✅ Complete create → poll → download workflow
-- ✅ Robust error handling
-- ✅ Production-ready patterns
+- Save a unique request key **before** you submit a job.
+- Save the Magic Hour project ID **as soon as** the API accepts it.
+- Check that project and download its result without submitting a second job.
 
 ## Before you start
 
 <Tip>
-  Complete the [Quick Start Guide](/get-started/quick-start) first to get familiar with basic API
-  calls.
+  To try this walkthrough without spending credits, [use the mock client](#free-testing-with-mock-server)
+  in step 1. The live example creates a paid Face Swap job.
 </Tip>
 
-**Prerequisites:**
+Use an empty project directory with a `services` subdirectory. Choose Python or Node.js
+and [install its SDK](/get-started/quick-start#install-the-sdk). For Python, install
+`requests` with `python -m pip install requests` in the same environment. For Node.js,
+use Node.js 22 or later for the streaming example and set `"type": "module"` in `package.json`.
 
-- API key from [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app)
-- Your preferred SDK installed or direct HTTP client ready
-- For the Python download examples, install `requests` with `python -m pip install requests`.
-
-<Warning>
-  **Security:** Never expose your API key in client-side code. Always keep it secure on your server
-  to prevent unauthorized usage.
-</Warning>
+For live requests, set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables)
+in the server environment. Get a key from the [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app).
+Keep it out of client-side code.
 
 ### Official SDK packages
 
@@ -41,74 +37,29 @@ By the end of this guide, you'll have:
 
 ## Integration overview
 
-Choose the workflow that matches what you are building:
-
-- **Start with `generate()`** for quick scripts and prototypes. It creates the job, polls for
-  completion, and can download the output for you.
-- **Use `create()` with webhooks or background polling** for production apps. It returns immediately
-  so your server can track multiple jobs without holding requests open.
-
-This guide uses the production `create()` workflow. If you are still learning the API, complete the
-[Quick Start](/get-started/quick-start) with `generate()` first.
-
-Magic Hour APIs follow a simple 3-step pattern that applies to all content generation:
-
-### Step 1: Create Job
-
-**Purpose:** Submit your generation request to the API
-
-**Relevant APIs:**
-
-- **Video APIs:** `POST /v1/face-swap`, `POST /v1/lip-sync`, `POST /v1/animation`, `POST /v1/text-to-video`, etc.
-- **Image APIs:** `POST /v1/ai-image-generator`, `POST /v1/face-swap-photo`, `POST /v1/ai-headshot-generator`, etc.
-- **Audio APIs:** `POST /v1/ai-voice-generator`
-
-The response contains the project `id` and `credits_charged`. Retrieve project details to check its status.
-
-```python Python SDK
-from magic_hour import Client
-import os
-
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
-
-# 1. Create job
-print("Creating face swap job...")
-create_res = client.v1.face_swap.create(
-    name="My face swap",
-    assets={
-        "image_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-        "video_file_path": "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
-        "video_source": "file"
-    },
-    start_seconds=0.0,
-    end_seconds=10.0,
-)
-print(f"Job created with ID: {create_res.id}, credits: {create_res.credits_charged}")
-```
+Use `generate()` for a short script that waits for a result. In an application, `create()`
+returns the project ID so your server can handle other requests while Magic Hour renders.
 
 ### Production application pattern
 
-**Best for:** Web apps, APIs, multiple concurrent jobs
-
-```python
-# Use create() + polling/webhooks for control
-create_res = client.v1.face_swap.create(...)
-job_id = create_res.id
-
-# Store job in database for tracking
-save_job_to_database(job_id, user_id, status="queued")
-
-# Use webhooks or background polling
-return {"job_id": job_id, "status": "processing"}
-```
+1. Store the request body, endpoint, submission time and a fresh UUID in your database for
+   each job. Send that UUID in the [`Idempotency-Key` header](#safe-retries-with-idempotency-keys).
+2. When the API returns `id` and `credits_charged`, save them on that job. Use the ID to
+   track the [video](/api-reference/video-projects/get-video-details),
+   [image](/api-reference/image-projects/get-image-details) or
+   [audio](/api-reference/audio-projects/get-audio-details) project.
+3. Handle completion in a [webhook](/integration/webhook/overview) or a background worker.
+   Save the file before marking the job ready for your user.
 
 ## Step-by-step integration guide
 
-Let's build a complete face swap integration step by step:
+Choose one language and save each snippet in the file named at the top. Steps 2 and 3
+share a file. The example runs one job from your terminal and prints the project ID so
+you can save it. In a service, pass each job's own IDs from your database.
 
 ### Step 1: Set up the API client
 
-**What this does:** Creates a configured Magic Hour client for making API calls
+Create a client that reads the key from the environment.
 
 <CodeGroup>
 
@@ -118,7 +69,7 @@ from magic_hour import Client
 import os
 
 # Initialize client with environment variable
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 
 def get_client():
     """Get configured Magic Hour client"""
@@ -129,7 +80,9 @@ def get_client():
 // services/magichour.js
 import { Client } from "magic-hour";
 
-// Initialize client with environment variable
+if (!process.env.MAGIC_HOUR_API_KEY) {
+  throw new Error("Set MAGIC_HOUR_API_KEY in this terminal.");
+}
 const client = new Client({
   token: process.env.MAGIC_HOUR_API_KEY,
 });
@@ -143,7 +96,8 @@ export function getClient() {
 
 ### Step 2: Create the job
 
-**What this does:** Submits a face swap request and gets a project ID to track progress
+Pass the key saved for this job to `create()`. Keep that key with the original inputs in
+case the API accepts the request but the response never arrives.
 
 <CodeGroup>
 
@@ -151,8 +105,10 @@ export function getClient() {
 # services/video_processor.py
 from .magichour import get_client
 
-def create_face_swap(face_image_url, video_url, start_time=0.0, end_time=10.0):
+def create_face_swap(face_image_url, video_url, request_id, start_time=0.0, end_time=10.0):
     """Create a face swap job and return project ID"""
+    if not request_id or not request_id.strip():
+        raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the key saved for this job.")
     client = get_client()
 
     # Submit job to Magic Hour API
@@ -165,6 +121,7 @@ def create_face_swap(face_image_url, video_url, start_time=0.0, end_time=10.0):
         },
         start_seconds=start_time,
         end_seconds=end_time,
+        request_options={"additional_headers": {"Idempotency-Key": request_id}},
     )
 
     return {
@@ -177,20 +134,25 @@ def create_face_swap(face_image_url, video_url, start_time=0.0, end_time=10.0):
 // services/videoProcessor.js
 import { getClient } from "./magichour.js";
 
-export async function createFaceSwap(faceImageUrl, videoUrl, startTime = 0.0, endTime = 10.0) {
+export async function createFaceSwap(faceImageUrl, videoUrl, requestId, startTime = 0, endTime = 10) {
+  if (!requestId?.trim()) {
+    throw new Error("Set MAGIC_HOUR_REQUEST_ID to the key saved for this job.");
+  }
   const client = getClient();
 
-  // Submit job to Magic Hour API
-  const createRes = await client.v1.faceSwap.create({
-    name: "Face swap job",
-    assets: {
-      imageFilePath: faceImageUrl,
-      videoFilePath: videoUrl,
-      videoSource: "file",
+  const createRes = await client.v1.faceSwap.create(
+    {
+      name: "Face swap job",
+      assets: {
+        imageFilePath: faceImageUrl,
+        videoFilePath: videoUrl,
+        videoSource: "file",
+      },
+      startSeconds: startTime,
+      endSeconds: endTime,
     },
-    startSeconds: startTime,
-    endSeconds: endTime,
-  });
+    { additionalHeaders: { "Idempotency-Key": requestId } }
+  );
 
   return {
     projectId: createRes.id,
@@ -203,7 +165,8 @@ export async function createFaceSwap(faceImageUrl, videoUrl, startTime = 0.0, en
 
 ### Step 3: Monitor job status
 
-**What this does:** Checks if the job is complete and handles different status states
+Append this function to `services/video_processor.py` or `services/videoProcessor.js` from
+step 2. It reads the same project each time.
 
 <CodeGroup>
 
@@ -254,94 +217,72 @@ export async function checkJobStatus(projectId) {
 </CodeGroup>
 
 If a status request fails, the project's remote status is unknown. Keep its original ID and
-check it again before submitting another generation; a network failure does not mean the
+check it again before submitting another generation. A network failure does not mean the
 render failed. Use the [recovery recipe](/get-started/starter-recipes#recover-a-result-without-generating-again)
 to retrieve a video without creating a new job.
 
 ### Step 4: Download results
 
-**What this does:** Downloads the generated video when the job completes successfully
+The file helper streams each output to a temporary file. It moves the file into place
+only after the download succeeds, so a failed retry leaves a previous copy intact.
+Use the signed URL exactly as returned. Keep it out of logs and send no API key to
+the file host.
 
 <CodeGroup>
 
 ```python Python
 # services/file_manager.py
-import requests
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import requests
 
-def download_video(download_info, project_id, output_dir="./downloads"):
-    """Download completed video to local storage"""
-    # Create output directory if it doesn't exist
-    Path(output_dir).mkdir(exist_ok=True)
-
-    filename = f"face_swap_{project_id}.mp4"
-    filepath = Path(output_dir) / filename
+def download_result(download, filename, output_dir="./downloads"):
+    folder = Path(output_dir)
+    target = folder / filename
+    folder.mkdir(parents=True, exist_ok=True)
 
     try:
-        with requests.get(download_info.url, stream=True, timeout=60) as response:
-            response.raise_for_status()
-            with TemporaryDirectory(dir=output_dir) as temp_dir:
-                partial_path = Path(temp_dir) / filename
-                with partial_path.open("wb") as file:
-                    for chunk in response.iter_content(chunk_size=8192):
+        with requests.get(download.url, stream=True, timeout=60) as response:
+            if response.status_code != 200:
+                raise RuntimeError(f"Download returned HTTP {response.status_code}")
+            with TemporaryDirectory(dir=folder) as temp:
+                partial = Path(temp) / "output.part"
+                with partial.open("wb") as file:
+                    for chunk in response.iter_content(chunk_size=64 * 1024):
                         file.write(chunk)
-                partial_path.replace(filepath)
-
-        return {
-            "success": True,
-            "filepath": str(filepath),
-            "size_bytes": filepath.stat().st_size
-        }
-    except Exception as e:
-        return {
-            "success": False,
-            "error": str(e)
-        }
+                if not partial.stat().st_size:
+                    raise RuntimeError("Empty download")
+                partial.replace(target)
+    except requests.RequestException:
+        raise RuntimeError("Download interrupted. Retrieve the project again.") from None
+    return target
 ```
 
-```typescript Node.js
+```javascript Node.js
 // services/fileManager.js
-import fs from "fs";
-import path from "path";
+import { createWriteStream } from "node:fs";
+import { mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 
-export async function downloadVideo(downloadInfo, projectId, outputDir = "./downloads") {
-  // Create output directory if it doesn't exist
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-
-  const filename = `face_swap_${projectId}.mp4`;
-  const filepath = path.join(outputDir, filename);
-
+export async function downloadResult(download, filename, outputDir = "./downloads") {
+  await mkdir(outputDir, { recursive: true });
+  const target = join(outputDir, filename);
+  const temp = await mkdtemp(join(outputDir, ".download-"));
   try {
-    // Download the video file
-    const response = await fetch(downloadInfo.url);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    const response = await fetch(download.url).catch(() => {
+      throw new Error("Download interrupted. Retrieve the project again.");
+    });
+    if (response.status !== 200 || !response.body) {
+      throw new Error(`Download returned HTTP ${response.status}`);
     }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const tempDir = fs.mkdtempSync(path.join(outputDir, ".face-swap-"));
-    try {
-      const partialPath = path.join(tempDir, "video.mp4");
-      fs.writeFileSync(partialPath, Buffer.from(arrayBuffer));
-      fs.renameSync(partialPath, filepath);
-    } finally {
-      fs.rmSync(tempDir, { recursive: true, force: true });
-    }
-
-    const stats = fs.statSync(filepath);
-    return {
-      success: true,
-      filepath,
-      sizeBytes: stats.size,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error.message,
-    };
+    const partial = join(temp, "output.part");
+    await pipeline(response.body, createWriteStream(partial));
+    if (!(await stat(partial)).size) throw new Error("Empty download");
+    await rename(partial, target);
+    return target;
+  } finally {
+    await rm(temp, { recursive: true, force: true });
   }
 }
 ```
@@ -350,31 +291,70 @@ export async function downloadVideo(downloadInfo, projectId, outputDir = "./down
 
 ### Step 5: Put it all together
 
-**What this does:** Combines all steps into a complete workflow function
+The first **live** run submits a 10-second Face Swap with the public samples below. The
+[initial estimate](/api-reference/video-projects/estimate-video-credits) is **300 credits**.
+The final charge depends on the rendered frame count.
 
-These examples use the public sample media above. The first run starts a Face Swap job and uses
-credits. If polling or downloading stops, set `MAGIC_HOUR_PROJECT_ID` to the printed ID and rerun
-the example to continue that project.
+For an existing job, [check which ID to use](#safe-retries-with-idempotency-keys).
+For a **new job**, generate a UUID once and save it with your inputs and submission
+time. Leave `MAGIC_HOUR_PROJECT_ID` unset.
+
+<CodeGroup>
+
+```bash Python
+python -c "import uuid; print(uuid.uuid4())"
+```
+
+```bash Node.js
+node -p "require('node:crypto').randomUUID()"
+```
+
+</CodeGroup>
+
+Enter the saved UUID in the same terminal. Keep the original value for retries of this
+job within 24 hours.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+printf 'Saved request UUID: '
+read -r MAGIC_HOUR_REQUEST_ID && export MAGIC_HOUR_REQUEST_ID
+```
+
+```powershell PowerShell
+$env:MAGIC_HOUR_REQUEST_ID = Read-Host "Saved request UUID"
+```
+
+</CodeGroup>
+
+Save `main.py` or `main.js` in the project root. Run `python main.py` or `node main.js` there
+and save the printed project ID. On success, look in `downloads` for the MP4.
+If saving fails, keep the ID and [retry the download](#option-2-polling-good-for-simple-use-cases).
+The recovery command can't start another job.
 
 <CodeGroup>
 
 ```python Python
 # main.py - Complete workflow
 from services.video_processor import create_face_swap, check_job_status
-from services.file_manager import download_video
+from services.file_manager import download_result
 import os
 import time
 
-def process_face_swap(face_image_url, video_url, project_id=None):
+def process_face_swap(face_image_url, video_url, *, project_id=None, request_id=None):
     """Complete face swap workflow"""
     print("🚀 Starting face swap...")
 
     # Step 1: Create the job
-    if not project_id:
-        job = create_face_swap(face_image_url, video_url)
+    if project_id is not None:
+        project_id = project_id.strip()
+        if not project_id:
+            raise ValueError("MAGIC_HOUR_PROJECT_ID is empty. Set it to the saved project ID.")
+    if project_id is None:
+        job = create_face_swap(face_image_url, video_url, request_id)
         project_id = job["project_id"]
-        print(f"Credits charged: {job['credits_charged']}")
-    print(f"Project ID: {project_id}")
+        print(f"Initial credits: {job['credits_charged']}")
+    print(f"Project ID: {project_id}", flush=True)
 
     # Step 2: Wait for completion
     print("⏳ Waiting for completion...")
@@ -384,20 +364,16 @@ def process_face_swap(face_image_url, video_url, project_id=None):
 
         if status['status'] == 'complete':
             if not status["downloads"]:
-                print(f"Project {project_id} is complete. Check the same ID for a download link.")
+                print(f"Project {project_id} is complete but has no download link. Check My Library.")
                 return None
 
             # Step 3: Download result
-            result = download_video(status['downloads'][0], project_id)
-            if result['success']:
-                print(f"📁 Video downloaded: {result['filepath']}")
-                return result['filepath']
-            else:
-                print(f"❌ Download failed: {result['error']}")
-                return None
+            path = download_result(status["downloads"][0], f"face_swap_{project_id}.mp4")
+            print(f"Saved {path}")
+            return path
 
-        elif status['status'] in ('error', 'canceled'):
-            print(f"❌ Job failed: {status['error']}")
+        elif status['status'] in ('draft', 'error', 'canceled'):
+            print(f"Project {project_id}: {status['status']}. {status['error'] or ''}")
             return None
 
         time.sleep(5)  # Wait 5 seconds before checking again
@@ -411,22 +387,29 @@ if __name__ == "__main__":
         "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
         "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
         project_id=os.getenv("MAGIC_HOUR_PROJECT_ID"),
+        request_id=os.getenv("MAGIC_HOUR_REQUEST_ID"),
     )
+    if result is None:
+        raise SystemExit(1)
 ```
 
 ```typescript Node.js
 // main.js - Complete workflow
 import { createFaceSwap, checkJobStatus } from "./services/videoProcessor.js";
-import { downloadVideo } from "./services/fileManager.js";
+import { downloadResult } from "./services/fileManager.js";
 
-export async function processFaceSwap(faceImageUrl, videoUrl, projectId) {
+export async function processFaceSwap(faceImageUrl, videoUrl, projectId, requestId) {
   console.log("🚀 Starting face swap...");
 
   // Step 1: Create the job
-  if (!projectId) {
-    const job = await createFaceSwap(faceImageUrl, videoUrl);
+  projectId = projectId?.trim();
+  if (projectId === "") {
+    throw new Error("MAGIC_HOUR_PROJECT_ID is empty. Set it to the saved project ID.");
+  }
+  if (projectId === undefined) {
+    const job = await createFaceSwap(faceImageUrl, videoUrl, requestId);
     projectId = job.projectId;
-    console.log(`Credits charged: ${job.creditsCharged}`);
+    console.log(`Initial credits: ${job.creditsCharged}`);
   }
   console.log(`Project ID: ${projectId}`);
 
@@ -438,21 +421,16 @@ export async function processFaceSwap(faceImageUrl, videoUrl, projectId) {
 
     if (status.status === "complete") {
       if (!status.downloads?.length) {
-        console.log(`Project ${projectId} is complete. Check the same ID for a download link.`);
+        console.log(`Project ${projectId} is complete but has no download link. Check My Library.`);
         return null;
       }
 
       // Step 3: Download result
-      const result = await downloadVideo(status.downloads[0], projectId);
-      if (result.success) {
-        console.log(`📁 Video downloaded: ${result.filepath}`);
-        return result.filepath;
-      } else {
-        console.log(`❌ Download failed: ${result.error}`);
-        return null;
-      }
-    } else if (status.status === "error" || status.status === "canceled") {
-      console.log(`❌ Job failed: ${status.error}`);
+      const path = await downloadResult(status.downloads[0], `face_swap_${projectId}.mp4`);
+      console.log("Saved", path);
+      return path;
+    } else if (["draft", "error", "canceled"].includes(status.status)) {
+      console.log(`Project ${projectId}: ${status.status}. ${status.error?.message ?? ""}`);
       return null;
     }
 
@@ -464,13 +442,13 @@ export async function processFaceSwap(faceImageUrl, videoUrl, projectId) {
 }
 
 // Usage
-processFaceSwap(
+const result = await processFaceSwap(
   "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
   "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
-  process.env.MAGIC_HOUR_PROJECT_ID
-).then((result) => {
-  console.log("Final result:", result);
-});
+  process.env.MAGIC_HOUR_PROJECT_ID,
+  process.env.MAGIC_HOUR_REQUEST_ID
+);
+if (result === null) process.exitCode = 1;
 ```
 
 </CodeGroup>
@@ -481,11 +459,12 @@ Magic Hour accepts input files in two ways:
 
 ### Option 1: URL references (Recommended)
 
-The simplest approach is to pass file URLs:
+To reuse the same public inputs in a Face Swap request, include `video_source` with the file URLs.
 
 ```json
 {
   "assets": {
+    "video_source": "file",
     "image_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
     "video_file_path": "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4"
   }
@@ -511,20 +490,17 @@ For secure or temporary files, upload directly to Magic Hour storage:
 
 ## Understanding job status
 
-Every job goes through these states:
+Use the status returned by the project's details endpoint. If you missed a webhook,
+[look up the saved ID](#option-2-polling-good-for-simple-use-cases) before taking action.
 
-| Status      | Description                         | Action Required    |
-| :---------- | :---------------------------------- | :----------------- |
-| `queued`    | Job is waiting for available server | ⏳ Keep polling    |
-| `rendering` | Job is being processed              | ⏳ Keep polling    |
-| `complete`  | Job finished successfully           | ✅ Download result |
-| `error`     | Job failed during processing        | ❌ Handle error    |
-| `canceled`  | Job was manually canceled           | 🛑 Job stopped     |
-
-Recommended polling intervals:
-
-- **Images**: Check every 2-3 seconds (usually complete within 30-60 seconds)
-- **Videos**: Check every 5-10 seconds (can take 2-5 minutes depending on length)
+| Status | Meaning | Next step |
+| --- | --- | --- |
+| `draft` | The project hasn't been submitted for rendering. | Check the original submission before waiting for a result. |
+| `queued` | The job is waiting for a server. | Wait for an event or poll with backoff. |
+| `rendering` | Processing has started. | Keep the same ID and wait. |
+| `complete` | Processing succeeded. | Check `downloads` and [save the files](#downloading-results). |
+| `error` | Processing failed. | Read `error.code` and `error.message` when present. |
+| `canceled` | The job was canceled. | Stop waiting. Cancellation doesn't send a webhook. |
 
 ## Error handling
 
@@ -542,90 +518,77 @@ When a job fails (`status: "error"`), the response includes detailed error infor
 
 ### Error handling example
 
+If a worker stops after saving the project ID, use the [status function from step 3](#step-3-monitor-job-status)
+to check the existing job. Set `MAGIC_HOUR_PROJECT_ID` to that ID and run `python status.py`
+or `node status.js` from the project root.
+
 <CodeGroup>
 
-```python Python SDK
-try:
-    create_res = client.v1.face_swap.create(...)
+```python Python
+# status.py
+import os
+from services.video_processor import check_job_status
 
-    # Poll with error handling
-    while True:
-        status_res = client.v1.video_projects.get(id=create_res.id)
+project_id = os.environ["MAGIC_HOUR_PROJECT_ID"]
+if not project_id.strip():
+    raise ValueError("Set MAGIC_HOUR_PROJECT_ID to the saved project ID.")
 
-        if status_res.status == "complete":
-            # Success - download result
-            break
-        elif status_res.status in ("error", "canceled"):
-            error_code = getattr(status_res.error, "code", "unknown")
-            error_msg = getattr(status_res.error, "message", "Unknown error")
-
-            # Handle specific errors
-            if error_code == "no_source_face":
-                print("❌ No face detected. Please use a different image.")
-            else:
-                print(f"❌ Error ({error_code}): {error_msg}")
-            break
-
-        time.sleep(5)
-
-except Exception as e:
-    print(f"❌ Request failed: {e}")
+job = check_job_status(project_id)
+print(project_id, job["status"])
+if job["status"] in ("error", "canceled"):
+    if job["error"]:
+        print(job["error"].code, job["error"].message)
+    raise SystemExit(1)
 ```
 
-```typescript Node SDK
-try {
-  const createRes = await client.v1.faceSwap.create({...});
+```typescript Node.js
+// status.js
+import { checkJobStatus } from "./services/videoProcessor.js";
 
-  // Poll with error handling
-  while (true) {
-    const statusRes = await client.v1.videoProjects.get({ id: createRes.id });
+const projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (!projectId?.trim()) throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved project ID.");
 
-    if (statusRes.status === "complete") {
-      // Success - download result
-      break;
-    } else if (statusRes.status === "error" || statusRes.status === "canceled") {
-      const errorCode = statusRes.error?.code || "unknown";
-      const errorMsg = statusRes.error?.message || "Unknown error";
-
-      // Handle specific errors
-      switch (errorCode) {
-        case "no_source_face":
-          console.log("❌ No face detected. Please use a different image.");
-          break;
-        default:
-          console.log(`❌ Error (${errorCode}): ${errorMsg}`);
-      }
-      break;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 5000));
-  }
-} catch (error) {
-  console.log(`❌ Request failed: ${error}`);
+const job = await checkJobStatus(projectId);
+console.log(projectId, job.status);
+if (job.status === "error" || job.status === "canceled") {
+  if (job.error) console.log(job.error.code, job.error.message);
+  process.exitCode = 1;
 }
 ```
 
 </CodeGroup>
 
-<Note>
-  For `unknown_error` codes, contact [support@magichour.ai](mailto:support@magichour.ai) with your
-  project ID for investigation.
-</Note>
+For `no_source_face`, choose a clearer source image before starting a **new** job with
+a fresh key. For `unknown_error`, send the project ID to
+[support@magichour.ai](mailto:support@magichour.ai). A canceled job may have no error details.
 
 ### Safe retries with idempotency keys
 
-Project create endpoints accept an `Idempotency-Key` header, so you can safely retry a request after a timeout or connection error. Repeating a key within 24 hours returns the original project instead of creating and charging for a new one.
+Choose your next request based on what you saved. A timeout does not tell you whether
+Magic Hour accepted a job.
 
-Keys are shared across all video, image, and audio endpoints on your account. A key reused for a different project can return the earlier project. Generate and save a unique key before the first submission. Keep it with the original request so a retry sends the same key and request.
+| What you have | What to do |
+| --- | --- |
+| A project ID | [Retrieve that video, image or audio project](#option-2-polling-good-for-simple-use-cases). For the Face Swap example, set `MAGIC_HOUR_PROJECT_ID` to the ID and rerun the same file. The request key is no longer needed. |
+| No ID, but you sent an `Idempotency-Key` less than 24 hours ago | Use the same account, endpoint, body and key. In step 5, restore the original `MAGIC_HOUR_REQUEST_ID`, leave `MAGIC_HOUR_PROJECT_ID` unset and rerun the file unchanged. If the first request was accepted, the API returns its ID. Otherwise this can create the job and spend credits. |
+| No ID and no original key, or 24 hours have passed | Check [My Library](https://magichour.ai/my-library). If you cannot identify the original job, its outcome is unknown. Stop automatic retries. A new request can spend credits again. |
+| A completed project with a failed download | [Retrieve the same project's files](/integration/inputs-and-outputs#getting-fresh-download-urls) and keep the full signed URL private. |
 
-The examples read that saved key from `MAGIC_HOUR_REQUEST_ID`. Set it to a fresh UUID for each new project. Keep its original value when retrying the same project. If 24 hours have passed, check your [library](https://magichour.ai/my-library) for the original project before submitting again.
+Keys are shared across **all video, image and audio creation endpoints on the account**.
+Reusing a key for different inputs or a different tool can return the earlier project.
+Use one unique key per intended job, even when the same user submits the same prompt twice.
+
+The following examples are alternatives for **a separate, paid image request**. Choose one.
+Set `MAGIC_HOUR_REQUEST_ID` to a new UUID saved for this image. Never reuse the Face Swap key.
+Set `MAGIC_HOUR_API_KEY` and [install the SDK](/get-started/quick-start#install-the-sdk)
+if you're using one. Save the returned project ID before polling.
 
 <CodeGroup>
 
 ```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/ai-image-generator \
-  --header 'authorization: Bearer <token>' \
+curl --fail-with-body --silent --show-error --max-time 30 \
+  --request POST --url https://api.magichour.ai/v1/ai-image-generator \
+  --header "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key}" \
   --header 'content-type: application/json' \
   --header "Idempotency-Key: ${MAGIC_HOUR_REQUEST_ID:?Set it to the saved key for this project}" \
   --data '{"image_count": 1, "style": {"prompt": "Cool image"}}'
@@ -633,79 +596,116 @@ curl --request POST \
 
 ```python Python SDK
 import os
+from magic_hour import Client
 
-request_id = os.environ.get("MAGIC_HOUR_REQUEST_ID")
-if not request_id:
+request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
+if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client.v1.ai_image_generator.create(
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+project = client.v1.ai_image_generator.create(
     image_count=1,
     style={"prompt": "Cool image"},
     request_options={"additional_headers": {"Idempotency-Key": request_id}},
 )
+print(f"Project ID: {project.id}", flush=True)
 ```
 
 ```typescript Node.js SDK
-const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
-if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+import { Client } from "magic-hour";
 
-await client.v1.aiImageGenerator.create(
+const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
+if (!requestId?.trim()) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+if (!process.env.MAGIC_HOUR_API_KEY) throw new Error("Set MAGIC_HOUR_API_KEY");
+
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const project = await client.v1.aiImageGenerator.create(
   { imageCount: 1, style: { prompt: "Cool image" } },
   { additionalHeaders: { "Idempotency-Key": requestId } }
 );
+console.log(`Project ID: ${project.id}`);
 ```
 
 ```go Go SDK
-// Requires the fmt, net/http, and os packages.
-res, err := client.V1.AiImageGenerator.Create(
-	ai_image_generator.CreateRequest{
-		ImageCount: 1,
-		Style:      types.V1AiImageGeneratorCreateBodyStyle{Prompt: "Cool image"},
-	},
-	func(req *http.Request) error {
-		requestID := os.Getenv("MAGIC_HOUR_REQUEST_ID")
-		if requestID == "" {
-			return fmt.Errorf("set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
-		}
-		req.Header.Set("Idempotency-Key", requestID)
-		return nil
-	},
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+
+	sdk "github.com/magichourhq/magic-hour-go/client"
+	"github.com/magichourhq/magic-hour-go/resources/v1/ai_image_generator"
+	"github.com/magichourhq/magic-hour-go/types"
 )
+
+func main() {
+	key, requestID := os.Getenv("MAGIC_HOUR_API_KEY"), os.Getenv("MAGIC_HOUR_REQUEST_ID")
+	if key == "" || requestID == "" {
+		log.Fatal("Set MAGIC_HOUR_API_KEY and the saved MAGIC_HOUR_REQUEST_ID.")
+	}
+	client := sdk.NewClient(sdk.WithBearerAuth(key))
+	project, err := client.V1.AiImageGenerator.Create(
+		ai_image_generator.CreateRequest{
+			ImageCount: 1,
+			Style: types.V1AiImageGeneratorCreateBodyStyle{Prompt: "Cool image"},
+		},
+		func(req *http.Request) error {
+			req.Header.Set("Idempotency-Key", requestID)
+			return nil
+		},
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("Project ID:", project.Id)
+}
 ```
 
 </CodeGroup>
 
-The Python and Node.js SDKs also accept the header in `generate()`:
+If you use `generate()` instead of `create()`, pass the same header with that call. This method
+can wait for the result and download files. Use `create()` when your application needs
+to store the ID before it starts waiting.
 
 <CodeGroup>
 
 ```python Python SDK
 import os
+from magic_hour import Client
 
-request_id = os.environ.get("MAGIC_HOUR_REQUEST_ID")
-if not request_id:
+request_id = os.getenv("MAGIC_HOUR_REQUEST_ID")
+if not request_id or not request_id.strip():
     raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project")
 
-client.v1.ai_image_generator.generate(
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+project = client.v1.ai_image_generator.generate(
     image_count=1,
     style={"prompt": "Cool image"},
     request_options={"additional_headers": {"Idempotency-Key": request_id}},
 )
+print(f"Project ID: {project.id}", flush=True)
 ```
 
 ```typescript Node.js SDK
-const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
-if (!requestId) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+import { Client } from "magic-hour";
 
-await client.v1.aiImageGenerator.generate(
+const requestId = process.env.MAGIC_HOUR_REQUEST_ID;
+if (!requestId?.trim()) throw new Error("Set MAGIC_HOUR_REQUEST_ID to the saved key for this project");
+if (!process.env.MAGIC_HOUR_API_KEY) throw new Error("Set MAGIC_HOUR_API_KEY");
+
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const project = await client.v1.aiImageGenerator.generate(
   { imageCount: 1, style: { prompt: "Cool image" } },
   { additionalHeaders: { "Idempotency-Key": requestId } }
 );
+console.log(`Project ID: ${project.id}`);
 ```
 
 </CodeGroup>
 
-The Rust SDK can't send custom headers yet.
+For Rust, use an HTTP client that accepts the `Idempotency-Key` header. The Rust SDK's project creation methods do not expose a per-request header option.
 
 ## Status monitoring strategies
 
@@ -726,71 +726,111 @@ Get real-time notifications when jobs complete. Best for:
 
 ### Option 2: Polling (Good for simple use cases)
 
-Periodically check job status. Best for:
+Already have a project ID? Use the client from [step 1](#step-1-set-up-the-api-client)
+and the download helper from [step 4](#step-4-download-results). These scripts only read
+an existing project. They never submit a job or need the original input files.
 
-- ✅ Simple integrations
-- ✅ Single job processing
-- ✅ Image generation (quick results)
+Save `recover.py` or `recover.js` next to `main.py` or `main.js`. Run the command for your
+project type with the ID returned by the create request.
 
-**Smart polling example:**
+| Project | Python | Node.js |
+| --- | --- | --- |
+| [Video](/api-reference/video-projects/get-video-details) | `python recover.py video PROJECT_ID` | `node recover.js video PROJECT_ID` |
+| [Image](/api-reference/image-projects/get-image-details) | `python recover.py image PROJECT_ID` | `node recover.js image PROJECT_ID` |
+| [Audio](/api-reference/audio-projects/get-audio-details) | `python recover.py audio PROJECT_ID` | `node recover.js audio PROJECT_ID` |
+
+The first check runs immediately. The delay between checks grows from 3 to 30 seconds.
+The polling window lasts 30 minutes. A request already in progress can finish later.
+If the job is still running when the script stops, repeat the same command. Stopping
+the script doesn't cancel the job.
 
 <CodeGroup>
 
-```python Python SDK
+```python Python
+# recover.py
+import sys
 import time
+from pathlib import Path
+from urllib.parse import urlsplit
+from services.magichour import get_client
+from services.file_manager import download_result
 
-def wait_for_completion(client, project_id, project_type="video", timeout_seconds=1800):
-    """Poll with exponential backoff (3s -> 30s max) and a hard timeout."""
+client = get_client()
+projects = {
+    "video": client.v1.video_projects,
+    "image": client.v1.image_projects,
+    "audio": client.v1.audio_projects,
+}
+if len(sys.argv) != 3 or sys.argv[1] not in projects or not sys.argv[2].strip():
+    raise SystemExit("Usage: python recover.py video|image|audio PROJECT_ID")
 
-    get_method = (client.v1.video_projects.get if project_type == "video"
-                 else client.v1.image_projects.get)
+resource = projects[sys.argv[1]]
+project_id = sys.argv[2].strip()
+deadline = time.monotonic() + 1800
+delay = 3
+while time.monotonic() < deadline:
+    project = resource.get(id=project_id)
+    print(project_id, project.status)
+    if project.status == "complete":
+        break
+    if project.status in ("draft", "error", "canceled"):
+        raise SystemExit(project.error.message if project.error else project.status)
+    time.sleep(min(delay, max(0, deadline - time.monotonic())))
+    delay = min(delay * 1.5, 30)
+else:
+    raise SystemExit(f"Still waiting. Resume with project {project_id}.")
 
-    deadline = time.monotonic() + timeout_seconds
-    delay = 3.0
-    while time.monotonic() < deadline:
-        res = get_method(id=project_id)
-        print(f"Status: {res.status}")
-
-        if res.status == "complete":
-            return res  # Success!
-        if res.status in ("error", "canceled"):
-            raise RuntimeError(f"Job {res.status}: {res.error}")
-
-        time.sleep(delay)
-        delay = min(delay * 1.5, 30.0)  # back off up to 30s between checks
-
-    raise TimeoutError(f"Job did not complete within {timeout_seconds}s")
+if not project.downloads:
+    raise SystemExit(f"No downloads for {project_id}. Check project details.")
+for number, download in enumerate(project.downloads, 1):
+    extension = Path(urlsplit(download.url).path).suffix or ".bin"
+    path = download_result(download, f"{project.id}_{number}{extension}")
+    print(f"Saved {path}")
 ```
 
-```typescript Node SDK
-async function waitForCompletion(
-  client: Client,
-  projectId: string,
-  projectType: "video" | "image" = "video",
-  timeoutMs = 30 * 60 * 1000
-) {
-  const deadline = Date.now() + timeoutMs;
-  let delay = 3000;
+```javascript Node.js
+// recover.js
+import { extname } from "node:path";
+import { getClient } from "./services/magichour.js";
+import { downloadResult } from "./services/fileManager.js";
 
-  while (Date.now() < deadline) {
-    const res =
-      projectType === "video"
-        ? await client.v1.videoProjects.get({ id: projectId })
-        : await client.v1.imageProjects.get({ id: projectId });
-    console.log(`Status: ${res.status}`);
+const client = getClient();
+const projects = {
+  video: client.v1.videoProjects,
+  image: client.v1.imageProjects,
+  audio: client.v1.audioProjects,
+};
+const [kind, id] = process.argv.slice(2);
+if (process.argv.length !== 4 || !Object.hasOwn(projects, kind) || !id?.trim()) {
+  throw new Error("Usage: node recover.js video|image|audio PROJECT_ID");
+}
 
-    if (res.status === "complete") {
-      return res; // Success!
-    }
-    if (res.status === "error" || res.status === "canceled") {
-      throw new Error(`Job ${res.status}: ${JSON.stringify(res.error)}`);
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    delay = Math.min(delay * 1.5, 30_000); // back off up to 30s between checks
+const deadline = performance.now() + 30 * 60 * 1000;
+let delay = 3000;
+let project;
+while (performance.now() < deadline) {
+  project = await projects[kind].get({ id: id.trim() });
+  console.log(id, project.status);
+  if (project.status === "complete") break;
+  if (["draft", "error", "canceled"].includes(project.status)) {
+    throw new Error(project.error?.message ?? project.status);
   }
+  const pause = Math.min(delay, Math.max(0, deadline - performance.now()));
+  await new Promise((resolve) => setTimeout(resolve, pause));
+  delay = Math.min(delay * 1.5, 30000);
+}
+if (project?.status !== "complete") {
+  throw new Error(`Still waiting. Resume with project ${id}.`);
+}
 
-  throw new Error(`Job did not complete within ${timeoutMs}ms`);
+if (!project.downloads?.length) {
+  throw new Error(`No downloads for ${id}. Check project details.`);
+}
+for (const [index, download] of project.downloads.entries()) {
+  if (!URL.canParse(download.url)) throw new Error("Invalid download URL. Retrieve the project again.");
+  const extension = extname(new URL(download.url).pathname) || ".bin";
+  const path = await downloadResult(download, `${project.id}_${index + 1}${extension}`);
+  console.log("Saved", path);
 }
 ```
 
@@ -798,136 +838,32 @@ async function waitForCompletion(
 
 ## Downloading results
 
-When a job completes, the `downloads` array is populated with secure, time-limited URLs:
-
-```json
-{
-  "status": "complete",
-  "downloads": [
-    {
-      "url": "https://videos.magichour.ai/id/output.mp4?auth-token=1234",
-      "expires_at": "2024-10-19T05:16:19.027Z"
-    }
-  ]
-}
-```
-
-<Warning>
-  Save each file before its download URL's `expires_at`. If the URL expires, [retrieve the same
-  completed project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
-</Warning>
-
 ### Download outputs
 
-<CodeGroup>
-
-```python Python SDK
-import requests
-import os
-import time
-from pathlib import Path
-
-def download_result(download_info, output_dir="./downloads", filename=None):
-    # Create output directory
-    Path(output_dir).mkdir(parents=True, exist_ok=True)
-
-    # Keep the requested filename, or use a timestamp for a single output
-    url = download_info.url
-    if filename is None:
-        filename = f"result_{int(time.time())}.mp4"
-    filepath = Path(output_dir) / filename
-
-    try:
-        print(f"Downloading to {filepath}...")
-        response = requests.get(url, stream=True, timeout=60)
-        response.raise_for_status()
-
-        # Stream download for large files
-        with open(filepath, "wb") as file:
-            for chunk in response.iter_content(chunk_size=8192):
-                file.write(chunk)
-
-        print(f"✅ Downloaded: {filepath} ({filepath.stat().st_size} bytes)")
-        return str(filepath)
-
-    except requests.exceptions.RequestException as e:
-        print(f"❌ Download failed: {e}")
-        return None
-```
-
-```typescript Node SDK
-import fs from "fs";
-import path from "path";
-
-async function downloadResult(
-  downloadInfo: any,
-  outputDir = "./downloads",
-  filename = `result_${Date.now()}.mp4`
-) {
-  // Create output directory
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-
-  const filepath = path.join(outputDir, filename);
-
-  try {
-    console.log(`Downloading to ${filepath}...`);
-
-    const response = await fetch(downloadInfo.url);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    // Stream download for large files
-    const arrayBuffer = await response.arrayBuffer();
-    fs.writeFileSync(filepath, Buffer.from(arrayBuffer));
-
-    const stats = fs.statSync(filepath);
-    console.log(`✅ Downloaded: ${filepath} (${stats.size} bytes)`);
-    return filepath;
-  } catch (error) {
-    console.log(`❌ Download failed: ${error}`);
-    return null;
-  }
-}
-```
-
-</CodeGroup>
+The scripts read each signed `url` in `downloads`. If a link has passed its `expires_at`
+time, rerun the recovery command to [retrieve the same project for a current URL](/integration/inputs-and-outputs#getting-fresh-download-urls).
+If a completed project still has no links, check `enabled` and whether the media is
+still available in [My Library](https://magichour.ai/my-library). A new lookup can't
+restore a deleted file.
 
 ### Multiple outputs handling
 
-Some tools generate multiple files (e.g., multiple images):
-
-<CodeGroup>
-
-```python Python SDK
-from urllib.parse import urlsplit
-
-# Handle multiple downloads
-for i, download in enumerate(status_res.downloads):
-    extension = Path(urlsplit(download.url).path).suffix or ".bin"
-    filename = f"output_{i+1}{extension}"
-    download_result(download, filename=filename)
-```
-
-```typescript Node SDK
-for (const [i, download] of statusRes.downloads.entries()) {
-  const extension = path.extname(new URL(download.url).pathname) || ".bin";
-  const filename = `output_${i + 1}${extension}`;
-  await downloadResult(download, "./downloads", filename);
-}
-```
-
-</CodeGroup>
+The recovery scripts save every output under `downloads` with the project ID and
+a number starting at 1. They read the extension from the URL path and leave the query
+string out of the filename. If a URL has no extension, inspect the saved `.bin` file
+to identify the format. Rerunning the command downloads all outputs again and replaces
+each local copy only after its transfer succeeds.
 
 ## File management
 
 ### Cleaning up storage
 
-Download completed outputs you want to keep and store your own copies. Availability depends on the
-feature and whether the project or file has been deleted. Delete a completed project only after
-confirming that you have saved the outputs you need:
+<Warning>
+  You can’t undo a project deletion. Download and verify every output you want to keep first.
+  Deletion applies to the whole project, even if you downloaded only one file.
+</Warning>
+
+Replace `cuid` with the ID of the completed video project you want to delete.
 
 <CodeGroup>
 ```python Python SDK
@@ -940,50 +876,48 @@ await client.v1.videoProjects.delete({ id: "cuid" });
 
 </CodeGroup>
 
-<Warning>
-  Deletion is permanent and cannot be undone. Only delete after confirming successful download.
-</Warning>
+A `204` confirms project deletion. It doesn’t confirm that every upload or backup was erased.
+See [what project deletion covers](/integration/inputs-and-outputs#generated-files-outputs).
 
 ## Development and testing
 
 ### Free testing with mock server
 
-Avoid credit charges during development by using the mock API server:
-
-<Info>
-  The mock server returns realistic sample data without processing jobs or charging credits.
-</Info>
+To run the walkthrough without an API key or credits, use one of these files **in place of
+step 1**. Follow steps 2 through 5 with a separate UUID for this practice run. The mock server
+returns sample files and credit values. Those values can differ from a live estimate and
+don't affect your balance. A practice run doesn't render your inputs or verify that a retry
+was deduplicated.
 
 <CodeGroup>
 
-```python Python SDK
+```python Python
+# services/magichour.py
 from magic_hour import Client
 from magic_hour.environment import Environment
 
-# Use mock server for development
-client = Client(
-    token="YOUR_API_KEY",  # Can use any value for mock mode
-    environment=Environment.MOCK_SERVER
-)
+client = Client(token="mock", environment=Environment.MOCK_SERVER)
 
-# All API calls will return mock data
-result = client.v1.face_swap.create(...)  # No credits charged
+def get_client():
+    return client
 ```
 
-```typescript Node SDK
+```typescript Node.js
+// services/magichour.js
 import { Client, Environment } from "magic-hour";
 
-// Use mock server for development
-const client = new Client({
-  token: "YOUR_API_KEY", // Can use any value for mock mode
-  environment: Environment.MockServer,
-});
+const client = new Client({ token: "mock", environment: Environment.MockServer });
 
-// All API calls will return mock data
-const result = await client.v1.faceSwap.create({...}); // No credits charged
+export function getClient() {
+  return client;
+}
 ```
 
 </CodeGroup>
+
+To switch to the live API, restore the [step 1 client](#step-1-set-up-the-api-client),
+set your API key, unset `MAGIC_HOUR_PROJECT_ID` and use a new request UUID. A mock project
+ID cannot retrieve a live result.
 
 ### Job cancellation
 

@@ -10,7 +10,8 @@ starts jobs, waits for renders, and returns the finished files.
 
 Connect [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code), [Codex CLI](#codex-cli),
 [Hermes Agent](#hermes-agent), or [Manus](#manus). Then [make your first image](#try-a-first-request),
-[animate a product photo](#animate-a-product-photo), or [make the next shot](#make-the-next-shot).
+[animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
+or [edit finished clips](#edit-finished-clips).
 
 ```text Hosted MCP endpoint
 https://mcp.magichour.ai/
@@ -74,55 +75,79 @@ Each generation still uses credits. For prepaid Kling 3.0 use, compare the
 Creator, Pro and Business, with upfront payments and full-use cost assumptions. Keep your API key
 private and never commit it to source control.
 
+### Set an API key in your shell
+
+For Claude Code, Codex CLI or Hermes Agent, open a private terminal. If your secret manager
+already sets `MAGIC_HOUR_API_KEY`, [connect your client](#connect-a-client). Otherwise,
+run the command for your shell and enter your key at the prompt. Your input stays hidden.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+printf 'Magic Hour API key: '
+read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
+```
+
+```powershell PowerShell
+$key = Read-Host "Magic Hour API key" -AsSecureString
+$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+```
+
+</CodeGroup>
+
+Launch your client from this terminal. Set the variable again when you open a new shell.
+
 ## Connect a client
 
 <Tabs>
 
 <Tab title="Claude">
 
-1. Open **Settings → Connectors** in Claude and add a custom connector.
-2. Name it `Magic Hour` and use `https://mcp.magichour.ai/` as the connector URL.
-3. If Claude asks for an OAuth client ID in Advanced settings, enter `magic-hour-mcp`.
-4. Select **Connect**, sign in to Magic Hour if asked, and select **Allow** on the authorization page. A **Claude connector** API key is created automatically in your [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp); delete that key there to disconnect.
-5. Enable the connector and ask Claude: `Call Magic Hour get_account_info and confirm API access without generating media.`
+1. In Claude, open **Settings → Connectors**. Select **Add** and then
+   [**Add custom connector**](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+2. Enter `https://mcp.magichour.ai/`, continue and check that the name is `Magic Hour`.
+3. Choose **OAuth**. If Claude asks how to identify the client, select
+   **Automatic registration (DCR)**. Claude registers the client for you.
+4. Select **Add**, then **Connect**. Sign in to Magic Hour and select **Allow**.
+5. Enable the connector in your chat and ask Claude to call `get_account_info` to confirm
+   API access without generating media.
 
-A returned credit balance confirms API authorization. Keep account details private.
+A returned balance confirms authorization. Keep account details private.
+To revoke access, delete the automatically created **Claude connector** key in your
+[Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp).
 
 </Tab>
 
 <Tab title="Claude Code">
 
-Add the hosted server with your API key as a bearer token:
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell). If you previously pasted a key into
+the user-level `magic-hour` entry, run `claude mcp remove --scope user magic-hour` before
+adding it again. [Rotate the key](/get-started/authentication#rotating-api-keys) if it was exposed.
+
+In Bash, Zsh or PowerShell, keep the single quotes and the variable name exactly as shown.
+Claude Code saves the variable reference and reads the key from its environment.
 
 ```bash
-claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header "Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY"
+claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header 'Authorization: Bearer ${MAGIC_HOUR_API_KEY}'
 ```
 
-Start a new Claude Code session and ask it to call `get_account_info` to confirm API access without
-generating media.
+Run `claude mcp list` and check for missing environment variables. Start Claude Code
+from the same shell and ask it to call `get_account_info` without generating media.
 
 </Tab>
 
 <Tab title="Codex CLI">
 
-Set your API key in the shell that will launch Codex:
-
-```bash macOS and Linux
-export MAGIC_HOUR_API_KEY="YOUR_MAGIC_HOUR_API_KEY"
-```
-
-```powershell PowerShell
-$env:MAGIC_HOUR_API_KEY = "YOUR_MAGIC_HOUR_API_KEY"
-```
-
-Add the hosted server:
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell), then add the hosted server and
+check the saved configuration.
 
 ```bash
 codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var MAGIC_HOUR_API_KEY
+codex mcp get magic-hour
 ```
 
-Start Codex from the same shell and ask it to call `get_account_info` to confirm API access without
-generating media.
+Check that `bearer_token_env_var` is `MAGIC_HOUR_API_KEY`. Start Codex from the same
+shell and ask it to call `get_account_info` without generating media.
 
 </Tab>
 
@@ -132,12 +157,7 @@ Install [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-starte
 and configure its model provider separately. Connect Magic Hour as a custom MCP server; no
 additional Magic Hour server or plugin is needed.
 
-Set your Magic Hour API key in the shell that will launch Hermes:
-
-```bash
-export MAGIC_HOUR_API_KEY="YOUR_MAGIC_HOUR_API_KEY"
-```
-
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell) in the shell that will launch Hermes.
 Merge this entry into `mcp_servers` in `~/.hermes/config.yaml` (or your selected profile’s config).
 Keep the `${MAGIC_HOUR_API_KEY}` placeholder literal so the key stays out of the YAML:
 
@@ -226,8 +246,8 @@ media to Magic Hour and spends Magic Hour credits; only send inputs authorized f
 ## Verify API access before generating
 
 Use `get_account_info` to confirm API access, then check eligibility for the
-intended generation. Tool discovery can work without credentials, and an invalid API key
-can still receive `pong`; the account read checks actual API authorization.
+intended generation. A client can show `Connected`, list tools or receive `pong` with
+an invalid key. A successful account read confirms authorization.
 
 `Authentication required` means the bearer token is missing. An account `401` means
 authorization failed. Check the key and the environment that launched the agent before
@@ -290,6 +310,43 @@ Pass the returned frame's `file_path` to `create_video_from_image` as `assets.im
 This render uses credits and has its own project ID. If it times out,
 [resume that project](#how-render-jobs-work).
 
+## Edit finished clips
+
+To put the two ramen shots together, pass their completed video project IDs to `join_videos`
+in playback order. It joins 2–10 clips with hard cuts. The first clip sets the frame size and
+frame rate. The source videos can total up to 200 MiB.
+
+In ChatGPT, up to five of those clips can be attached videos of up to 20 MiB each. If you
+mix project IDs and attachments, the projects play first unless you set `videos_first` to `true`.
+
+`join_videos` and the edits below use no credits. Each saves a new video project and leaves
+the originals unchanged. Pass the new ID to `wait_for_video_project` to get the finished file.
+
+| Goal | Tool and setting |
+| --- | --- |
+| Keep part of a clip | Use `trim_video` with `start_seconds`. Omit `end_seconds` to keep the rest. |
+| Change the shape without cropping | In `reframe_video`, choose an `aspect_ratio`. Set `fit` to `"fill"` for a blurred background or `"pad"` for solid bars. |
+| Adjust brightness, contrast or color | Use `adjust_video_colors` to keep the original motion and sound. |
+| Add words or a logo | Use `add_text_to_video` for exact wording, `create_title_card` for a separate title clip or `add_picture_to_video` for a logo. |
+| Add a recording | In `add_sound_to_video`, set `original_sound` to `"keep"` to mix both tracks or `"replace"` to remove the old sound. |
+
+To reuse a still, `get_first_frame` and `get_last_frame` save an image to your account and
+return its `file_path`. Extracting a frame uses no credits. Generating a new shot from that
+frame or changing the scene with `edit_video` costs credits.
+
+## Plan and assemble a film
+
+Use `plan_film` to review the shots before generating anything. Pass a `story` with
+`aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
+reports the Free tier, set `story.free` to `true` so the planner accounts for the 10-second
+limit per generated clip. Resolve any warnings before running the steps.
+
+Planning and assembly use no credits. Generating clips, narration or music costs credits.
+Keep the project ID from each step so you can resume a job without paying for another render.
+Once the clips are complete, pass 1–10 video project IDs in order to `assemble_film`.
+You can add timed narration from completed audio projects, on-screen text and music.
+Use the returned film ID with `wait_for_video_project`.
+
 ## Animate a product photo
 
 The video keeps the shape of your photo. Start with a vertical shot for a Reel, or try this
@@ -342,15 +399,17 @@ Check plan access and your available balance separately. See
    For images and audio, it calls `wait_for_image_project` or `wait_for_audio_project`.
 3. The wait helper stops on completion, error, cancellation or timeout. If it times out, call it
    again with the same project ID. Creating a new project can spend credits twice.
-4. Completed projects return `exact_download_urls`. Those signed URLs must be used exactly as
-   returned without removing query parameters or appending expiration metadata.
+4. Use the signed URLs in `exact_download_urls` as returned. Keep the query parameters and
+   leave expiration metadata separate. If a link expires, call `get_video_project`,
+   `get_image_project` or `get_audio_project` with the same ID. If a completed project
+   has no links, [check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
 
 Compatible clients can also receive completed media inline from the wait and download helpers.
 
-If you no longer have a video project ID, call `list_video_projects` with `status: "complete"`
-and `limit: 1` to find the most recently created video that has finished. Pass its ID to
-`get_video_project` for the download URLs. Listing existing projects starts no render and spends no
-credits.
+If you need the most recently created video that has finished, call `list_video_projects`
+with `status: "complete"` and `limit: 1`. For a specific older video, match the name and
+creation time before passing its ID to `get_video_project`. If the user asks to choose,
+show a short list. Listing projects spends no credits.
 
 ## Using input files
 
@@ -370,6 +429,11 @@ path on your computer.
 
 Direct public media URLs may work when they return stable raw file bytes, but uploaded Magic Hour
 `file_path` values are more reliable.
+
+For a saved image, call `list_saved_items` first. If the item has a `file_path`, pass it to
+`edit_image` in `assets.image_file_paths`. For a single image, include its `@name` in
+`style.prompt` to [use it as a reference](/tools/image/image-editor#use-a-saved-reference).
+Omit the mention to edit the photo directly. Collages count as references automatically.
 
 ## Recommended video guidance
 

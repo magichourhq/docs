@@ -6,9 +6,11 @@ description: Complete guide to uploading input files and downloading generated r
 
 ## Overview
 
-Most Magic Hour APIs use a file-based workflow: you provide input files (images, videos, audio), the API processes them, and returns generated output files. Some APIs like AI Image Generator or Text-to-Video work with text prompts instead.
+Already have a project ID? [Download your files](#streaming-downloads) or
+[get a current link](#getting-fresh-download-urls) without creating a new project.
 
-This guide covers both sides of file handling: **getting your files to Magic Hour** and **retrieving the results**.
+For a new project, [choose how to provide your input files](#input-files). Tools such as
+AI Image Generator and Text-to-Video also work with just a text prompt.
 
 ## Input Files
 
@@ -29,10 +31,14 @@ Call [`GET /v1/saved-items`](/api-reference/files/list-saved-items) to list char
 voices, moodboards, and brand kits owned by the account behind your API key. Filter with `type`
 when you need one saved-item category.
 
-Each item contains an `assets` array. Match an asset's `media_kind` to the endpoint's required
-input type, and pass its returned `file_path` to a compatible asset field without uploading again.
-Use the asset path rather than the saved item's `id`. This reuses the file; it does not apply the
-web app's saved-character, moodboard, or brand-kit prompt binding automatically.
+File fields require a path. The saved item's `id` identifies the item but won't load its media.
+
+- **Reuse an individual file.** Choose an entry in `assets` with the required `media_kind`.
+  Pass its `file_path` to a compatible input without uploading it again.
+- **Use a saved reference in Image Editor.** Look for `file_path` on the item itself. If present,
+  put that path in `assets.image_file_paths`. A collage counts as a reference automatically.
+  For a single image, [mention the saved name in your prompt](/tools/image/image-editor#use-a-saved-reference)
+  to use it as a reference. Leave the mention out to edit the image as a photo.
 
 Asset `url` values are temporary preview/download links; use `url_expires_at` to check expiry.
 The saved asset's `file_path` is durable. To continue listing, pass the response's non-null
@@ -45,7 +51,8 @@ and model requirements.
 
 ## Option 1: Using Public URLs
 
-The simplest method if your files are already hosted somewhere publicly accessible:
+If Magic Hour can fetch a file directly, pass its URL in the field your endpoint accepts.
+These are examples of three input fields. Use only the ones your request needs.
 
 ```json
 {
@@ -64,10 +71,26 @@ The simplest method if your files are already hosted somewhere publicly accessib
 
 ### URL Requirements
 
-- Must use a public or pre-signed URL that returns file bytes without a login page
-- Must include the file extension in the URL
-- Should use HTTPS for security
-- Files must be in supported formats
+- Use a direct HTTPS link to the file. A share page or My Library page returns HTML.
+- The URL **path** must end in a [supported file extension](#supported-file-formats).
+  The API checks the part before `?`. An extension in a query parameter doesn't count.
+  Keep the entire query string when you pass a signed URL.
+- Keep the file accessible while Magic Hour fetches it. If your server requires a login
+  or custom headers, [upload the file](#option-3-uploading-to-magic-hour-storage) instead.
+
+To check a public link, request the first few bytes without your browser session.
+This example reads the NASA clip above. It doesn't call Magic Hour.
+
+```bash cURL
+curl --silent --show-error --location --range 0-1023 \
+  --output /dev/null --write-out 'HTTP %{http_code} %{content_type}\n' \
+  'https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4'
+```
+
+For this MP4, look for `206 video/mp4`. Some hosts return `200` and send the whole
+file. A `200 text/html` response often means you got a web page. A header-only
+request (`HEAD`) can fail even when a file download works. This check confirms what
+your machine can fetch. Magic Hour still needs access from its servers.
 
 <a id="option-2-using-magic-hour-library-urls" />
 
@@ -133,7 +156,7 @@ const result = await client.v1.faceSwap.create({
   Download URLs are temporary. Check `expires_at` and retrieve project details again for a fresh URL when needed. Keep the complete signed URL, including its query parameters. Reusing a file still requires a compatible media type and supported endpoint inputs.
 </Info>
 
-For saved library assets, use the durable `assets[].file_path` returned by [List saved items](/api-reference/files/list-saved-items), as described [above](#reuse-saved-assets).
+For saved library items, [choose the path for the individual file or the saved reference](#reuse-saved-assets).
 
 ## Option 3: Uploading to Magic Hour Storage
 
@@ -141,63 +164,123 @@ For local files or files that aren't publicly hosted, upload them to Magic Hour'
 
 ### Upload Process
 
-The upload workflow has three steps:
-
-1. **Request upload URLs** - Tell Magic Hour what file types you're uploading (specify extension and type)
-2. **Upload files** - PUT your files to the provided temporary URLs
-3. **Use file paths** - Reference the returned `file_path` in your API calls
+1. [Request an upload URL](/api-reference/files/generate-asset-upload-urls) with your API key.
+   Send a media type and a lowercase extension without the dot, such as `audio` and `m4a`.
+2. Send the **raw file bytes** in a `PUT` to the full `upload_url` before `expires_at`.
+   Keep this URL private. The signature authorizes the upload, so leave your Magic Hour
+   API key off this request.
+3. Wait for a **2xx** response. Then pass the matching `file_path` to the generation
+   endpoint on the same account. Requesting a URL alone doesn't transfer the file.
 
 ### SDK Upload (Simplified)
 
-Python and Node.js SDKs provide a helper function:
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). The upload
+helpers are available in Python SDK 0.36.0+ and Node.js SDK 0.37.0+.
 
-<Note>
-  **SDK Version Required**: Python SDK v0.36.0+ or Node SDK v0.37.0+ Go and Rust SDKs: Manual upload
-  process (shown below)
-</Note>
+Save a JPEG you have permission to use as `image.jpg`. Save the matching script below in
+the same directory. Run `python upload.py` or `node upload.mjs` and keep the path it
+prints. This step doesn't start a generation.
 
 <CodeGroup>
 
-```python Python SDK
+```python Python (upload.py)
+import os
 from magic_hour import Client
 
-client = Client(token="YOUR_API_KEY")
-
-# Upload file and get file_path
-file_path = client.v1.files.upload_file("/path/to/your/image.jpg")
-
-# Use in API calls
-result = client.v1.face_swap_photo.create(
-    assets={
-        "source_file_path": file_path,  # Use uploaded file
-        "target_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg"
-    }
-)
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+file_path = client.v1.files.upload_file("image.jpg")
+print(file_path)
 ```
 
-```javascript Node.js SDK
+```javascript Node.js (upload.mjs)
 import { Client } from "magic-hour";
 
-const client = new Client({ token: "YOUR_API_KEY" });
-
-// Upload file and get filePath
-const filePath = await client.v1.files.uploadFile("/path/to/your/image.jpg");
-
-// Use in API calls
-const result = await client.v1.faceSwapPhoto.create({
-  assets: {
-    sourceFilePath: filePath, // Use uploaded file
-    targetFilePath:
-      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-  },
-});
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY.");
+const client = new Client({ token });
+const filePath = await client.v1.files.uploadFile("image.jpg");
+console.log(filePath);
 ```
 
 </CodeGroup>
 
+The current SDKs (Python 0.110.2 and Node.js 0.106.2) return HTTP(S) URLs and paths
+beginning with `api-assets/` or `saved-items/` unchanged. Passing a URL to an upload
+helper doesn't copy the file to Magic Hour, check that it's reachable or extend the link's lifetime.
+
+### Use the uploaded photo
+
+This optional [Face Swap Photo](/api-reference/image-projects/face-swap-photo) request
+costs **10 credits**. The source provides the face and the target is the photo to edit.
+
+Save one of the scripts below. Run `python swap.py` or `node swap.mjs` followed by the
+`api-assets/...` path the upload printed. This uses the existing file on the same
+account. You don't need to upload it again.
+
+<CodeGroup>
+
+```python Python (swap.py)
+import os
+import sys
+from magic_hour import Client
+
+if len(sys.argv) != 2 or not sys.argv[1].startswith("api-assets/"):
+    raise SystemExit("Pass the file_path printed by upload.py.")
+
+file_path = sys.argv[1]
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+result = client.v1.face_swap_photo.create(
+    assets={
+        "source_file_path": file_path,
+        "target_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
+    }
+)
+print(f"Image project ID: {result.id}")
+```
+
+```javascript Node.js (swap.mjs)
+import { Client } from "magic-hour";
+
+const filePath = process.argv[2];
+if (!filePath?.startsWith("api-assets/")) {
+  throw new Error("Pass the file_path printed by upload.mjs.");
+}
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY.");
+const client = new Client({ token });
+const result = await client.v1.faceSwapPhoto.create({
+  assets: {
+    sourceFilePath: filePath,
+    targetFilePath:
+      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
+  },
+});
+console.log("Image project ID:", result.id);
+```
+
+</CodeGroup>
+
+Save the returned ID. [Check that image project](/api-reference/image-projects/get-image-details)
+to download the result.
+
+If the request times out before you get an ID, check [My Library](https://magichour.ai/my-library).
+The job may already be running. These scripts don't set an idempotency key. Rerunning
+them can start another paid job. If you can't identify the original job, stop and
+[contact support](mailto:support@magichour.ai). For automatic retries, [save a key
+before the first request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+
 ### Manual Upload Process
 
-For Go, Rust, or custom implementations:
+Use this route if your client can't identify the file type. For example, the
+[upload API](/api-reference/files/generate-asset-upload-urls) accepts `m4a` audio,
+but the Node.js SDK's local `uploadFile` helper in version 0.106.2 doesn't recognize
+that extension.
+
+The examples upload an MP4 video. In Go and Rust, replace `/path/to/file/video.mp4`
+with your local file. For Bash, install cURL and jq, set
+`MAGIC_HOUR_API_KEY` and put `video.mp4` in the current directory. For an M4A recording,
+change the first two settings to `file=voice.m4a` and `media_type=audio`.
 
 <CodeGroup>
 
@@ -240,7 +323,7 @@ func main() {
 
 	req, err := http.NewRequest("PUT", response.Items[0].UploadUrl, file)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Println("Could not prepare the upload. Check the signed URL.")
 		return
 	}
 
@@ -251,7 +334,7 @@ func main() {
 	}
 	uploadResponse, err := fileClient.Do(req)
 	if err != nil {
-		fmt.Println(err)
+		fmt.Println("Upload request failed. Check the connection and URL expiry.")
 		return
 	}
 
@@ -298,7 +381,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .put(&response.items[0].upload_url)
         .body(bytes)
         .send()
-        .await?;
+        .await
+        .map_err(|_| "Upload request failed. Check the connection and URL expiry.")?;
     if !upload_response.status().is_success() {
         return Err(format!("Upload failed: HTTP {}", upload_response.status()).into());
     }
@@ -310,36 +394,35 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-```bash cURL
+```bash Bash (cURL + jq)
 (
   set -euo pipefail
+  file=video.mp4
+  media_type=video
+  if [[ ! -f "$file" || ! -s "$file" ]]; then
+    echo "Choose a nonempty file: $file" >&2
+    exit 1
+  fi
 
-  # Step 1: Request upload URL
-  response=$(curl -fsS https://api.magichour.ai/v1/files/upload-urls \
-    --request POST \
-    --header 'Authorization: Bearer YOUR_API_KEY' \
-    --header 'Content-Type: application/json' \
-    --data '{
-      "items": [
-        { "type": "video", "extension": "mp4" }
-      ]
-    }')
+  # Request one upload destination.
+  body=$(jq -n --arg type "$media_type" --arg ext "${file##*.}" \
+    '{items: [{type: $type, extension: ($ext | ascii_downcase)}]}')
+  response=$(curl --fail --silent --show-error "https://api.magichour.ai/v1/files/upload-urls" \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}" \
+    -H "Content-Type: application/json" \
+    --data "$body")
 
-  # Step 2: Upload raw file bytes to the signed URL
-  upload_url=$(jq -er '.items[0].upload_url | strings | select(length > 0)' <<< "$response")
-  upload_status=$(curl -fsS "$upload_url" \
-    --request PUT \
-    --data-binary @/path/to/file/video.mp4 \
-    --output /dev/null \
-    --write-out '%{http_code}')
-  case "$upload_status" in
-    2??) ;;
-    *) printf 'Upload failed: HTTP %s\n' "$upload_status" >&2; exit 1 ;;
-  esac
+  # Send the file without the API key.
+  url=$(jq -er '.items[0].upload_url | strings | select(length > 0)' <<< "$response")
+  code=$(curl --silent --show-error --upload-file "$file" \
+    --output /dev/null --write-out '%{http_code}' "$url")
+  if [[ "$code" != 2?? ]]; then
+    echo "Upload failed with HTTP $code. Check the upload URL and expiry." >&2
+    exit 1
+  fi
 
-  # Step 3: Use file_path after a successful upload
-  file_path=$(jq -er '.items[0].file_path | strings | select(length > 0)' <<< "$response")
-  printf 'File uploaded: %s\n' "$file_path"
+  # Print the path only after storage accepts the file.
+  jq -er '.items[0].file_path | strings | select(length > 0)' <<< "$response"
 )
 ```
 
@@ -367,7 +450,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ### Uploading Multiple Files
 
-Request multiple upload URLs in a single call:
+Request an upload URL for each file in one call. These examples only reserve destinations.
+Match each file to the response item at the same index. Send a separate `PUT` for each
+file as shown in the [manual upload](#manual-upload-process). Use a path only after that
+file's upload succeeds.
 
 <CodeGroup>
 
@@ -414,7 +500,8 @@ const audioPath = response.items[2].filePath;
 
 ### Download URLs
 
-When a job completes successfully, the response includes download URLs:
+When a file is available, the completed project lists its signed URL and expiry in `downloads`.
+A project can have more than one output.
 
 ```json
 {
@@ -430,163 +517,144 @@ When a job completes successfully, the response includes download URLs:
 
 ### Download URL Expiration
 
-<Warning>
-  **Temporary URLs**: Download URLs are signed for 24 hours, but GET can return a still-valid cached
-  URL. Use each download's `expires_at` for its remaining validity. If a URL expires, retrieve the
-  same completed project using GET for a current URL; do not create another generation.
-</Warning>
-
-To get fresh download URLs for an existing project:
-
-<CodeGroup>
-
-```python Python
-# Get fresh download URLs for completed project
-status = client.v1.video_projects.get(id="project_id")
-download_url = status.downloads[0].url
-```
-
-```javascript Node.js
-// Get fresh download URLs for completed project
-const status = await client.v1.videoProjects.get({ id: "project_id" });
-const downloadUrl = status.downloads[0].url;
-```
-
-</CodeGroup>
+URLs are signed for 24 hours. A project lookup can return a cached URL with less time left.
+Check each `expires_at`. [Read the same project again](#getting-fresh-download-urls) if a link
+expires. Keep the full URL private, including its query string. Only send your API key to
+the Magic Hour API.
 
 ### Streaming Downloads
 
-The Python example streams response chunks. The Node.js example buffers the complete file in memory
-before writing; it is not a memory-efficient streaming implementation.
+Use this when you have a project ID and need the file, including when an MCP result was too
+large to display inline. The scripts read the existing project and stream each file to disk.
+They never start a generation or spend more generation credits.
+
+1. [Set `MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables) for the account
+   that created the project.
+2. For Python, run `python -m pip install magic_hour httpx` and save the example as `save.py`.
+   For Node.js 22 or newer, run `npm install magic-hour` and save it as `save.mjs`.
+3. Run one command from the table. Replace `PROJECT_ID` with the ID returned when you created
+   the project. If you use a virtual environment, run the same Python you used to install the SDK.
+
+| Project | Python | Node.js |
+| --- | --- | --- |
+| Image | `python save.py image PROJECT_ID` | `node save.mjs image PROJECT_ID` |
+| Video | `python save.py video PROJECT_ID` | `node save.mjs video PROJECT_ID` |
+| Audio | `python save.py audio PROJECT_ID` | `node save.mjs audio PROJECT_ID` |
 
 <CodeGroup>
 
 ```python Python
-import requests
+import os
+import sys
 from pathlib import Path
-import time
+from tempfile import mkdtemp
+from urllib.parse import urlsplit
 
-def download_file(url, output_path, max_retries=3):
-    """Download file with retries and streaming for large files"""
+import httpx
+from magic_hour import Client
 
-    # Create output directory
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+if not os.getenv("MAGIC_HOUR_API_KEY"):
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+projects = {
+    "image": client.v1.image_projects,
+    "video": client.v1.video_projects,
+    "audio": client.v1.audio_projects,
+}
+if len(sys.argv) != 3 or sys.argv[1] not in projects or not sys.argv[2]:
+    raise SystemExit("Usage: python save.py image|video|audio PROJECT_ID")
 
-    for attempt in range(max_retries):
-        try:
-            print(f"Downloading (attempt {attempt + 1}/{max_retries})...")
+kind, project_id = sys.argv[1:]
+project = projects[kind].get(id=project_id)
+if project.status != "complete":
+    raise SystemExit(f"Project {project_id}: {project.status}. No files saved.")
+if not project.downloads:
+    raise SystemExit(f"Project {project_id} is complete but has no download links.")
 
-            response = requests.get(url, stream=True, timeout=60)
-            response.raise_for_status()
-
-            # Stream download for large files
-            with open(output_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-
-            file_size = Path(output_path).stat().st_size
-            print(f"✅ Downloaded: {output_path} ({file_size:,} bytes)")
-            return True
-
-        except requests.exceptions.RequestException as e:
-            print(f"❌ Download failed: {e}")
-            if attempt < max_retries - 1:
-                wait_time = 2 ** attempt  # Exponential backoff
-                print(f"   Retrying in {wait_time} seconds...")
-                time.sleep(wait_time)
-            else:
-                print("   Max retries exceeded")
-                return False
-
-    return False
-
-# Usage
-download_file(download_url, "outputs/result.mp4")
+folder = Path(mkdtemp(prefix="magic-hour-", dir="."))
+for number, download in enumerate(project.downloads, 1):
+    extension = Path(urlsplit(download.url).path).suffix or ".bin"
+    target = folder / f"output-{number}{extension}"
+    partial = folder / f"output-{number}.part"
+    try:
+        with httpx.stream("GET", download.url, timeout=60) as response:
+            if response.status_code != 200:
+                raise SystemExit(f"Output {number}: HTTP {response.status_code}.")
+            with partial.open("xb") as file:
+                for chunk in response.iter_bytes():
+                    file.write(chunk)
+    except httpx.HTTPError:
+        raise SystemExit(f"Output {number}: download interrupted.") from None
+    if not partial.stat().st_size:
+        raise SystemExit(f"Output {number}: empty download.")
+    partial.rename(target)
+    print(f"Saved {target}")
 ```
 
 ```javascript Node.js
-import { writeFileSync, mkdirSync } from "fs";
-import { dirname } from "path";
+import { createWriteStream } from "node:fs";
+import { mkdtemp, rename, stat } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { Client } from "magic-hour";
 
-async function downloadFile(url, outputPath, maxRetries = 3) {
-  // Create output directory
-  try {
-    mkdirSync(dirname(outputPath), { recursive: true });
-  } catch (e) {
-    // Directory exists
-  }
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      console.log(`Downloading (attempt ${attempt + 1}/${maxRetries})...`);
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      writeFileSync(outputPath, buffer);
-
-      console.log(`✅ Downloaded: ${outputPath} (${buffer.length.toLocaleString()} bytes)`);
-      return true;
-    } catch (error) {
-      console.log(`❌ Download failed: ${error.message}`);
-      if (attempt < maxRetries - 1) {
-        const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
-        console.log(`   Retrying in ${waitTime / 1000} seconds...`);
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-      } else {
-        console.log("   Max retries exceeded");
-        return false;
-      }
-    }
-  }
-
-  return false;
+if (!process.env.MAGIC_HOUR_API_KEY) {
+  throw new Error("Set MAGIC_HOUR_API_KEY in this terminal.");
+}
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const projects = {
+  image: client.v1.imageProjects,
+  video: client.v1.videoProjects,
+  audio: client.v1.audioProjects,
+};
+const [kind, id] = process.argv.slice(2);
+if (process.argv.length !== 4 || !Object.hasOwn(projects, kind) || !id) {
+  throw new Error("Usage: node save.mjs image|video|audio PROJECT_ID");
 }
 
-// Usage
-await downloadFile(downloadUrl, "outputs/result.mp4");
+const project = await projects[kind].get({ id });
+if (project.status !== "complete") {
+  throw new Error(`Project ${id}: ${project.status}. No files saved.`);
+}
+if (!project.downloads?.length) {
+  throw new Error(`Project ${id} is complete but has no download links.`);
+}
+
+const folder = await mkdtemp("magic-hour-");
+for (const [index, download] of project.downloads.entries()) {
+  const number = index + 1;
+  const extension = extname(new URL(download.url).pathname) || ".bin";
+  const target = join(folder, `output-${number}${extension}`);
+  const partial = join(folder, `output-${number}.part`);
+  const response = await fetch(download.url);
+  if (response.status !== 200 || !response.body) {
+    throw new Error(`Output ${number}: HTTP ${response.status}.`);
+  }
+  await pipeline(response.body, createWriteStream(partial, { flags: "wx" }));
+  if (!(await stat(partial)).size) {
+    throw new Error(`Output ${number}: empty download.`);
+  }
+  await rename(partial, target);
+  console.log(`Saved ${target}`);
+}
 ```
 
 </CodeGroup>
 
 ### Handling Multiple Output Files
 
-Some APIs generate multiple files (e.g., multiple images):
+Each run creates a new `magic-hour-` folder in the current directory. The scripts save every
+entry in `downloads` in order, starting with `output-1`. If a URL has no extension, inspect
+the saved `.bin` file's format before renaming it.
 
-<CodeGroup>
-
-```python Python
-# Download all outputs
-status_response = client.v1.image_projects.get(id="project_id")
-for i, download in enumerate(status_response.downloads):
-    filename = f"output_{i+1}.png"
-    filepath = f"outputs/{filename}"
-    if download_file(download.url, filepath):
-        print(f"Downloaded: {filename}")
-```
-
-```javascript Node.js
-// Download all outputs
-const statusResponse = await client.v1.imageProjects.get({ id: "project_id" });
-for (const [i, download] of statusResponse.downloads.entries()) {
-  const filename = `output_${i + 1}.png`;
-  const filepath = `outputs/${filename}`;
-  if (await downloadFile(download.url, filepath)) {
-    console.log(`Downloaded: ${filename}`);
-  }
-}
-```
-
-</CodeGroup>
+An interrupted transfer may leave a `.part` file. Keep the files already reported as saved.
+Rerunning the command with the same ID reads the project again and downloads all available
+outputs to a new folder. It leaves the previous run intact.
 
 ### Automatic Downloads with `generate()`
 
-The SDK's `generate()` function can download files automatically:
+Use `generate()` to **create a new project** and download the result. This spends generation
+credits. If you already have a project ID, [download the existing files](#streaming-downloads).
 
 <CodeGroup>
 
@@ -650,7 +718,7 @@ console.log(`Downloaded to: ${result.downloadedPaths}`);
     mp4, m4v, mov, webm
   </Card>
   <Card title="Image" icon="image">
-    png, jpg, jpeg, jfif, heic, heif, webp, avif, jp2, tiff, tif, bmp
+    png, jpg, jpeg, jpe, jfif, heic, heif, webp, avif, jp2, tiff, tif, bmp
   </Card>
   <Card title="Audio" icon="music">
     mp3, wav, aac, flac, webm, weba, m4a, opus, ogg, oga, aiff, amr
@@ -687,29 +755,35 @@ You can reuse that available `file_path` in either request:
 
 **Output Storage**: Download completed outputs you want to retain and keep your own copies. Availability depends on the feature and whether the project or file has been deleted.
 
+Deleting a video, image, or audio project affects **all outputs** in that project. A successful
+`DELETE` returns `204` with no body. If you look up a deleted project by ID, its status can still
+be `complete`, but `enabled` is `false` and `downloads` is empty. Requesting fresh links won’t
+restore the files.
+
+Project deletion leaves approved templates and saved voices in place. To take down a template or
+request deletion of a specific upload, [contact support](mailto:support@magichour.ai) with your
+account email and any available project IDs or template links. See
+[how retention works](https://magichour.ai/trust).
+
 **Download URL Expiration**: Use each download's `expires_at`; retrieving a project does not guarantee another full 24 hours. If a URL expires, retrieve that same available, completed project for current URLs rather than generating again.
 
 **Web Dashboard**: All generated content appears in your [magichour.ai/my-library](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=inputs-and-outputs) dashboard.
 
 ### Getting Fresh Download URLs
 
-If a download URL expires while the completed project and file remain available, retrieve that project for current URLs:
+Use the same project ID and account for [video](/api-reference/video-projects/get-video-details),
+[image](/api-reference/image-projects/get-image-details) or
+[audio](/api-reference/audio-projects/get-audio-details). The [download scripts](#streaming-downloads)
+do this lookup once per run. If you need a URL for another API call,
+[reuse the completed output](#option-2-reusing-completed-outputs).
 
-<CodeGroup>
-
-```python Python
-# Get fresh download URLs for an existing project
-status = client.v1.video_projects.get(id="project_id")
-fresh_url = status.downloads[0].url
-```
-
-```javascript Node.js
-// Get fresh download URLs for an existing project
-const status = await client.v1.videoProjects.get({ id: "project_id" });
-const freshUrl = status.downloads[0].url;
-```
-
-</CodeGroup>
+| What you see | What to do |
+| --- | --- |
+| The project is still running | Keep the ID and check again later. |
+| `error` or `canceled` | Stop polling. Inspect the project error and keep the ID for support. |
+| `complete` with no download links | Check whether the file is still available in [My Library](https://magichour.ai/my-library). A new lookup cannot restore deleted media. |
+| The project lookup returns `401` or `404` | Check the API key, account, project type and ID before trying again. |
+| The file download returns `403` | Check `expires_at` and use the current URL exactly as returned. If the current link still fails, contact [support](mailto:support@magichour.ai) with the project ID and output number. Keep the signed URL private. |
 
 ## Best Practices
 
@@ -748,31 +822,26 @@ const freshUrl = status.downloads[0].url;
 
 ### Upload Issues
 
-**"Invalid file format" error:**
+Start with the step that failed. A file path from an upload and a project ID from
+a generation have different recovery steps.
 
-- Check that your file extension is in the supported list
-- Verify the file isn't corrupted
-- Ensure the file type matches the extension
+| What happened | What to do |
+| --- | --- |
+| The SDK reports an unsupported extension | Check the [API formats](#supported-file-formats). If the API accepts the file, use a [manual upload](#manual-upload-process) with the matching media type. |
+| The upload URL request fails | Use a lowercase extension without a dot. For a WebM file, choose `audio` or `video` to match the input your tool needs. |
+| The storage `PUT` times out or returns `403` | Check the full signed URL, method and `expires_at`. If it expired, request a new URL and use its matching path after a successful upload. |
+| The create request returns `422` for a file field | Check the exact field in the response. For a URL, [check the path and access](#url-requirements). For an upload, pass the returned `file_path` from the same account. |
+| An accepted job reports `invalid_image_path`, `invalid_video_path` or `invalid_audio_path` | Verify that the URL still serves the file or that the uploaded path is available. Keep the project ID for support. |
+| An accepted job reports `invalid_image_file`, `invalid_video_file` or `invalid_audio_file` | Open the original file. Re-export it as JPG or PNG, MP4 or MP3 as appropriate. Changing the extension alone won't convert it. |
 
-**"File too large" error:**
-
-- Read the error and check the selected endpoint's input requirements
-- Reduce the file size or selected duration if needed
-- Split large videos into smaller segments
-
-**Upload timeout:**
-
-- Check your internet connection
-- Try uploading during off-peak hours
-- Consider using a CDN for faster uploads
+If the tool rejects the size or duration, check its input limits before compressing or
+trimming the file. If the project is already complete, [recover the download](#getting-fresh-download-urls)
+without uploading or generating again.
 
 ### Download Issues
 
-**"URL expired" error:**
-
-- Retrieve the available, completed project using the GET endpoint for current download URLs
-- Download files before each URL's returned `expires_at`
-- Store files in your own storage for permanent access
+For an expired link, missing output or access error, [check the project status and download
+response](#getting-fresh-download-urls) before retrying.
 
 **Download fails or corrupts:**
 

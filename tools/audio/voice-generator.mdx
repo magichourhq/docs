@@ -1,14 +1,15 @@
 ---
 title: AI Voice Generator API
 sidebarTitle: Voice Generator
-description: Generate realistic speech audio from text using celebrity and character voices.
+description: Preview preset voices, choose a voice ID and download speech from text in Python or Node.js.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Voice Generator creates realistic speech audio from text using celebrity and character voices. The API produces high-quality voice synthesis with natural intonation, emotion, and speaking patterns that closely match famous personalities.
+AI Voice Generator turns text into spoken audio. Choose a preset by listening to its preview.
+For a recording you have permission to use, try [Voice Cloner](/tools/audio/voice-cloner).
 
 <ToolSection
   title="AI Voice Generator"
@@ -28,7 +29,7 @@ AI Voice Generator creates realistic speech audio from text using celebrity and 
 ## How It Works
 
 1. **Write the text** - Enter the text you want spoken
-2. **Select a voice** - Choose from available celebrity and character voices
+2. **Select a voice** - Preview a voice and copy its ID
 3. **API generates audio** - AI synthesizes natural-sounding speech
 4. **Download the result** - Retrieve your audio file
 
@@ -42,9 +43,51 @@ AI Voice Generator creates realistic speech audio from text using celebrity and 
 
 ## Available Voices
 
-Call [List voices](/api-reference/audio-projects/list-voices) and pass the selected voice's `id` as `style.voice_name`. Display names are not unique. Follow `next_cursor` with the `cursor` query parameter to fetch additional pages; `limit` defaults to 20 and accepts 1–100. Names of currently available voices are also accepted.
+Use [List voices](/api-reference/audio-projects/list-voices) to hear samples before you
+generate speech. [Set your API key](/get-started/authentication#using-api-keys) and run
+one of these read-only examples.
 
-Supply text in `style.prompt` (up to 5,000 characters). Optional `style.language` accepts a canonical lowercase language name from the endpoint reference and defaults to `auto`. Optional `style.speed` accepts 0.75–1.30 and defaults to 1. See the [API reference](/api-reference/audio-projects/ai-voice-generator) for the complete current language and voice options.
+<CodeGroup>
+
+```python Python
+from magic_hour import Client
+import os
+
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+page = client.v1.voices.list(limit=4)
+for voice in page.voices:
+    print(voice.name, voice.id, voice.preview_url)
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const page = await client.v1.voices.list({ limit: 4 });
+for (const voice of page.voices) {
+  console.log(voice.name, voice.id, voice.previewUrl);
+}
+```
+
+```bash cURL
+curl -fsS 'https://api.magichour.ai/v1/voices?limit=4' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+</CodeGroup>
+
+Open a preview URL to listen. Copy the `id` into `style.voice_name` (`style.voiceName`
+in Node.js). For example, Ashley's ID is `cv-0001`, Wade's is `cv-0002` and Lauren's is
+`cv-0003`. Some IDs look like names, but display names can repeat. If you get a `400`
+for `voice_name`, check the ID against the current list.
+
+To see more voices, pass `next_cursor` (`nextCursor` in Node.js) as `cursor` on the
+next request. Stop when the cursor is `null`. The default page size is 20 and `limit`
+accepts 1–100.
+
+Supply up to 10,000 characters in `style.prompt`. The optional `style.language` defaults
+to `auto`. Use a lowercase language name from the [API reference](/api-reference/audio-projects/ai-voice-generator)
+to set it explicitly. Set `style.speed` from 0.75 to 1.30. The default is 1.
 
 ## Best Practices
 
@@ -74,32 +117,37 @@ Supply text in `style.prompt` (up to 5,000 characters). Optional `style.language
 
 ## Code Examples
 
-The Node.js examples create an audio project, then call `audioProjects.checkResult` to wait for completion and download the audio.
-
 ### Basic Voice Generation
 
-Both examples print the audio project ID before polling and save the finished file in your
-current directory.
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#using-api-keys). Run the example with
+`MAGIC_HOUR_PROJECT_ID` unset to generate speech. Keep the audio project ID printed
+before the download starts.
 
 <CodeGroup>
 
 ```python Python
 from magic_hour import Client
-from os import getenv
+import os
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if project_id is None:
+    project_id = client.v1.ai_voice_generator.create(
+        style={
+            "prompt": "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
+            "voice_name": "cv-0001",
+        },
+        name="Voice Generator audio",
+    ).id
+else:
+    project_id = project_id.strip()
+    if not project_id:
+        raise SystemExit("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.")
 
-job = client.v1.ai_voice_generator.create(
-    style={
-        "prompt": "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
-        "voice_name": "Morgan Freeman"
-    },
-    name="Voice Generator audio",
-)
-print(f"Project ID: {job.id}", flush=True)
-
+print(f"Audio project ID: {project_id}", flush=True)
 result = client.v1.audio_projects.check_result(
-    id=job.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -107,7 +155,8 @@ result = client.v1.audio_projects.check_result(
 )
 
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {job.id}: {result.status}. No audio saved. {result.error or ''}")
+    message = result.error.message if result.error else "No audio saved."
+    raise SystemExit(f"Project {project_id} ({result.status}): {message}")
 
 print(f"Saved: {result.downloaded_paths[0]}")
 print(f"Credits charged: {result.credits_charged}")
@@ -117,18 +166,23 @@ print(f"Credits charged: {result.credits_charged}")
 import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID?.trim();
+if (projectId === undefined) {
+  const project = await client.v1.aiVoiceGenerator.create({
+    style: {
+      prompt: "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
+      voiceName: "cv-0001",
+    },
+    name: "Voice Generator audio",
+  });
+  projectId = project.id;
+} else if (!projectId) {
+  throw new Error("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.");
+}
 
-const project = await client.v1.aiVoiceGenerator.create({
-  style: {
-    prompt: "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
-    voiceName: "Morgan Freeman",
-  },
-  name: "Voice Generator audio",
-});
-console.log(`Project ID: ${project.id}`);
-
+console.log("Audio project ID:", projectId);
 const result = await client.v1.audioProjects.checkResult(
-  { id: project.id },
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
@@ -138,172 +192,78 @@ const result = await client.v1.audioProjects.checkResult(
 );
 
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  throw new Error(`Project ${project.id}: ${result.status}. No audio saved. ${result.error?.message ?? ""}`);
+  const message = result.error?.message ?? "No audio saved.";
+  throw new Error(`Project ${projectId} (${result.status}): ${message}`);
 }
 
-console.log(`Saved: ${result.downloadedPaths[0]}`);
-console.log(`Credits charged: ${result.creditsCharged}`);
+console.log("Saved:", result.downloadedPaths[0]);
+console.log("Credits charged:", result.creditsCharged);
 ```
 
 </CodeGroup>
 
-The examples set a ten-minute polling limit. If rendering continues or no file is saved, use
-[Get Audio Details](/api-reference/audio-projects/get-audio-details) with the same project ID.
+The script polls for up to ten minutes. If the job is still running or the download stops,
+set `MAGIC_HOUR_PROJECT_ID` to that audio ID and rerun the script. It skips creation
+and [checks the same project](/api-reference/audio-projects/get-audio-details).
+Check that the variable contains the ID before rerunning. An unset variable starts a new
+job. Some shells remove the variable when you assign an empty string.
+
+If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
 
 ### Podcast-Style Voice
 
-<CodeGroup>
-
-```python Python
-result = client.v1.ai_voice_generator.generate(
-    style={
-        "prompt": "Welcome to the show! Today we're going to talk about something really exciting.",
-        "voice_name": "Joe Rogan"
-    },
-    name="Voice Generator audio",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Voice generation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
-```
-
-```javascript Node.js
-const project = await client.v1.aiVoiceGenerator.create({
-  style: {
-    prompt: "Welcome to the show! Today we're going to talk about something really exciting.",
-    voiceName: "Joe Rogan",
-  },
-  name: "Voice Generator audio",
-});
-
-const result = await client.v1.audioProjects.checkResult(
-  { id: project.id },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-```
-
-</CodeGroup>
+For a conversational intro, change the voice ID to `cv-0002` (Wade) and the prompt to
+“Welcome to the show! Today we're going to talk about something really exciting.”
 
 ### Professional Narration
 
+For narration, use `cv-0003` (Lauren) with the prompt
+“In a world where technology meets creativity, Magic Hour brings your ideas to life.”
+
+### Combining with Lip Sync
+
+Use the file printed after `Saved:` as the audio input in the
+[Basic Lip Sync example](/tools/video/lip-sync#basic-lip-sync). Replace the sample
+audio URL with the upload call for your SDK. Substitute the saved path for `speech.mp3`.
+
 <CodeGroup>
 
 ```python Python
-result = client.v1.ai_voice_generator.generate(
-    style={
-        "prompt": "In a world where technology meets creativity, Magic Hour brings your ideas to life.",
-        "voice_name": "Donald Trump"
-    },
-    name="Voice Generator audio",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Voice generation complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+client.v1.files.upload_file(file="speech.mp3")
 ```
 
 ```javascript Node.js
-const project = await client.v1.aiVoiceGenerator.create({
-  style: {
-    prompt: "In a world where technology meets creativity, Magic Hour brings your ideas to life.",
-    voiceName: "Donald Trump",
-  },
-  name: "Voice Generator audio",
-});
-
-const result = await client.v1.audioProjects.checkResult(
-  { id: project.id },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
-
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+await client.v1.files.uploadFile("speech.mp3")
 ```
 
 </CodeGroup>
 
-### Combining with Lip Sync
+The example uses a two-second preview. Replace the sample video with your own
+footage and set `start_seconds` and `end_seconds` (`startSeconds` and `endSeconds` in
+Node.js) to cover the speech. Check that the video is long enough for that segment.
 
-Generate a voice, then sync it to a video:
-
-```python Python
-from magic_hour import Client
-from os import getenv
-
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
-
-# Step 1: Generate the voice
-voice_result = client.v1.ai_voice_generator.generate(
-    style={
-        "prompt": "This is my custom voiceover for the video.",
-        "voice_name": "Elon Musk",
-    },
-    name="Voice Generator audio",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory=".",
-)
-
-if voice_result.status != "complete" or not voice_result.downloaded_paths:
-    raise RuntimeError(f"Voice generation did not complete: {voice_result.status}")
-
-# Step 2: Use the generated audio for lip sync
-lip_sync_result = client.v1.lip_sync.generate(
-    assets={
-        "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sideeyegirl.mp4",
-        "audio_file_path": voice_result.downloaded_paths[0],  # local path now exists
-        "video_source": "file",
-    },
-    start_seconds=0,
-    end_seconds=2,
-    max_fps_limit=30,
-    style={"generation_mode": "lite"},
-    name="Lip Synced Video",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory=".",
-)
-
-print("voice_status:", voice_result.status, "paths:", getattr(voice_result, "downloaded_paths", None))
-print("lip_status:", lip_sync_result.status, "paths:", getattr(lip_sync_result, "downloaded_paths", None))
-
-```
+Clear `MAGIC_HOUR_PROJECT_ID` before starting Lip Sync. It creates a separate,
+[paid video project](/tools/video/lip-sync#pricing). Keep the video ID to resume
+that step without generating the speech again.
 
 ## API pricing
 
-Voice generation costs **0.1 credits per character** of text, rounded up to the nearest whole number. Inputs support up to 5,000 characters.
+Voice generation costs **0.1 credits per character**, rounded up to a whole credit for
+each request. [Estimate audio credits](/api-reference/audio-projects/estimate-audio-credits)
+with `tool=ai-voice-generator` and the `character_count` of your prompt.
 
-| Text Length                    | Credits     |
-| :----------------------------- | :---------- |
-| 100 characters (1-2 sentences) | 10 credits  |
-| 500 characters (a paragraph)   | 50 credits  |
-| 5,000 characters (maximum)     | 500 credits |
+The limit and price count UTF-16 code units, including spaces and punctuation. For an exact
+count with emoji, use `prompt.length` in JavaScript or `len(prompt.encode("utf-16-le")) // 2`
+in Python.
+
+| Prompt length               | Credits |
+| :-------------------------- | ------: |
+| 100 characters              |      10 |
+| 101 characters              |      11 |
+| 500 characters              |      50 |
+| 10,000 characters (maximum) |   1,000 |
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample

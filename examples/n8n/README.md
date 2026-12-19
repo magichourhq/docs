@@ -1,13 +1,16 @@
 # Magic Hour n8n workflows
 
-For a new self-hosted n8n setup, go to **Settings → Community Nodes → Install** and enter the official [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour) package. The [official node README](https://github.com/magichourhq/n8n-nodes-magichour#installation) covers setup and migration from the earlier unscoped package. n8n Cloud requires community nodes to be verified before they can be installed.
+- **n8n Cloud:** An instance owner or admin can select **+** in the editor, search for [Magic Hour](https://n8n.io/integrations/magic-hour/) and install the verified node. Everyone on the instance can then use it.
+- **Self-hosted n8n:** In **Settings → Community Nodes → Install**, enter [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour). If you use the older unscoped package, follow the [migration instructions](https://github.com/magichourhq/n8n-nodes-magichour#installation).
 
 ## Workflows for the official node
 
-- [Animate an image](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/image-to-video.example.json). Starts an image-to-video job and downloads the finished MP4.
-- [Recover a saved image with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.2/workflows/recover-project-with-ai.example.json). Uses Ollama and an existing image project ID.
+Import a workflow from version `0.3.4`. Save your [API key](https://magichour.ai/developer?tab=api-keys) in a **Magic Hour API** credential and select it on the Magic Hour node. Keep the key out of the JSON.
 
-Import the JSON in self-hosted n8n and select your Magic Hour credential. See the [workflow setup steps](https://github.com/magichourhq/n8n-nodes-magichour/tree/0.3.2/workflows).
+- [Check an existing image project with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/recover-project-with-ai.example.json). Connect Ollama and replace `YOUR_EXISTING_IMAGE_PROJECT_ID`. The agent reports the project ID, status and credits charged without creating a new image.
+- [Animate a product photo](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/image-to-video.example.json). This example spends credits on a five-second video at 720p. Check [pricing](https://docs.magichour.ai/billing/overview) before running it. Open **Download Video → Binary → data** to save the MP4.
+
+If the video times out, keep the project ID from the error. Choose **Project → Get Status → Video** and enter that ID. When the status is `complete`, use the full `downloads[0].url` in an HTTP Request node with **Response Format → File**. Running the creation step again can charge you twice.
 
 ## Workflows for the legacy node
 

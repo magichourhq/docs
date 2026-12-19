@@ -97,10 +97,19 @@ Name each reference without the `@` prefix and mention it as `@name` in `style.p
 a reference named `hero` must be mentioned as `@hero` in the prompt. Every supplied reference must
 be mentioned, and every reference mention must have a matching entry.
 
-MiniMax H3 accepts up to 10 references, including at most 9 images and 3 videos. Each video must
-be 2–15 seconds long. Keep the combined video length at or below 15 seconds. Check the
-[endpoint reference](/api-reference/video-projects/text-to-video) for other model limits. Video
-references can change the [credit rate](/api-reference/models#video-reference-pricing).
+**HappyWan** accepts up to 10 entries, including at most one video. Include an image or video
+when you supply audio. A video changes the [credit rate](/api-reference/models#video-reference-pricing).
+
+**MiniMax H3** accepts up to 10 entries in `references`. Trim files before you upload them.
+The API uses each clip in full.
+
+- Use up to 9 images, 3 videos, and 3 audio tracks. Include an image or video when you supply audio.
+- Keep each video and audio clip between 2 and 15 seconds. Videos can total up to 15 seconds.
+- Each video soundtrack uses an audio slot. Three videos with sound use all three audio slots.
+  The entries and their soundtracks together can total at most 12 items. If you send 10 entries,
+  at most two videos can have sound.
+
+Check the [endpoint reference](/api-reference/video-projects/text-to-video) for other model limits.
 
 ## Code Examples
 
@@ -111,7 +120,9 @@ This example uses LTX 2.5 at 480p to request a five-second MP4 with generated au
 Follow the [Quickstart setup](/get-started/quick-start#1-create-your-api-key) to get an API key and
 install the Python or Node.js SDK.
 
-Both examples print the project ID before waiting and save the MP4 in the current directory.
+For a new video, leave
+`MAGIC_HOUR_PROJECT_ID` unset. Save the project ID printed before the script waits
+for the MP4 and downloads it to the current directory.
 
 <CodeGroup>
 
@@ -119,23 +130,28 @@ Both examples print the project ID before waiting and save the MP4 in the curren
 from magic_hour import Client
 import os
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 
-job = client.v1.text_to_video.create(
-    end_seconds=5,
-    aspect_ratio="16:9",
-    style={
-        "prompt": "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion"
-    },
-    name="Nature Video",
-    model="ltx-2.5",
-    resolution="480p",
-    audio=True,
-)
-print(f"Project ID: {job.id}", flush=True)
+project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+if project_id is None:
+    project_id = client.v1.text_to_video.create(
+        end_seconds=5,
+        aspect_ratio="16:9",
+        style={
+            "prompt": "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion"
+        },
+        name="Nature Video",
+        model="ltx-2.5",
+        resolution="480p",
+        audio=True,
+    ).id
+elif not project_id.strip():
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.")
+
+print(f"Project ID: {project_id}", flush=True)
 
 result = client.v1.video_projects.check_result(
-    id=job.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
@@ -143,7 +159,7 @@ result = client.v1.video_projects.check_result(
 )
 
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {job.id}: {result.status}. No video saved. {result.error or ''}")
+    raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
 
 print(f"Saved: {result.downloaded_paths[0]}")
 print(f"Credits charged: {result.credits_charged}")
@@ -154,22 +170,29 @@ import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
-const job = await client.v1.textToVideo.create({
-  endSeconds: 5,
-  aspectRatio: "16:9",
-  style: {
-    prompt:
-      "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion",
-  },
-  name: "Nature Video",
-  model: "ltx-2.5",
-  resolution: "480p",
-  audio: true,
-});
-console.log(`Project ID: ${job.id}`);
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (projectId === undefined) {
+  const job = await client.v1.textToVideo.create({
+    endSeconds: 5,
+    aspectRatio: "16:9",
+    style: {
+      prompt:
+        "A majestic lion walking through golden savanna grass at sunset, cinematic slow motion",
+    },
+    name: "Nature Video",
+    model: "ltx-2.5",
+    resolution: "480p",
+    audio: true,
+  });
+  projectId = job.id;
+} else if (!projectId.trim()) {
+  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.");
+}
+
+console.log(`Project ID: ${projectId}`);
 
 const result = await client.v1.videoProjects.checkResult(
-  { id: job.id },
+  { id: projectId },
   {
     waitForCompletion: true,
     downloadOutputs: true,
@@ -179,7 +202,7 @@ const result = await client.v1.videoProjects.checkResult(
 );
 
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  throw new Error(`Project ${job.id}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
+  throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
 
 console.log(`Saved: ${result.downloadedPaths[0]}`);
@@ -188,8 +211,14 @@ console.log(`Credits charged: ${result.creditsCharged}`);
 
 </CodeGroup>
 
-The examples set a ten-minute polling limit. If the video is still rendering or no file was saved,
-[recover the existing project by ID](/get-started/starter-recipes#recover-a-result-without-generating-again).
+The script polls for up to ten minutes. If the video is still rendering or the download
+stops, set `MAGIC_HOUR_PROJECT_ID` to the printed ID and rerun the script. It skips
+creation and [checks the same video](/api-reference/video-projects/get-video-details).
+Remove the variable from your environment before starting a new job.
+
+If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. In production, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first request.
 
 ## Generated Audio in Make.com or HTTP Requests
 

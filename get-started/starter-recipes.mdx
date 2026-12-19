@@ -3,12 +3,13 @@ title: "Product Video and Lip-Sync Recipes"
 description: "Turn a product photo into a video, budget a catalog workflow, or sync a video to a voiceover with the Magic Hour Python SDK."
 ---
 
-These two standalone Python recipes upload local files, create one video project,
-wait for it to finish, and download the result. They use the official SDK's file
-and polling helpers instead of implementing an upload or polling loop.
+Each Python recipe creates one video project, waits for it to finish, and downloads
+the result. The product video recipe accepts a hosted photo or a local file.
 
-Prefer a browser notebook? Open one recipe in Google Colab, enter your API key
-through its hidden prompt, and upload your files. Each notebook creates one video.
+In Google Colab, run the install cell and enter your API key at the hidden prompt.
+For a **new video**, upload your files and run **Create one video** once. Save the printed ID.
+To **recover a video**, skip upload and creation. Run **Check and download** with your saved
+project ID, then **Preview and save**.
 
 <CardGroup cols={2}>
   <Card
@@ -77,13 +78,20 @@ Those historical clips requested eight seconds at 720p, unlike the five-second r
 
 ## Product photo → five-second video
 
+If you already have a project ID, [download that result](#recover-a-result-without-generating-again)
+to avoid paying for a second render.
+
 To try one photo before writing code, [animate it in ChatGPT or another MCP client](/integration/model-context-protocol#animate-a-product-photo).
 
-For the Python recipe, [set up the SDK and your API key](#before-you-start), then put a clear
-product image named `product.jpg` beside your script. Start with a single product against an
-uncluttered background.
+[Set up the SDK and your API key](#before-you-start). The script uses a
+[sample product photo](https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png)
+so you can run it without preparing a file. **Each run uses 120 credits, including the sample.**
 
-Save this as `product_video.py`, then run `python product_video.py` from that folder:
+To use your own photo, choose a single product against an uncluttered background. Set `image`
+to a direct HTTPS URL that opens without signing in, or to a local filename like `"product.jpg"`.
+The SDK's `upload_file` helper passes URLs through and uploads only local files.
+
+Save this as `product_video.py`, then run `python product_video.py` from that folder.
 
 ```python
 import os
@@ -91,16 +99,14 @@ from pathlib import Path
 
 from magic_hour import Client
 
-image = Path("product.jpg")
-if not image.is_file():
-    raise SystemExit("Add product.jpg beside this script before running.")
+image = "https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png"
 
 client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 os.environ.setdefault("MAGIC_HOUR_POLL_INTERVAL", "3")
 
-uploaded_image = client.v1.files.upload_file(file=str(image))
+image_path = client.v1.files.upload_file(file=image)
 job = client.v1.image_to_video.create(
-    assets={"image_file_path": uploaded_image},
+    assets={"image_file_path": image_path},
     end_seconds=5,
     model="ltx-2.5",
     resolution="480p",

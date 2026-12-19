@@ -32,9 +32,14 @@ to compare cost and quality on the user's workload.
 2. Follow the [input and output guide](https://docs.magichour.ai/integration/inputs-and-outputs.md)
    for assets. A local path is not a Magic Hour asset. Upload through the supported client path and
    pass the returned `file_path` when the tool asks for it.
-3. Save the project ID from the create response. Poll the matching image, video, or audio project,
-   or use its MCP wait tool. On a timeout, check the same ID before considering another request.
+3. For a REST project creation, save a unique [`Idempotency-Key`](https://docs.magichour.ai/integration/adding-api-to-your-app.md#safe-retries-with-idempotency-keys)
+   with the request before sending it. If the response is lost, retry only the identical request
+   with the same account and key within 24 hours. If there was no key, the window has passed or
+   an MCP creation was interrupted, check [My Library](https://magichour.ai/my-library).
+   If the outcome is still unknown, stop and ask before risking a second charge.
+4. Once you have the project ID, save it and poll the matching image, video or audio project,
+   or use its MCP wait tool. After a timeout, resume with that ID.
    For webhook integrations, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).
-4. When the project is `complete`, download the finished file using the full signed URL as returned.
+5. When the project is `complete`, download the finished file using the full signed URL as returned.
    If the URL expires, retrieve the same project's download URL again. Report `error` or `canceled`
    as a failed or canceled job and return the project ID for follow-up.

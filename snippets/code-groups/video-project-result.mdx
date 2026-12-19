@@ -1,0 +1,20 @@
+Replace `PROJECT_ID` with the `id` from the create response. While the job is queued
+or rendering, repeat only this [GET request](/api-reference/video-projects/get-video-details)
+every 5–10 seconds.
+
+```bash cURL
+curl -sS --fail-with-body 'https://api.magichour.ai/v1/video-projects/PROJECT_ID' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
+```
+
+- When `status` is `complete` and `downloads` contains a file, open `downloads[0].url`
+  and save the MP4. Keep the signed URL private. If it expires, repeat the GET request for a
+  [current URL](/integration/inputs-and-outputs#download-url-expiration).
+- If a completed project has an empty `downloads` list, check `enabled`. A value of
+  `false` means the video was deleted. For an active project, check the same ID again.
+  If the list is still empty, contact [support](mailto:support@magichour.ai) with the project ID.
+- If `status` is `error` or `canceled`, stop polling and inspect the response.
+
+If the POST timed out before it returned an ID, check [My Library](https://magichour.ai/my-library)
+before submitting again. For automatic retries, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before the first POST.

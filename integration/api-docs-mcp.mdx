@@ -1,17 +1,13 @@
 ---
 title: API Docs MCP
-description: Let an AI coding assistant search Magic Hour's API documentation.
+description: Connect Cursor, VS Code, Claude Code or Codex to Magic Hour's API documentation without an API key.
 ---
 
-The API Docs MCP gives an AI coding assistant access to the latest Magic Hour API documentation. It
-can help find endpoints, explain parameters, produce code examples, and troubleshoot an API
-integration without requiring you to copy and paste documentation.
+Use the API Docs MCP to look up endpoints, check parameters and find code examples in
+your editor. Connecting and searching require **no Magic Hour API key or credits**.
 
-<Warning>
-  This server only searches the API documentation. It cannot create or edit media. To let an AI
-  assistant use Magic Hour tools, connect the [Magic Hour creation
-  MCP](/integration/model-context-protocol).
-</Warning>
+To check an account or create media, connect the separate
+[Magic Hour creation MCP](/integration/model-context-protocol).
 
 ## Connect the API Docs MCP
 
@@ -25,7 +21,9 @@ https://docs.magichour.ai/mcp
 
 [Install the API Docs MCP](https://cursor.com/en/install-mcp?name=Magic%20Hour%20API%20Docs&config=eyJ1cmwiOiJodHRwczovL2RvY3MubWFnaWNob3VyLmFpL21jcCJ9)
 
-To connect manually, add this to `mcp.json`:
+For manual setup, use `.cursor/mcp.json` in one project or `~/.cursor/mcp.json` for all
+your local projects. If the file already has an `mcpServers` object, add just the
+`Magic Hour API Docs` entry inside it.
 
 ```json
 {
@@ -43,12 +41,17 @@ To connect manually, add this to `mcp.json`:
 
 [Install the API Docs MCP](https://vscode.dev/redirect/mcp/install?name=MagicHourApiDocs&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fdocs.magichour.ai%2Fmcp%22%7D)
 
-To connect manually, create `.vscode/mcp.json`:
+In VS Code with Copilot, you can also run **MCP: Add Server** from the Command Palette.
+Choose **HTTP**, enter `https://docs.magichour.ai/mcp` and name it `MagicHourApiDocs`.
+Choose **Copilot Global** for your own workspaces or the workspace root when offered.
+
+For a shared [Copilot configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration),
+add the entry to `mcpServers` in `.mcp.json` at the workspace root. Keep existing servers.
 
 ```json
 {
-  "servers": {
-    "Magic Hour API Docs": {
+  "mcpServers": {
+    "MagicHourApiDocs": {
       "type": "http",
       "url": "https://docs.magichour.ai/mcp"
     }
@@ -60,9 +63,15 @@ To connect manually, create `.vscode/mcp.json`:
 
 <Tab title="Claude Code">
 
+Run this from your project directory. By default, the connection is private to you
+in this project. Add `--scope user` before `--transport` to use it across projects.
+
 ```bash
 claude mcp add --transport http magic-hour-api-docs https://docs.magichour.ai/mcp
+claude mcp get magic-hour-api-docs
 ```
+
+Check for `Connected` and the docs URL, then start a new Claude Code session.
 
 </Tab>
 
@@ -70,16 +79,31 @@ claude mcp add --transport http magic-hour-api-docs https://docs.magichour.ai/mc
 
 ```bash
 codex mcp add magic-hour-api-docs --url https://docs.magichour.ai/mcp
+codex mcp get magic-hour-api-docs
 ```
 
-Start a new Codex session after adding the server.
+Check that the URL is `https://docs.magichour.ai/mcp`. Start a new Codex session and
+use `/mcp` to see the active servers.
 
 </Tab>
 
 </Tabs>
 
-This documentation server does not require a Magic Hour API key or spend generation credits.
-After connecting, ask questions such as:
+## Verify the connection
+
+Paste this into a new chat in your editor.
+
+```text
+Use the Magic Hour API Docs MCP to search for "Estimate video credits".
+Return the HTTP method, endpoint path and source link. Do not call the API or create media.
+```
+
+Check the tool activity for a docs search and confirm the answer links to
+[`GET /v1/estimate/video`](/api-reference/video-projects/estimate-video-credits).
+If the client asks for a Magic Hour API key, check that you entered
+`https://docs.magichour.ai/mcp`.
+
+Try another lookup when you start an integration.
 
 - `Which Magic Hour endpoint turns an image into a video?`
 - `Show me the required parameters for AI Image Editor.`
@@ -102,11 +126,13 @@ Give Codex, Claude Code, Cursor, or another coding assistant this integration br
 Integrate Magic Hour using https://docs.magichour.ai/llms.txt and
 https://docs.magichour.ai/api-reference/openapi.json as the API contract.
 Read the quickstart, models, and development-and-testing guides first.
-Use the current Python or Node SDK; keep MAGIC_HOUR_API_KEY server-side.
+Use the current Python or Node SDK. Keep MAGIC_HOUR_API_KEY server-side.
 First verify authentication and balance with GET /v1/account (no generation).
 Confirm model eligibility and estimated credits before creating media.
-Save the returned project ID before polling. Handle complete, error, canceled,
-and a bounded timeout; a timeout must not trigger another creation request.
+Save a unique Idempotency-Key before each new project POST. If the response
+is lost, retry the identical request with that key within 24 hours.
+Save the returned project ID before polling. Handle complete, error, canceled
+and a bounded timeout. Resume polling by ID after a timeout.
 Download successful output before its signed URL expires. Propagate failures.
 For webhooks, verify the raw-body signature and handle duplicate deliveries.
 Use the hosted mock for SDK wiring only. Ask before spending generation credits.
