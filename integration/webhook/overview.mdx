@@ -1,15 +1,12 @@
 ---
 title: Webhook Quickstart
 sidebarTitle: Quick Start
-description: Set up webhooks and test them end-to-end in under 10 minutes
+description: Register a webhook, match an image event to the project you created and save the result by ID.
 ---
 
-By the end of this guide, you'll have:
-
-- Created a webhook endpoint in your application
-- Registered it with Magic Hour
-- Tested it with a real API call
-- Verified webhook delivery works
+You'll register one test endpoint and submit one image. Keep the project ID so you can
+tell whether the webhook belongs to your request and download the image again without
+creating another project.
 
 ## How Webhooks Work
 
@@ -22,31 +19,27 @@ sequenceDiagram
     participant app as Your Application
     participant mh as Magic Hour
 
-    app->>mh: 1. Create video/image job
+    app->>mh: 1. Create an image
     mh-->>app: 2. Job ID returned immediately
     mh->>mh: 3. Process job in background
-    mh->>app: 4. Send webhook when complete
+    mh->>app: 4. Send an event with the project ID
     app->>mh: 5. Return 2xx Response
 ```
 
 ## Step 1: Create Your Webhook Endpoint
 
-First, let's create a simple webhook handler that can receive and process events.
+Choose one option. For Python, save the FastAPI example as `webhook_server.py`. For Node.js,
+save the Express example as `webhook_server.cjs`. For a notebook, install the dependencies
+in [Step 2](#step-2-make-your-endpoint-publicly-accessible) before running the Colab/Jupyter cell.
+If you use webhook.site, skip the server and go straight to Step 2.
 
-These examples log the event type. Keep raw bodies and headers out of logs. Completed events can
-contain signed media download links.
-
-<Note>
-
-**Using Jupyter/Colab?** The server examples below are for standalone deployment. For notebook
-testing:
-
-1. Use [webhook.site](https://webhook.site) for instant webhook testing (no code needed). See the "webhook.site" tab in Step 2
-
-2. Or use the notebook-friendly code in the "Colab/Jupyter"
-   tab below
-
-</Note>
+<Warning>
+  Use a test account with non-sensitive projects. These examples log the event type and
+  project ID for testing. They accept unsigned requests. Before using events to change
+  application data, [verify the signature](/integration/webhook/secure-handler) and
+  [save the event](/integration/webhook/create-handler#production-handler-examples).
+  Keep raw bodies, headers and signed download links out of logs.
+</Warning>
 
 <CodeGroup>
 
@@ -57,27 +50,8 @@ app = FastAPI()
 
 @app.post("/webhook")
 async def webhook_handler(request: Request):
-    # Get the event data
     event = await request.json()
-
-    # Log the event type for testing
-    print(f"Received event: {event['type']}")
-
-    # Handle different event types
-    match event['type']:
-        case 'video.started':
-            print('🎬 Video processing started')
-        case 'video.completed':
-            print('✅ Video processing completed')
-            # Download URL available in event['payload']['downloads']
-        case 'video.errored':
-            print('❌ Video processing failed')
-        case 'image.completed':
-            print('🖼️ Image processing completed')
-        case 'image.errored':
-            print('❌ Image processing failed')
-
-    # Always return success
+    print("Received", repr(event["type"]), "for project", repr(event["payload"]["id"]))
     return {"success": True}
 
 if __name__ == "__main__":
@@ -85,39 +59,15 @@ if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
 ```
 
-```typescript Node.js (Express)
+```javascript Node.js (Express)
 const express = require("express");
 const app = express();
 
 app.use(express.json());
 
 app.post("/webhook", (req, res) => {
-  const { type } = req.body;
-
-  // Log the event type for testing
-  console.log(`Received event: ${type}`);
-
-  // Handle different event types
-  switch (type) {
-    case "video.started":
-      console.log("🎬 Video processing started");
-      break;
-    case "video.completed":
-      console.log("✅ Video processing completed");
-      // Download URL available in req.body.payload.downloads
-      break;
-    case "video.errored":
-      console.log("❌ Video processing failed");
-      break;
-    case "image.completed":
-      console.log("🖼️ Image processing completed");
-      break;
-    case "image.errored":
-      console.log("❌ Image processing failed");
-      break;
-  }
-
-  // Always return success
+  const { type, payload } = req.body;
+  console.log("Received", JSON.stringify(type), "for project", JSON.stringify(payload.id));
   res.status(200).json({ success: true });
 });
 
@@ -145,25 +95,8 @@ app = FastAPI()
 
 @app.post("/webhook")
 async def webhook_handler(request: Request):
-    # Get the event data
     event = await request.json()
-
-    # Log the event type for testing
-    print(f"Received event: {event['type']}")
-
-    # Handle different event types
-    match event['type']:
-        case 'video.started':
-            print('🎬 Video processing started')
-        case 'video.completed':
-            print('✅ Video processing completed')
-        case 'video.errored':
-            print('❌ Video processing failed')
-        case 'image.completed':
-            print('🖼️ Image processing completed')
-        case 'image.errored':
-            print('❌ Image processing failed')
-
+    print("Received", repr(event["type"]), "for project", repr(event["payload"]["id"]))
     return {"success": True}
 
 # Notebook-friendly server startup
@@ -195,13 +128,13 @@ Use any HTTPS tunneling provider that can forward a public URL to your local ser
 
 <CodeGroup>
 ```bash Python
+python -m pip install fastapi uvicorn
 python webhook_server.py
-# or
-uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 ```bash Node.js
-node webhook_server.js
+npm install express
+node webhook_server.cjs
 ```
 
 </CodeGroup>
@@ -222,16 +155,9 @@ Follow your provider's setup instructions and forward its public HTTPS URL to `h
   control.
 </Warning>
 
-**Perfect for Colab/Jupyter users!** No server setup required.
-
-1. Go to [webhook.site](https://webhook.site)
-2. Copy the unique URL provided (e.g., `https://webhook.site/abc-123-def`)
-3. Use this URL directly in Magic Hour webhook setup
-4. View received webhooks in real-time in your browser
-5. Perfect for testing and debugging webhook payloads
-
-**Pros**: Instant setup, no code needed, great for testing  
-**Cons**: Public URL, not suitable for production
+1. Open [webhook.site](https://webhook.site).
+2. Copy the full unique URL and use it as the endpoint in Step 3. Leave the path unchanged.
+3. Keep the tab open to inspect the request in Step 4.
 
 </Tab>
 <Tab title="Colab/Jupyter Setup">
@@ -269,19 +195,11 @@ Go to Magic Hour [Developer Hub](https://magichour.ai/developer?tab=webhooks&ref
 </Step>
 
 <Step title="Configure webhook">
-Enter your webhook details:
-
-- **Endpoint URL**: Your public HTTPS URL (e.g., `https://your-tunnel.example/webhook`)
-- **Events**: Select the events you want to receive:
-  - `video.started` - When video processing begins
-  - `video.completed` - When video is ready for download
-  - `video.errored` - When video processing fails
-  - `image.started` - When image processing begins
-  - `image.completed` - When image is ready for download
-  - `image.errored` - When image processing fails
-  - `audio.started` - When audio processing begins
-  - `audio.completed` - When audio is ready for download
-  - `audio.errored` - When audio processing fails
+- For **Endpoint URL**, paste the full webhook.site URL or your HTTPS tunnel URL with
+  `/webhook` appended.
+- Under **Events**, select `image.completed` and `image.errored`. Add `image.started` if
+  you want a progress update. Leave [other events](/integration/webhook/event-types) off
+  for this test.
 
 ![Create webhook modal](./images/webhook-2.png)
 
@@ -290,67 +208,60 @@ Click **Create Webhook**
 </Step>
 
 <Step title="Save webhook secret">
-**Important**: Copy and save the webhook secret - you'll need this for security verification.
+Copy the webhook secret to a secret manager. You’ll need it to [verify signatures](/integration/webhook/secure-handler).
 
 ![Webhook Secret](./images/webhook-3.png)
 
-<Warning>
-Store this secret securely! It's used to verify that webhooks are actually from Magic Hour.
-</Warning>
+Keep the secret separate from your API key. Never give either one to webhook.site.
 </Step>
 </Steps>
 
 ## Step 4: Test Your Webhook End-to-End
 
-Now let's verify everything works by making a real API call and watching for the webhook.
+Open your server logs, notebook output or webhook.site inbox. In a separate terminal or
+notebook cell, [set your API key](/get-started/authentication#environment-variables) for
+the same account that owns the webhook. For Python, [install the SDK](/get-started/quick-start#install-the-sdk).
+If you're using a notebook, you can set the key without saving it in a cell.
 
-<Steps>
-<Step title="Start monitoring your webhook">
-**If using your own server**: Watch the console logs
-```bash
-# Your server should show:
-🚀 Webhook server running on http://localhost:8000
+```python Colab/Jupyter
+import os
+from getpass import getpass
+
+os.environ["MAGIC_HOUR_API_KEY"] = getpass("Magic Hour API key: ")
 ```
 
-**If using Colab/Jupyter**: Watch the cell output for webhook events
-
-**If using webhook.site**: Keep the browser tab open to see incoming requests in real-time
-
-</Step>
-
+<Steps>
 <Step title="Make a test API call">
-Create a simple image to trigger webhook events:
-
-Use `create` to get the project ID as soon as the request is accepted. The Python SDK's `generate`
-helper waits for completion by default; the webhook handles completion in this example.
+Choose **one** example and run it once, including when using webhook.site. Each run
+creates one Z-Image Turbo image at `640px` for **5 credits**. [Check your balance](/api-reference/account/get-account-details)
+first. Save the returned `id`.
 
 <CodeGroup>
 
 ```python Python/Colab
+import os
 from magic_hour import Client
 
-client = Client(token="your-api-key")
-
-# Submit a simple AI image - this will trigger webhooks
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 result = client.v1.ai_image_generator.create(
     image_count=1,
     aspect_ratio="1:1",
-    style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
+    model="z-image-turbo",
+    resolution="640px",
+    style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"},
 )
-
-print(f"Job created! ID: {result.id}")
-print("Watch your webhook endpoint for events...")
-
-# In Colab, you'll see the webhook events appear in the cell output above
+print(f"Project ID: {result.id}")
 ```
 
 ```bash cURL
-curl -X POST "https://api.magichour.ai/v1/ai-image-generator" \
-  -H "Authorization: Bearer your-api-key" \
+curl --fail-with-body --silent --show-error "https://api.magichour.ai/v1/ai-image-generator" \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
     "image_count": 1,
     "aspect_ratio": "1:1",
+    "model": "z-image-turbo",
+    "resolution": "640px",
     "style": {
       "prompt": "A cute cat wearing sunglasses",
       "tool": "ai-anime-generator"
@@ -358,86 +269,85 @@ curl -X POST "https://api.magichour.ai/v1/ai-image-generator" \
   }'
 ```
 
-```python webhook.site Testing
-# If using webhook.site, you don't need a server
-# Just make the API call and watch the webhook.site browser tab
-
-from magic_hour import Client
-
-client = Client(token="your-api-key")
-
-result = client.v1.ai_image_generator.create(
-    image_count=1,
-    aspect_ratio="1:1",
-    style={"prompt": "A cute cat wearing sunglasses", "tool": "ai-anime-generator"}
-)
-
-print(f"Job created! ID: {result.id}")
-print("Check your webhook.site browser tab for the webhook delivery!")
-```
-
 </CodeGroup>
 </Step>
 
 <Step title="Verify webhook delivery">
-If you're using a sample server, its console shows the completion event.
+Find the project ID in your server logs or match it to `payload.id` in the webhook.site
+request body. Ignore events for other projects.
 
-```
-Received event: image.completed
-🖼️ Image processing completed
-```
+- **`image.completed`** for that ID means you received the completion event. Continue to Step 5.
+- **`image.errored`** for that ID confirms delivery, but generation failed. Check
+  [image details](/api-reference/image-projects/get-image-details) for `error.code` and
+  [what to fix](/integration/webhook/event-types#image-errored).
+- **Only `image.started` or no matching event**. Look up the same project and check your
+  [webhook settings](#troubleshooting). A completed project alone doesn't confirm delivery.
 
-If you're using webhook.site, open the received request and look for `"type": "image.completed"`
-in its JSON body.
-
-**Success!** 🎉 Your webhook is working end-to-end.
-
+A start event can arrive late. You can proceed with a matching completion even if you
+never saw `image.started`.
 </Step>
 </Steps>
 
 ## Step 5: Download Your Result
 
-- **Sample server**. Copy the image project ID from the response to your test API call. Pass it to
-  [Get image details](/api-reference/image-projects/get-image-details) with the same account's API
-  key. Once `status` is `complete`, copy `downloads[0].url` from the response.
-- **webhook.site**. Copy `payload.downloads[0].url` from the JSON body of the `image.completed`
-  event.
-
-Paste the full URL, including its query string, in place of `PASTE_FULL_DOWNLOAD_URL`.
-For Python, install Requests with `pip install requests`.
+Run one of these in a fresh directory. The Bash example needs cURL and jq. Paste the ID from the create response when prompted.
+Both examples [get the image details](/api-reference/image-projects/get-image-details) using
+your API key and save the file without sending the key to the download URL.
 
 <CodeGroup>
 
-```python Python
-import requests
+```python Python/Colab
+import os
+from magic_hour import Client
 
-download_url = "PASTE_FULL_DOWNLOAD_URL"
+project_id = input("Image project ID: ").strip()
+if not project_id:
+    raise SystemExit("Enter the ID from Step 4.")
 
-response = requests.get(download_url, timeout=30)
-response.raise_for_status()
-with open("generated_image.png", "wb") as f:
-    f.write(response.content)
-
-print("Saved generated_image.png")
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=30,
+    download_outputs=True,
+    download_directory=".",
+)
+if not result.downloaded_paths:
+    raise SystemExit(f"No file for {project_id}. Status: {result.status}. Check image details.")
+for path in result.downloaded_paths:
+    print(f"Saved {path}")
 ```
 
-```bash cURL
-curl --fail --silent --show-error --location \
-  --output generated_image.png 'PASTE_FULL_DOWNLOAD_URL' &&
-  printf '%s\n' 'Saved generated_image.png'
+```bash Bash (cURL + jq)
+(
+  set -e
+  read -r -p "Image project ID: " project_id
+  if [[ -z "${project_id//[[:space:]]/}" ]]; then
+    echo "Enter the ID from Step 4." >&2
+    exit 1
+  fi
+  details=$(curl --fail --silent --show-error \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}" \
+    "https://api.magichour.ai/v1/image-projects/$project_id")
+  url=$(jq -er 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details") || {
+    echo "No download for $project_id. Check image details." >&2
+    exit 1
+  }
+  curl --fail --silent --show-error --location --output generated_image.png "$url"
+  echo "Saved generated_image.png"
+)
 ```
 
 </CodeGroup>
 
+Open the saved image. If the download fails, rerun **Step 5 only** with the same ID
+to get a current URL. If `downloads` is still empty, check the project's `status`,
+`enabled` and `error` fields. Disable or remove the test webhook when you're done.
+
 ## 🎉 Congratulations!
 
-You've successfully:
-
-- ✅ Created a webhook endpoint
-- ✅ Registered it with Magic Hour
-- ✅ Tested it with a real API call
-- ✅ Received webhook notifications
-- ✅ Downloaded the generated content
+You've verified the full flow when the event matches your project ID and you can open
+the downloaded image.
 
 ## Next Steps
 
