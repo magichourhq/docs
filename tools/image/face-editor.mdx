@@ -1,14 +1,15 @@
 ---
 title: AI Face Editor API
 sidebarTitle: Face Editor
-description: Edit and enhance facial features with AI-powered precision and natural results.
+description: Adjust a smile, eyebrows or mouth position in Python or Node.js. Send only the controls you need and download a saved edit by ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Face Editor provides advanced facial editing capabilities using AI to modify and enhance facial features with natural-looking results. The API can adjust expressions, features, and attributes while maintaining realistic proportions and lighting.
+Use one portrait to try different expressions. Each request edits the photo you supply, so
+start from the same original to compare two expressions.
 
 <ToolSection
   title="AI Face Editor"
@@ -27,10 +28,10 @@ AI Face Editor provides advanced facial editing capabilities using AI to modify 
 
 ## How It Works
 
-1. **Upload photo** - Provide an image with a clear face
-2. Set numeric `style` controls for the expression, gaze, or head pose.
-3. **AI processes** - AI applies edits while maintaining natural appearance
-4. **Download result** - Retrieve your edited image
+1. Start with a photo of one clear face.
+2. Choose the [expression, gaze or head pose controls](#edit-guidelines) to change.
+3. Submit the edit and save the returned project ID before waiting.
+4. [Download the image](#resume-a-download) and compare it with the original.
 
 ## Use Cases
 
@@ -55,185 +56,141 @@ AI Face Editor provides advanced facial editing capabilities using AI to modify 
 
 ### Edit Guidelines
 
-Numeric controls accept values from -100 to 100 in increments of 5; 0 leaves a control neutral. `enhance_face` is a separate boolean option.
+The request needs a `style` object. Include only the controls you want to change.
+All 14 numeric controls default to `0` and accept values from `-100` to `100` in steps
+of `5`. Face enhancement is a separate switch that defaults to `false`.
 
-| Edit Type           | Best Practice                |
-| :------------------ | :--------------------------- |
-| Feature adjustments | Make subtle, natural changes |
-| Expression changes  | Maintain facial structure    |
-| Enhancements        | Keep edits realistic         |
-| Multiple edits      | Apply one change at a time   |
+| Goal | Python or REST `style` | Node.js `style` |
+| --- | --- | --- |
+| Add a smile | `{"mouth_smile": 25}` | `{ mouthSmile: 25 }` |
+| Raise the eyebrows and add a pout | `{"eyebrow_direction": 100, "mouth_pout": 100}` | `{ eyebrowDirection: 100, mouthPout: 100 }` |
+| Enable face enhancement | `{"enhance_face": True}` in Python, `{"enhance_face": true}` in REST | `{ enhanceFace: true }` |
 
 ## Code Examples
 
 ### Add Natural Smile
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `face.py` or `face.mjs` and run `python face.py smile` or
+`node face.mjs smile`. This starts one edit for **1 credit**.
+
+With the quickstart's virtual environment, replace `python` in each command with
+`.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+Both scripts start from the same [sample portrait](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png).
+For your own image, use a photo you have permission to edit. Replace the URL with a
+[direct image URL](/integration/inputs-and-outputs#url-requirements) or the `file_path`
+from a [completed upload](/integration/inputs-and-outputs#upload-process).
+A gallery page or a link that requires a login can cause `invalid_image_path`.
+
 <CodeGroup>
 
 ```python Python
+import os
+import sys
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
 
-result = client.v1.ai_face_editor.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
-    },
-    style={
-        "enhance_face": False,
-        "eye_gaze_horizontal": 0.0,
-        "eye_gaze_vertical": 0.0,
-        "eye_open_ratio": 0.0,
-        "eyebrow_direction": 0.0,
-        "head_pitch": 0.0,
-        "head_roll": 0.0,
-        "head_yaw": 0.0,
-        "lip_open_ratio": 0.0,
-        "mouth_grim": 0.0,
-        "mouth_position_horizontal": 0.0,
-        "mouth_position_vertical": 0.0,
-        "mouth_pout": 0.0,
-        "mouth_purse": 0.0,
-        "mouth_smile": 25, # Add a smile
-    },
-    name="Face Editor image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
-
-if result.status == "complete":
-    print(f"✅ Face edit complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+client = Client(token=token)
+args = sys.argv[1:]
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 1 and args[0] in ("smile", "pout"):
+    photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
+    style = {"mouth_smile": 25} if args[0] == "smile" else {
+        "eyebrow_direction": 100,
+        "mouth_pout": 100,
+    }
+    project = client.v1.ai_face_editor.create(
+        assets={"image_file_path": photo},
+        style=style,
+        name=f"Face Editor {args[0]}",
+    )
+    project_id = project.id
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Choose smile, pout, or resume followed by the project ID.")
+
+print(f"Project ID: {project_id}", flush=True)
+result = client.v1.image_projects.check_result(
+    id=project_id,
+    wait_for_completion=True,
+    max_wait_seconds=600,
+    download_outputs=True,
+    download_directory=".",
+)
+if result.status != "complete" or not result.downloaded_paths:
+    raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+for path in result.downloaded_paths:
+    print(f"Saved: {path}")
+print(f"Project credits: {result.credits_charged}")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
 
-const result = await client.v1.aiFaceEditor.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    },
-    style: {
-      enhanceFace: false,
-      eyeGazeHorizontal: 0.0,
-      eyeGazeVertical: 0.0,
-      eyeOpenRatio: 0.0,
-      eyebrowDirection: 0.0,
-      headPitch: 0.0,
-      headRoll: 0.0,
-      headYaw: 0.0,
-      lipOpenRatio: 0.0,
-      mouthGrim: 0.0,
-      mouthPositionHorizontal: 0.0,
-      mouthPositionVertical: 0.0,
-      mouthPout: 0.0,
-      mouthPurse: 0.0,
-      mouthSmile: 25, // Add a smile
-    },
-    name: "Face Editor image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
+const client = new Client({ token });
+const args = process.argv.slice(2);
+let projectId;
+if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else if (args.length === 1 && ["smile", "pout"].includes(args[0])) {
+  const photo = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png";
+  const style = args[0] === "smile"
+    ? { mouthSmile: 25 }
+    : { eyebrowDirection: 100, mouthPout: 100 };
+  const project = await client.v1.aiFaceEditor.create({
+    assets: { imageFilePath: photo },
+    style,
+    name: `Face Editor ${args[0]}`,
+  });
+  projectId = project.id;
+} else {
+  throw new Error("Choose smile, pout, or resume followed by the project ID.");
+}
+
+console.log(`Project ID: ${projectId}`);
+const result = await client.v1.imageProjects.checkResult(
+  { id: projectId },
+  { waitForCompletion: true, maxWaitSeconds: 600, downloadOutputs: true, downloadDirectory: "." }
 );
-
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+if (result.status !== "complete" || result.downloadErrors?.length || !result.downloadedPaths?.length) {
+  throw new Error(`Project ${projectId}: ${result.status}. Check the download. ${result.error?.message ?? ""}`);
+}
+for (const path of result.downloadedPaths) console.log(`Saved: ${path}`);
+console.log(`Project credits: ${result.creditsCharged}`);
 ```
 
 </CodeGroup>
 
 ### Raise Eyebrows and Make Mouth Pout
 
-<CodeGroup>
+Run `python face.py pout` or `node face.mjs pout` with the same script. This submits
+a **new edit** of the original photo for **1 credit**. The two changes share one request.
+For a subtler expression, lower one value at a time in steps of 5.
 
-```python Python
-result = client.v1.ai_face_editor.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png"
-    },
-    style={
-        "enhance_face": False,
-        "eye_gaze_horizontal": 0.0,
-        "eye_gaze_vertical": 0.0,
-        "eye_open_ratio": 0.0,
-        "eyebrow_direction": 100, # Raise eyebrows
-        "head_pitch": 0.0,
-        "head_roll": 0.0,
-        "head_yaw": 0.0,
-        "lip_open_ratio": 0.0,
-        "mouth_grim": 0.0,
-        "mouth_position_horizontal": 0.0,
-        "mouth_position_vertical": 0.0,
-        "mouth_pout": 100, # Make Mouth Pout
-        "mouth_purse": 0.0,
-        "mouth_smile": 0.0,
-    },
-    name="Face Editor image",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+### Resume a download
 
-if result.status == "complete":
-    print(f"✅ Face edit complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
-else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
-```
+Copy the project ID printed before polling. Replace `ID` below with that value.
 
-```javascript Node.js
-const result = await client.v1.aiFaceEditor.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    },
-    style: {
-      enhanceFace: false,
-      eyeGazeHorizontal: 0.0,
-      eyeGazeVertical: 0.0,
-      eyeOpenRatio: 0.0,
-      eyebrowDirection: 100, // Raise eyebrows
-      headPitch: 0.0,
-      headRoll: 0.0,
-      headYaw: 0.0,
-      lipOpenRatio: 0.0,
-      mouthGrim: 0.0,
-      mouthPositionHorizontal: 0.0,
-      mouthPositionVertical: 0.0,
-      mouthPout: 100, // Make Mouth Pout
-      mouthPurse: 0.0,
-      mouthSmile: 0.0,
-    },
-    name: "Face Editor image",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-  }
-);
+| Python | Node.js |
+| --- | --- |
+| `python face.py resume ID` | `node face.mjs resume ID` |
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
-```
+The `resume` command checks the same project and saves the result when available.
+It shows the original charge and spends no additional credits.
 
-</CodeGroup>
+- If polling stops after ten minutes or the download fails, use `resume` again.
+- For `error` or `canceled`, [check the project](/integration/project-errors#look-up-a-project)
+  before creating another edit.
+- If you never got an ID, check [My Library](https://magichour.ai/my-library) first.
+  These scripts don't set an [idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
 
 ## Pricing
 
