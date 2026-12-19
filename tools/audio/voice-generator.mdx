@@ -132,7 +132,7 @@ import os
 
 client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if not project_id:
+if project_id is None:
     project_id = client.v1.ai_voice_generator.create(
         style={
             "prompt": "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
@@ -140,6 +140,10 @@ if not project_id:
         },
         name="Voice Generator audio",
     ).id
+else:
+    project_id = project_id.strip()
+    if not project_id:
+        raise SystemExit("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.")
 
 print(f"Audio project ID: {project_id}", flush=True)
 result = client.v1.audio_projects.check_result(
@@ -162,8 +166,8 @@ print(f"Credits charged: {result.credits_charged}")
 import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
-let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-if (!projectId) {
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID?.trim();
+if (projectId === undefined) {
   const project = await client.v1.aiVoiceGenerator.create({
     style: {
       prompt: "Hello! This is a test of the Magic Hour voice generator. Pretty cool, right?",
@@ -172,6 +176,8 @@ if (!projectId) {
     name: "Voice Generator audio",
   });
   projectId = project.id;
+} else if (!projectId) {
+  throw new Error("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.");
 }
 
 console.log("Audio project ID:", projectId);
@@ -199,7 +205,8 @@ console.log("Credits charged:", result.creditsCharged);
 The script polls for up to ten minutes. If the job is still running or the download stops,
 set `MAGIC_HOUR_PROJECT_ID` to that audio ID and rerun the script. It skips creation
 and [checks the same project](/api-reference/audio-projects/get-audio-details).
-Clear the variable before starting a new job.
+Check that the variable contains the ID before rerunning. An unset variable starts a new
+job. Some shells remove the variable when you assign an empty string.
 
 If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
 before submitting again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)

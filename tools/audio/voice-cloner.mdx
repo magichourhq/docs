@@ -104,7 +104,7 @@ import os
 
 client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if not project_id:
+if project_id is None:
     audio_path = client.v1.files.upload_file(file="voice_sample.mp3")
     project_id = client.v1.ai_voice_cloner.create(
         assets={"audio_file_path": audio_path},
@@ -113,6 +113,10 @@ if not project_id:
         },
         name="Voice Cloner audio",
     ).id
+else:
+    project_id = project_id.strip()
+    if not project_id:
+        raise SystemExit("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.")
 
 print(f"Audio project ID: {project_id}", flush=True)
 result = client.v1.audio_projects.check_result(
@@ -135,8 +139,8 @@ print(f"Credits charged: {result.credits_charged}")
 import { Client } from "magic-hour";
 
 const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
-let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-if (!projectId) {
+let projectId = process.env.MAGIC_HOUR_PROJECT_ID?.trim();
+if (projectId === undefined) {
   const audioPath = await client.v1.files.uploadFile("voice_sample.mp3");
   const project = await client.v1.aiVoiceCloner.create({
     assets: { audioFilePath: audioPath },
@@ -146,6 +150,8 @@ if (!projectId) {
     name: "Voice Cloner audio",
   });
   projectId = project.id;
+} else if (!projectId) {
+  throw new Error("Enter a saved audio ID or unset MAGIC_HOUR_PROJECT_ID to start a new job.");
 }
 
 console.log("Audio project ID:", projectId);
@@ -173,7 +179,8 @@ console.log("Credits charged:", result.creditsCharged);
 The script polls for up to ten minutes. If the job is still running or the download stops,
 set `MAGIC_HOUR_PROJECT_ID` to that audio ID and rerun the script. It skips creation
 and [checks the same project](/api-reference/audio-projects/get-audio-details).
-Clear the variable before starting a new job.
+Check that the variable contains the ID before rerunning. An unset variable starts a new
+job. Some shells remove the variable when you assign an empty string.
 
 If the connection dropped before you got an ID, check [My Library](https://magichour.ai/my-library)
 before submitting again. To retry automatically in your app, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
@@ -189,6 +196,17 @@ such as `.mp3`. Keep any signed query parameters intact and private.
 
 For a podcast intro, try the prompt “Welcome to the show! Today we're going to talk
 about something really exciting.”
+
+If the API rejects your recording, check whether you received a project ID.
+
+- **No ID and HTTP `422` for `assets.audio_file_path`**. Check the field error. If Magic
+  Hour couldn't fetch the file, use the local upload in the basic example or provide a current
+  direct link. A link to a sign-in or sharing page won't work.
+- **An ID and status `error`**. Check [audio details](/api-reference/audio-projects/get-audio-details).
+  For `invalid_audio_path`, check the URL or uploaded file path. For `invalid_audio_file`,
+  re-export a playable MP3 and upload it again.
+- **An ID and status `complete`**. If the download failed, use the saved ID to retrieve
+  the file. You don't need to upload the recording or clone the voice again.
 
 ### Professional Narration
 
