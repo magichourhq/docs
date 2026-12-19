@@ -231,15 +231,32 @@ console.log("Downloaded to:", result.downloadedPaths);
 
 ## Pricing
 
-Lip Sync is charged per rendered frame, and the rate depends on `style.generation_mode`:
+Lip Sync charges per rendered frame. Set the mode with `style.generation_mode`.
 
-| Generation mode | Credits per frame | Notes                                 |
-| :-------------- | :---------------- | :------------------------------------ |
-| `lite`          | 1                 | Available on all tiers                |
-| `standard`      | 1                 | Available on all tiers                |
-| `pro`           | 2                 | Creator, Pro, and Business tiers only |
+| Mode       | Credits per frame |
+| :--------- | :---------------- |
+| `lite`     | 1                 |
+| `standard` | 1                 |
+| `pro`      | 2                 |
 
-For example, a 10-second clip capped at 30 FPS in `lite` mode costs about 300 credits. Use `max_fps_limit` to lower the frame rate and reduce cost. Credits are only charged for the frames that actually render, and the completed job's `credits_charged` shows the exact cost.
+**Clip limits.** All plans include `lite` and `standard`. On Basic, you can process up to 10 seconds
+per clip unless you've bought a credit pack. Only Creator, Pro, and Business subscriptions include
+`pro`. In `standard` and `pro`, trim the video to 30 minutes or less.
+
+**Upfront charge.** Multiply the clip length in seconds by `max_fps_limit` (default 30 fps).
+The result must fit within 120,000 frames per request. You need enough credits to cover that
+frame count at your mode's rate. Lower the frame rate cap to reduce the initial charge.
+
+For a 10-second `lite` clip with a 30 fps cap, the API deducts 300 credits upfront. If the source
+renders at 24 fps, the final charge is 240 credits and you get 60 back. Check `credits_charged` on
+the completed project. Failed jobs are refunded.
+
+**Cost per finished clip.** Compare providers using the same clips, output settings and retry budget.
+Divide the total cost of all charged renders by the number of clips you keep.
+
+A 30-second `standard` render at 30 fps uses 900 credits. If you pay for three renders and keep
+two, each finished clip averages 1,350 credits (2,700 ÷ 2). That's about \$2.14 per finished clip
+if you use all 12,000 credits on the \$19 monthly Creator plan.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
