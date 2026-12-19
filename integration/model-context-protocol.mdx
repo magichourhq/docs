@@ -359,15 +359,17 @@ Check plan access and your available balance separately. See
    For images and audio, it calls `wait_for_image_project` or `wait_for_audio_project`.
 3. The wait helper stops on completion, error, cancellation or timeout. If it times out, call it
    again with the same project ID. Creating a new project can spend credits twice.
-4. Completed projects return `exact_download_urls`. Those signed URLs must be used exactly as
-   returned without removing query parameters or appending expiration metadata.
+4. Use the signed URLs in `exact_download_urls` as returned. Keep the query parameters and
+   leave expiration metadata separate. If a link expires, call `get_video_project`,
+   `get_image_project` or `get_audio_project` with the same ID. If a completed project
+   has no links, [check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
 
 Compatible clients can also receive completed media inline from the wait and download helpers.
 
-If you no longer have a video project ID, call `list_video_projects` with `status: "complete"`
-and `limit: 1` to find the most recently created video that has finished. Pass its ID to
-`get_video_project` for the download URLs. Listing existing projects starts no render and spends no
-credits.
+If you need the most recently created video that has finished, call `list_video_projects`
+with `status: "complete"` and `limit: 1`. For a specific older video, match the name and
+creation time before passing its ID to `get_video_project`. If the user asks to choose,
+show a short list. Listing projects spends no credits.
 
 ## Using input files
 
