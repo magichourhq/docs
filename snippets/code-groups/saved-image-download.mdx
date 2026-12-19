@@ -1,0 +1,20 @@
+To save the image outside your agent, [install the Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli#install).
+Use a private Bash shell with the same `MAGIC_HOUR_API_KEY` and `MAGIC_HOUR_IMAGE_PROJECT_ID`.
+Run `mh whoami` to confirm the account. Keep the output private.
+
+If the status is `queued` or `rendering`, wait for the existing project. If the wait times
+out, repeat this step with the same ID.
+
+```bash
+mh image wait "$MAGIC_HOUR_IMAGE_PROJECT_ID"
+```
+
+Once the status is `complete`, save the files in the current directory and open them to
+check the result. Neither command starts a generation or spends more credits.
+
+```bash
+mh image download "$MAGIC_HOUR_IMAGE_PROJECT_ID"
+```
+
+The CLI keeps existing files. For a partial download, [retry in an empty directory](/get-started/quick-start#resume-a-cli-image).
+If the job ended with `error` or `canceled`, stop and [check the project](/integration/project-errors#look-up-a-project).
