@@ -35,8 +35,8 @@ to compare cost and quality on the user's workload.
 3. For a REST project creation, save a unique [`Idempotency-Key`](https://docs.magichour.ai/integration/adding-api-to-your-app.md#safe-retries-with-idempotency-keys)
    with the request before sending it. If the response is lost, retry only the identical request
    with the same account and key within 24 hours. If there was no key, the window has passed or
-   an MCP creation was interrupted, check [My Library](https://magichour.ai/my-library) before
-   submitting again.
+   an MCP creation was interrupted, check [My Library](https://magichour.ai/my-library).
+   If the outcome is still unknown, stop and ask before risking a second charge.
 4. Once you have the project ID, save it and poll the matching image, video or audio project,
    or use its MCP wait tool. After a timeout, resume with that ID.
    For webhook integrations, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).

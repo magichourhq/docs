@@ -15,8 +15,8 @@ download. If a request has already started, [choose the next step using the ID y
 ## Before you start
 
 <Tip>
-  Complete the [Quick Start Guide](/get-started/quick-start) first to get familiar with basic API
-  calls.
+  To try this walkthrough without spending credits, [use the mock client](#free-testing-with-mock-server)
+  in step 1. The live example creates a paid Face Swap job.
 </Tip>
 
 Use an empty project directory with a `services` subdirectory. Choose Python or Node.js
@@ -24,8 +24,8 @@ and [install its SDK](/get-started/quick-start#install-the-sdk). For Python, ins
 `requests` with `python -m pip install requests` in the same environment. For Node.js,
 use a project with `"type": "module"` in `package.json`.
 
-Set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables) in the server
-environment. Get a key from the [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app).
+For live requests, set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables)
+in the server environment. Get a key from the [Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-adding-api-to-your-app&utm_source=docs&utm_medium=referral&utm_campaign=adding-api-to-your-app).
 Keep it out of client-side code.
 
 ### Official SDK packages
@@ -217,7 +217,7 @@ export async function checkJobStatus(projectId) {
 </CodeGroup>
 
 If a status request fails, the project's remote status is unknown. Keep its original ID and
-check it again before submitting another generation; a network failure does not mean the
+check it again before submitting another generation. A network failure does not mean the
 render failed. Use the [recovery recipe](/get-started/starter-recipes#recover-a-result-without-generating-again)
 to retrieve a video without creating a new job.
 
@@ -313,7 +313,7 @@ export async function downloadVideo(downloadInfo, projectId, outputDir = "./down
 
 ### Step 5: Put it all together
 
-The first run submits a 10-second Face Swap with the public samples below. The
+The first **live** run submits a 10-second Face Swap with the public samples below. The
 [initial estimate](/api-reference/video-projects/estimate-video-credits) is **300 credits**.
 The final charge depends on the rendered frame count.
 
@@ -333,22 +333,23 @@ node -p "require('node:crypto').randomUUID()"
 
 </CodeGroup>
 
-Set `MAGIC_HOUR_REQUEST_ID` in the same terminal. Replace `SAVED_UUID` with the value
-you saved. Keep this value if you need to retry the same request within 24 hours.
+Enter the saved UUID in the same terminal. Keep the original value for retries of this
+job within 24 hours.
 
 <CodeGroup>
 
 ```bash Bash or Zsh
-export MAGIC_HOUR_REQUEST_ID="SAVED_UUID"
+printf 'Saved request UUID: '
+read -r MAGIC_HOUR_REQUEST_ID && export MAGIC_HOUR_REQUEST_ID
 ```
 
 ```powershell PowerShell
-$env:MAGIC_HOUR_REQUEST_ID = "SAVED_UUID"
+$env:MAGIC_HOUR_REQUEST_ID = Read-Host "Saved request UUID"
 ```
 
 </CodeGroup>
 
-Save the file in the project root. Run `python main.py` or `node main.js` from that directory
+Save `main.py` or `main.js` in the project root. Run `python main.py` or `node main.js` there
 and save the printed project ID. On success, look in `downloads` for the MP4.
 
 <CodeGroup>
@@ -546,75 +547,49 @@ When a job fails (`status: "error"`), the response includes detailed error infor
 
 ### Error handling example
 
+If a worker stops after saving the project ID, use the [status function from step 3](#step-3-monitor-job-status)
+to check the existing job. Set `MAGIC_HOUR_PROJECT_ID` to that ID and run `python status.py`
+or `node status.js` from the project root.
+
 <CodeGroup>
 
-```python Python SDK
-try:
-    create_res = client.v1.face_swap.create(...)
+```python Python
+# status.py
+import os
+from services.video_processor import check_job_status
 
-    # Poll with error handling
-    while True:
-        status_res = client.v1.video_projects.get(id=create_res.id)
+project_id = os.environ["MAGIC_HOUR_PROJECT_ID"]
+if not project_id.strip():
+    raise ValueError("Set MAGIC_HOUR_PROJECT_ID to the saved project ID.")
 
-        if status_res.status == "complete":
-            # Success - download result
-            break
-        elif status_res.status in ("error", "canceled"):
-            error_code = getattr(status_res.error, "code", "unknown")
-            error_msg = getattr(status_res.error, "message", "Unknown error")
-
-            # Handle specific errors
-            if error_code == "no_source_face":
-                print("❌ No face detected. Please use a different image.")
-            else:
-                print(f"❌ Error ({error_code}): {error_msg}")
-            break
-
-        time.sleep(5)
-
-except Exception as e:
-    print(f"❌ Request failed: {e}")
+job = check_job_status(project_id)
+print(project_id, job["status"])
+if job["status"] in ("error", "canceled"):
+    if job["error"]:
+        print(job["error"].code, job["error"].message)
+    raise SystemExit(1)
 ```
 
-```typescript Node SDK
-try {
-  const createRes = await client.v1.faceSwap.create({...});
+```typescript Node.js
+// status.js
+import { checkJobStatus } from "./services/videoProcessor.js";
 
-  // Poll with error handling
-  while (true) {
-    const statusRes = await client.v1.videoProjects.get({ id: createRes.id });
+const projectId = process.env.MAGIC_HOUR_PROJECT_ID;
+if (!projectId?.trim()) throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved project ID.");
 
-    if (statusRes.status === "complete") {
-      // Success - download result
-      break;
-    } else if (statusRes.status === "error" || statusRes.status === "canceled") {
-      const errorCode = statusRes.error?.code || "unknown";
-      const errorMsg = statusRes.error?.message || "Unknown error";
-
-      // Handle specific errors
-      switch (errorCode) {
-        case "no_source_face":
-          console.log("❌ No face detected. Please use a different image.");
-          break;
-        default:
-          console.log(`❌ Error (${errorCode}): ${errorMsg}`);
-      }
-      break;
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 5000));
-  }
-} catch (error) {
-  console.log(`❌ Request failed: ${error}`);
+const job = await checkJobStatus(projectId);
+console.log(projectId, job.status);
+if (job.status === "error" || job.status === "canceled") {
+  if (job.error) console.log(job.error.code, job.error.message);
+  process.exitCode = 1;
 }
 ```
 
 </CodeGroup>
 
-<Note>
-  For `unknown_error` codes, contact [support@magichour.ai](mailto:support@magichour.ai) with your
-  project ID for investigation.
-</Note>
+For `no_source_face`, choose a clearer source image before starting a **new** job with
+a fresh key. For `unknown_error`, send the project ID to
+[support@magichour.ai](mailto:support@magichour.ai). A canceled job may have no error details.
 
 ### Safe retries with idempotency keys
 
@@ -624,8 +599,8 @@ Magic Hour accepted a job.
 | What you have | What to do |
 | --- | --- |
 | A project ID | Check that project. For the Face Swap example, set `MAGIC_HOUR_PROJECT_ID` to the ID and rerun the same file. The request key is no longer needed. |
-| No ID, but you sent an `Idempotency-Key` less than 24 hours ago | Use the same account, endpoint, body and original key. If the first request was accepted, the API returns its project ID. Otherwise this can create the job and spend credits. |
-| No ID and no original key, or 24 hours have passed | Check [My Library](https://magichour.ai/my-library) before submitting again. Adding a key now cannot recover the first request. |
+| No ID, but you sent an `Idempotency-Key` less than 24 hours ago | Use the same account, endpoint, body and key. In step 5, restore the original `MAGIC_HOUR_REQUEST_ID`, leave `MAGIC_HOUR_PROJECT_ID` unset and rerun the file unchanged. If the first request was accepted, the API returns its ID. Otherwise this can create the job and spend credits. |
+| No ID and no original key, or 24 hours have passed | Check [My Library](https://magichour.ai/my-library). If you cannot identify the original job, its outcome is unknown. Stop automatic retries. A new request can spend credits again. |
 | A completed project with a failed download | [Retrieve the same project's files](/integration/inputs-and-outputs#getting-fresh-download-urls) and keep the full signed URL private. |
 
 Keys are shared across **all video, image and audio creation endpoints on the account**.
@@ -1002,42 +977,39 @@ await client.v1.videoProjects.delete({ id: "cuid" });
 
 ### Free testing with mock server
 
-Avoid credit charges during development by using the mock API server:
-
-<Info>
-  The mock server returns realistic sample data without processing jobs or charging credits.
-</Info>
+To run the walkthrough without an API key or credits, use one of these files **in place of
+step 1**. Follow steps 2 through 5 with a separate UUID for this practice run. The mock server
+returns sample data. It does not render your inputs or verify that a retry was deduplicated.
 
 <CodeGroup>
 
-```python Python SDK
+```python Python
+# services/magichour.py
 from magic_hour import Client
 from magic_hour.environment import Environment
 
-# Use mock server for development
-client = Client(
-    token="YOUR_API_KEY",  # Can use any value for mock mode
-    environment=Environment.MOCK_SERVER
-)
+client = Client(token="mock", environment=Environment.MOCK_SERVER)
 
-# All API calls will return mock data
-result = client.v1.face_swap.create(...)  # No credits charged
+def get_client():
+    return client
 ```
 
-```typescript Node SDK
+```typescript Node.js
+// services/magichour.js
 import { Client, Environment } from "magic-hour";
 
-// Use mock server for development
-const client = new Client({
-  token: "YOUR_API_KEY", // Can use any value for mock mode
-  environment: Environment.MockServer,
-});
+const client = new Client({ token: "mock", environment: Environment.MockServer });
 
-// All API calls will return mock data
-const result = await client.v1.faceSwap.create({...}); // No credits charged
+export function getClient() {
+  return client;
+}
 ```
 
 </CodeGroup>
+
+To switch to the live API, restore the [step 1 client](#step-1-set-up-the-api-client),
+set your API key, unset `MAGIC_HOUR_PROJECT_ID` and use a new request UUID. A mock project
+ID cannot retrieve a live result.
 
 ### Job cancellation
 
