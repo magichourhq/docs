@@ -72,6 +72,28 @@ same account credits fund API and MCP generations. A qualifying credit pack purc
 Creator, Pro and Business, with upfront payments and full-use cost assumptions. Keep your API key
 private and never commit it to source control.
 
+### Set an API key in your shell
+
+For Claude Code, Codex CLI or Hermes Agent, open a private terminal. If your secret manager
+already sets `MAGIC_HOUR_API_KEY`, [connect your client](#connect-a-client). Otherwise,
+run the command for your shell and enter your key at the prompt. Your input stays hidden.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+printf 'Magic Hour API key: '
+read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
+```
+
+```powershell PowerShell
+$key = Read-Host "Magic Hour API key" -AsSecureString
+$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+```
+
+</CodeGroup>
+
+Launch your client from this terminal. Set the variable again when you open a new shell.
+
 ## Connect a client
 
 <Tabs>
@@ -95,10 +117,12 @@ To revoke access, delete the automatically created **Claude connector** key in y
 
 <Tab title="Claude Code">
 
-[Set `MAGIC_HOUR_API_KEY`](/get-started/authentication#using-api-keys) in the shell that
-will launch Claude Code. In Bash, Zsh or PowerShell, copy this command exactly, including
-the single quotes. Claude Code saves the variable reference and reads the key from its
-environment.
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell). If you previously pasted a key into
+the user-level `magic-hour` entry, run `claude mcp remove --scope user magic-hour` before
+adding it again. [Rotate the key](/get-started/authentication#rotating-api-keys) if it was exposed.
+
+In Bash, Zsh or PowerShell, keep the single quotes and the variable name exactly as shown.
+Claude Code saves the variable reference and reads the key from its environment.
 
 ```bash
 claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header 'Authorization: Bearer ${MAGIC_HOUR_API_KEY}'
@@ -111,8 +135,8 @@ from the same shell and ask it to call `get_account_info` without generating med
 
 <Tab title="Codex CLI">
 
-[Set `MAGIC_HOUR_API_KEY`](/get-started/authentication#using-api-keys) in the shell that
-will launch Codex. Add the hosted server and check the saved configuration.
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell), then add the hosted server and
+check the saved configuration.
 
 ```bash
 codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var MAGIC_HOUR_API_KEY
@@ -130,12 +154,7 @@ Install [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-starte
 and configure its model provider separately. Connect Magic Hour as a custom MCP server; no
 additional Magic Hour server or plugin is needed.
 
-Set your Magic Hour API key in the shell that will launch Hermes:
-
-```bash
-export MAGIC_HOUR_API_KEY="YOUR_MAGIC_HOUR_API_KEY"
-```
-
+[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell) in the shell that will launch Hermes.
 Merge this entry into `mcp_servers` in `~/.hermes/config.yaml` (or your selected profile’s config).
 Keep the `${MAGIC_HOUR_API_KEY}` placeholder literal so the key stays out of the YAML:
 

@@ -126,11 +126,13 @@ Give Codex, Claude Code, Cursor, or another coding assistant this integration br
 Integrate Magic Hour using https://docs.magichour.ai/llms.txt and
 https://docs.magichour.ai/api-reference/openapi.json as the API contract.
 Read the quickstart, models, and development-and-testing guides first.
-Use the current Python or Node SDK; keep MAGIC_HOUR_API_KEY server-side.
+Use the current Python or Node SDK. Keep MAGIC_HOUR_API_KEY server-side.
 First verify authentication and balance with GET /v1/account (no generation).
 Confirm model eligibility and estimated credits before creating media.
-Save the returned project ID before polling. Handle complete, error, canceled,
-and a bounded timeout; a timeout must not trigger another creation request.
+Save a unique Idempotency-Key before each new project POST. If the response
+is lost, retry the identical request with that key within 24 hours.
+Save the returned project ID before polling. Handle complete, error, canceled
+and a bounded timeout. Resume polling by ID after a timeout.
 Download successful output before its signed URL expires. Propagate failures.
 For webhooks, verify the raw-body signature and handle duplicate deliveries.
 Use the hosted mock for SDK wiring only. Ask before spending generation credits.
