@@ -58,29 +58,66 @@ Output is capped by your plan and at most 2048px on its larger dimension. Values
 
 ## Code Example
 
-Input files must be direct URLs or `file_path` values returned by the [file upload API](/api-reference/files/generate-asset-upload-urls).
+Keep the red jacket and coffee cup from the first photo. Use the head and curly hair
+from the second.
 
-```bash cURL
-curl --request POST \
-  --url https://api.magichour.ai/v1/head-swap \
-  --header 'accept: application/json' \
-  --header 'authorization: Bearer <token>' \
-  --header 'content-type: application/json' \
-  --data '
-{
-  "name": "My Head Swap image",
-  "max_resolution": 1024,
-  "assets": {
-    "body_file_path": "api-assets/id/1234.png",
-    "head_file_path": "api-assets/id/5678.png"
-  }
-}
-'
+| Field | Example input |
+| --- | --- |
+| `body_file_path` | [Portrait in a red jacket](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/red-jacket-portrait.jpg). This is the photo to edit. |
+| `head_file_path` | [Portrait in a park](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-park.jpg). This supplies the replacement head. |
+
+For your own images, use direct URLs or [upload the files](/integration/inputs-and-outputs#upload-process)
+and use the returned `file_path` values. Only use images you have permission to edit.
+
+### Check the cost
+
+In Bash with cURL 7.83 or later, [set your API key](/get-started/authentication#environment-variables).
+This [estimate](/api-reference/image-projects/estimate-image-credits) returns **10 credits**.
+It doesn't create an image or check your balance.
+
+```bash Estimate
+curl -sS --fail-with-body \
+  'https://api.magichour.ai/v1/estimate/image?tool=head-swap' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}"
 ```
+
+### Create one image
+
+Run this once for a new project and save the printed key. If you don't have `uuidgen`,
+set `head_swap_key` to a new UUID from your application.
+
+```bash Request key
+head_swap_key=$(uuidgen) && printf 'Request key: %s\n' "$head_swap_key"
+```
+
+The next request **spends 10 credits**. Run it once in the same terminal.
+
+```bash Create
+curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/head-swap' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+  -H "Idempotency-Key: ${head_swap_key:?Set the saved key for this request.}" \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "name": "My Head Swap image",
+    "max_resolution": 1024,
+    "assets": {
+      "body_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/red-jacket-portrait.jpg",
+      "head_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-park.jpg"
+    }
+  }'
+```
+
+### Save the result
+
+import ImageProjectResult from "/snippets/code-groups/image-project-result.mdx";
+
+<ImageProjectResult />
 
 ## Pricing
 
-Each generated image costs 10 credits. The response reports the amount in `credits_charged`. See [Billing](/billing/overview) for current rates.
+Each image costs **10 credits**. Lowering `max_resolution` limits the size of the image
+at the same price. Check `credits_charged` in the response and see
+[Billing](/billing/overview) for current rates.
 
 ## API Reference
 
