@@ -4,7 +4,9 @@ The official [Magic Hour skills cookbook](https://github.com/magichourhq/skills)
 
 ## Install
 
-Install the full cookbook with the [Agent Skills CLI](https://skills.sh/docs/cli):
+For Cursor, Claude Code, Codex CLI, Gemini CLI or Antigravity, [choose the plugin for your assistant](https://docs.magichour.ai/integration/agent-plugins). Check which tools it connects before adding another server.
+
+To install the full cookbook with the [Agent Skills CLI](https://skills.sh/docs/cli), run
 
 ```sh
 npx skills add magichourhq/skills --skill '*'
