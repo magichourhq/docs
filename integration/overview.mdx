@@ -1,45 +1,36 @@
 ---
-title: Integration Overview
+title: Magic Hour integrations
 sidebarTitle: Overview
-description: Try create, get, download and generate in Python or Node.js without a live API key. Choose polling or webhooks and recover jobs by project ID.
+description: Connect an AI assistant, install a plugin or automate a workflow. Try the Python or Node.js SDK on the sample server without a live API key.
 ---
-
-## What is the Magic Hour API?
-
-Use the Magic Hour API to generate and edit images, videos and audio from your application.
-
-- **New to the API?** [Try the SDK without spending credits](#testing-without-credits).
-- **Already have a project ID?** [Check its status](/integration/project-errors) or
-  [download an existing result](/integration/inputs-and-outputs#streaming-downloads).
-- **Building a service?** [Compare SDK methods](#create-vs-generate) and
-  [choose how to track progress](#integration-approaches).
-
-## Why Use the API?
-
-Use the API when generation is part of a larger workflow. A store can turn a product
-photo into a [short video](/get-started/starter-recipes), for example. A localization
-team can [sync existing video to recorded dialogue](/integration/agency-lip-sync).
-In both cases your application can keep the project ID alongside the product or clip.
 
 ## Choose your integration
 
-Comparing providers? Use the [API evaluation guide](/integration/evaluating-media-apis) and its
-downloadable scorecard to measure quality, completion time, and cost per accepted output on your
-own inputs.
+Already have a project ID? [Check its status](/integration/project-errors#look-up-a-project)
+or [download the result](/integration/inputs-and-outputs#streaming-downloads) without creating another project.
 
 | If you want to | Start here |
 | --- | --- |
-| Create media yourself with templates and presets | Use the [Magic Hour web app](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview). |
-| Submit requests from a server | [Create an API key](https://magichour.ai/developer?tab=api-keys) and send requests to `https://api.magichour.ai`. See the [API reference](/api-reference/overview). |
+| Create media in a chat | Connect the [ChatGPT plugin](/integration/model-context-protocol#chatgpt) or [Claude connector](/integration/model-context-protocol#claude) with your Magic Hour account. |
+| Create media from your coding assistant | Set up [Claude Code](/integration/model-context-protocol#claude-code) or [Codex CLI](/integration/model-context-protocol#codex-cli), then [check account access](/integration/model-context-protocol#verify-api-access-before-generating). |
+| Look up API parameters and examples | Connect the [API Docs MCP](/integration/api-docs-mcp). It searches documentation without an API key or credits. |
+| Add a video to a site or automate a workflow | [Use Framer, Make, Zapier or n8n](#use-an-existing-integration). |
+| Build a design app from source | [Set up Adobe Express, Canva, Figma or Webflow for development](#design-apps-in-development). |
+| Build your own app | [Try the sample server](#testing-without-credits) in Python or Node.js. For live requests, [create an API key](https://magichour.ai/developer?tab=api-keys) and use the [API reference](/api-reference/overview). |
 | Try requests in Postman | [Download the collection](/postman/magic-hour.postman_collection.json) and follow the [setup guide](/integration/postman). |
-| Create media from an AI assistant | [Connect Magic Hour MCP](https://magichour.ai/mcp) at `https://mcp.magichour.ai/`. Live generations use your account's credits. |
-| Search the docs from an editor or assistant | Use the [documentation MCP server](/integration/api-docs-mcp). |
+| Create media yourself with templates and presets | Use the [Magic Hour web app](https://magichour.ai/?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview). |
+
+Live generations use your account's credits. [Check API pricing](/billing/overview) before you submit.
+
+For another assistant, connect [Magic Hour MCP](https://magichour.ai/mcp) at `https://mcp.magichour.ai/`.
+See the setup guides for [AnythingLLM](/integration/anythingllm), [Goose](/integration/goose),
+[LobeHub](/integration/lobehub) and [Open WebUI](/integration/open-webui).
 
 ### Use an existing integration
 
-For a visual workflow or website project, start with a released app:
+Start in the app where you want to use the result.
 
-- **Make:** Add the [verified Magic Hour app](https://www.make.com/integrations/magic-hour) to your
+- In **Make**, add the [verified Magic Hour app](https://www.make.com/integrations/magic-hour) to your
   scenario. Follow the [create, retrieve, and save workflow](https://github.com/magichourhq/docs/tree/main/examples/make#create-and-retrieve-a-generation)
   to keep the accepted generation ID and save the completed file to your destination.
 - In [**Zapier**](https://zapier.com/apps/magic-hour-api/integrations), choose **Image-To-Video (Start Only)**.
@@ -48,16 +39,37 @@ For a visual workflow or website project, start with a released app:
   from the nodes panel. Choose **Image to Video** and leave **Wait for Completion** on to use
   `outputUrl` in the next node. [Download the starter workflows](https://github.com/magichourhq/docs/tree/main/examples/n8n#workflows-for-the-official-node)
   to save the video or check an existing project.
-- **Framer:** Find [Magic Hour Video in the Framer Marketplace](https://www.framer.com/marketplace/plugins/magic-hour-video/) and choose **Open Plugin**. The plugin animates an image or text brief, previews the result, and inserts a native Video component into your project. See the [setup guide](/integration/framer) for details.
+- In **Framer**, open [Magic Hour Video](https://www.framer.com/marketplace/plugins/magic-hour-video/)
+  and choose **Open Plugin**. Follow the [Framer guide](/integration/framer) to create a clip from
+  an image or text brief, preview it and add it to your project as a Video component.
 
-For code-based workflows, use the maintained [LangChain](/integration/langchain),
-[Inngest](/integration/inngest), or [Cloudflare Workflows](/integration/cloudflare-workflows)
-examples. These are source examples you run and configure, rather than marketplace-installed apps.
+### Design apps in development
 
-The [Canva app](/integration/canva) and [Webflow extension](/integration/webflow) have development
-guides; their public marketplace releases are still pending. Each guide explains its installation
-and release status. Generation uses Magic Hour API credits; check [API pricing](/billing/overview)
-before submitting paid work.
+These guides require a development install. Each includes the source and current release status.
+
+- [Adobe Express](/integration/adobe-express) turns an uploaded image or exported page into a video.
+- [Canva](/integration/canva) animates an image and adds the video to your design.
+- [Figma](/integration/figma) generates an image or edits a selected layer.
+- [Webflow](/integration/webflow) creates a GIF and adds it to your site's assets.
+
+## What is the Magic Hour API?
+
+Use the API to generate and edit images, videos and audio from your application.
+Send requests to `https://api.magichour.ai` or [try the SDK without spending credits](#testing-without-credits).
+For a service, [compare SDK methods](#create-vs-generate) and [choose how to track progress](#integration-approaches).
+
+For code examples you can run in your own workflow, see [LangChain](/integration/langchain),
+[Inngest](/integration/inngest) or [Cloudflare Workflows](/integration/cloudflare-workflows).
+
+## Why Use the API?
+
+A store can turn a product photo into a [short video](/get-started/starter-recipes).
+A localization team can [sync existing video to recorded dialogue](/integration/agency-lip-sync).
+In both cases your application can keep the project ID alongside the product or clip.
+
+Comparing providers? Use the [API evaluation guide](/integration/evaluating-media-apis) and its
+downloadable scorecard to measure quality, completion time and cost per accepted output on your
+own inputs.
 
 <Info>
   Look up live API projects in [My Library](https://magichour.ai/my-library?utm_source=docs&utm_medium=referral&utm_campaign=integration-overview).
