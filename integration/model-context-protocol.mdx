@@ -15,7 +15,7 @@ starts jobs, waits for renders, and returns the finished files.
 [animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
 or [edit finished clips](#edit-finished-clips).
 
-```text Hosted MCP endpoint
+```text Hosted MCP endpoint wrap
 https://mcp.magichour.ai/
 ```
 
@@ -72,12 +72,12 @@ run the command for your shell and enter your key at the prompt. Your input stay
 
 <CodeGroup>
 
-```bash Bash or Zsh
-printf 'Magic Hour API key: '
+```bash Bash or Zsh wrap
+printf 'Magic Hour key: '
 read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
 ```
 
-```powershell PowerShell
+```powershell PowerShell wrap
 $key = Read-Host "Magic Hour API key" -AsSecureString
 $env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
 ```
@@ -185,7 +185,7 @@ mcp_servers:
 
 Check discovery, then start Hermes from the same shell:
 
-```bash
+```bash wrap
 hermes mcp test magic_hour
 hermes chat
 ```
@@ -229,7 +229,7 @@ reinstalling anything. Keep account details private.
 This example creates one image for 5 credits. It works on the Free plan with enough credits
 and needs no input file. See [image models and pricing](/api-reference/models#image-models).
 
-```text
+```text wrap
 Create a square cinematic image of a neon ramen shop at night. Use z-image-turbo at 640px for
 exactly one image. Wait for the Magic Hour job to finish and show me the result.
 ```
@@ -237,7 +237,7 @@ exactly one image. Wait for the Magic Hour job to finish and show me the result.
 For a first video, this example uses 120 credits. It works on the Free plan with enough credits
 and needs no input file. See [video models and credit costs](/api-reference/models#video-credit-costs).
 
-```text
+```text wrap
 Create one five-second video of steam rising from a bowl of ramen. Use ltx-2.5 at 480p with audio
 off. Wait for the Magic Hour job to finish and return the MP4.
 ```
@@ -257,14 +257,14 @@ Keep the take you like and decide what happens next. You can start from the
 [ramen clip above](#try-a-first-request) or reopen a finished Magic Hour video in a new chat.
 [Connect Magic Hour](#chatgpt) and use this prompt to find the clip without starting a render.
 
-```text
+```text wrap
 Show me my most recent finished Magic Hour video. Don't create anything.
 ```
 
 Check that it's the right clip. If you want a different take, ask to see your last five
 finished videos. For the ramen clip, you could pick up the action like this.
 
-```text
+```text wrap
 Start a new five-second clip from the last frame of this video. A pair of chopsticks
 lifts the noodles out of the steam. Keep the camera still. Show me the cost first
 and wait for my approval.
@@ -327,7 +327,7 @@ The video keeps the shape of your photo. Start with a vertical shot for a Reel, 
 [Connect Magic Hour in ChatGPT](#chatgpt), then attach the photo to your message. You don't need
 to install another skill. In other clients, [upload the photo](#using-input-files) first.
 
-```text
+```text wrap
 Turn this product photo into a five-second video with a slow camera push-in.
 Wait for the render and return the finished MP4.
 ```
@@ -348,7 +348,7 @@ prompting, tool sequencing, output review, and recovery without duplicate paid j
 For example, to add the Image-to-Video skill to a coding agent, run this command and choose
 your agent in the installer.
 
-```bash
+```bash wrap
 npx skills add magichourhq/skills --skill magic-hour-image-to-video
 ```
 
