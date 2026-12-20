@@ -532,6 +532,18 @@ Check each `expires_at`. [Read the same project again](#getting-fresh-download-u
 expires. Keep the full URL private, including its query string. Only send your API key to
 the Magic Hour API.
 
+### Hand off an image to another worker
+
+Save the project ID when you submit the image. When
+[Get image details](/api-reference/image-projects/get-image-details) returns `complete`, copy the
+image from `downloads[0].url` into storage your downstream worker can read. Record the destination
+object key and mark the image ready only after the write succeeds. Pass the destination object key
+or its URL to the downstream worker.
+
+If the copy fails or the download URL expires, retrieve the same project ID and retry the copy with
+the current URL. If `downloads` is empty, keep the image pending and recheck the same ID. These
+recovery steps only read the existing project.
+
 ### Streaming Downloads
 
 Use this when you have a project ID and need the file, including when an MCP result was too
