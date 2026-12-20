@@ -1,0 +1,77 @@
+---
+title: Make
+description: Estimate the cost of animating an image, save the finished video in Make and recover a missing generation ID.
+---
+
+Use the [verified Magic Hour app in Make](https://www.make.com/integrations/magic-hour) to turn
+a product photo into an MP4. If you already started a job, [check its status](#save-the-video)
+or [find a missing video ID](#find-a-missing-video-id).
+
+## Check the price first
+
+In a new Make scenario, search for **Magic Hour** and select **Make an API call**.
+Connect your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) when prompted.
+Make adds the authorization header for you.
+
+1. Set **Method** to `GET` and **URL** to `/v1/estimate/video`.
+2. In **Query string**, add one row per setting. Leave **Body** empty.
+
+   | Name | Value |
+   | --- | --- |
+   | `tool` | `image-to-video` |
+   | `model` | `ltx-2.5` |
+   | `resolution` | `480p` |
+   | `end_seconds` | `5` |
+   | `audio` | `false` |
+
+3. Run just this module. Open its output and look for `estimated_credits` in **Body**.
+   The five-second clip costs **120 credits**. Set `end_seconds` to `1` for a **24-credit** clip.
+
+The [estimate](/api-reference/video-projects/estimate-video-credits) uses no Magic Hour credits.
+It prices one clip. Multiply by the number of photos you'll process with those settings.
+To check your balance, use **Make an API call** with [`GET /v1/account`](/api-reference/account/get-account-details)
+and an empty query string. Read `credits` in **Body**.
+
+## Animate one photo
+
+1. Add **Magic Hour → Animate an image**. Start with a single photo you have permission to use.
+2. Set **Starting image** to a direct HTTPS image URL or an uploaded `file_path`.
+   For a private file, [upload the bytes from Make](https://github.com/magichourhq/docs/tree/main/examples/make#use-files-from-google-drive-or-attachments)
+   and map the resulting path. A Google Drive sharing link opens a page instead of returning image data.
+3. In **Video description**, describe the motion. Set **Video length (seconds)** to the
+   duration you priced. The module defaults to one second.
+4. Run **Animate an image** once. Save its **Generation ID** with the source photo before
+   waiting. Each incoming [bundle](https://help.make.com/operations) can start a separate paid job.
+
+For a clip with sound, see [generated audio in Make](/tools/video/text-to-video#generated-audio-in-make-com-or-http-requests).
+The **Generate a video from text** action leaves audio off.
+
+## Save the video
+
+Add **Magic Hour → Get generation status**. Change **Generation format** from **Image** to
+**Video** and map the **Generation ID** from the creation step. To resume a previous run,
+enter the saved ID and run only the status module.
+
+| Status | Next step |
+| --- | --- |
+| `draft` | Check whether the project was submitted for rendering. |
+| `queued` or `rendering` | Wait and check the same ID again. Set a limit on status checks and keep the ID if you reach it. |
+| `complete` | In [HTTP → Download a file](https://apps.make.com/http), choose **No authentication**. Map the full **Download URL** from **Downloads**, then send the file to storage. |
+| `error` or `canceled` | Stop polling. Check **Credits charged** and any [error code](/integration/project-errors) before starting a new job. |
+
+If the URL expires, run **Get generation status** again for the same ID. Use the new URL
+with its full query string. Keep signed URLs private. If **Downloads** is empty,
+[check the project](/integration/project-errors#look-up-a-project) before retrying.
+
+## Find a missing video ID
+
+If the create step timed out, first check its output in Make's execution history.
+If the ID is missing, use **Make an API call** with the same connection.
+
+1. Set **Method** to `GET` and **URL** to `/v1/video-projects`. Leave `status` unset so
+   [recent videos](/api-reference/video-projects/list-video-projects) include unfinished jobs.
+2. In the output **Body**, compare `created_at`, `type` and `name` in `items` with the original run.
+   For older videos, add `cursor` under **Query string** and use the returned `next_cursor`
+   as its value. Stop at `null`.
+3. When you find a single match, use its `id` as the **Generation ID** to [save the video](#save-the-video).
+   If several jobs match or none do, pause automatic retries and [check your library](https://magichour.ai/my-library).
