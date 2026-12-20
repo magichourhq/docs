@@ -64,8 +64,9 @@ add the entry to `mcpServers` in `.mcp.json` at the workspace root. Keep existin
 
 ### Claude Code
 
-Run this from your project directory. By default, the connection is private to you
-in this project. Add `--scope user` before `--transport` to use it across projects.
+To search the API docs from Claude Code, add the docs MCP server from your project directory.
+No API key is required. The connection is private to you in this project by default.
+Add `--scope user` before `--transport` to use it across projects.
 
 ```bash wrap
 claude mcp add --transport http magic-hour-api-docs https://docs.magichour.ai/mcp
@@ -73,6 +74,7 @@ claude mcp get magic-hour-api-docs
 ```
 
 Check for `Connected` and the docs URL, then [run a docs search](#verify-the-connection) in a new Claude Code session.
+To generate media instead, [connect the creation server](/integration/model-context-protocol#claude-code).
 
 ### Codex CLI
 
