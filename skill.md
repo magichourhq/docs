@@ -14,8 +14,9 @@ to compare cost and quality on the user's workload.
 ## Choose a connection
 
 - **Create inside an assistant:** Reuse a connected Magic Hour tool or [connect Magic Hour](https://magichour.ai/mcp)
-  at `https://mcp.magichour.ai/`. The [official workflow skills](https://github.com/magichourhq/skills)
-  cover prompting, input handling, and output review. Use the exact tool name and inputs the client lists.
+  at `https://mcp.magichour.ai/`. Check [which plugins connect an account](https://docs.magichour.ai/integration/agent-plugins.md)
+  before installing another server. The [workflow skills](https://github.com/magichourhq/skills) cover
+  prompting, input handling and output review. Use the exact tool name and inputs the client lists.
 - **Build an app or automate a batch:** Follow the [API quickstart](https://docs.magichour.ai/get-started/quick-start.md).
   Read the [OpenAPI spec](https://docs.magichour.ai/api-reference/openapi.json) for exact request and response fields.
   Keep `MAGIC_HOUR_API_KEY` server-side and send it as a bearer token to `https://api.magichour.ai`.
@@ -36,9 +37,12 @@ to compare cost and quality on the user's workload.
    with the request before sending it. If the response is lost, retry only the identical request
    with the same account and key within 24 hours. If there was no key, the window has passed or
    an MCP creation was interrupted, check [My Library](https://magichour.ai/my-library).
-   If the outcome is still unknown, stop and ask before risking a second charge.
+   For a missing video ID, use [`list_video_projects`](https://docs.magichour.ai/integration/model-context-protocol.md#find-a-video-without-an-id)
+   without a status filter so unfinished jobs appear. If the outcome is still unknown, stop and ask
+   before risking a second charge.
 4. Once you have the project ID, save it and poll the matching image, video or audio project,
-   or use its MCP wait tool. After a timeout, resume with that ID.
+   or use its [MCP wait tool](https://docs.magichour.ai/integration/model-context-protocol.md#reopen-an-existing-mcp-project).
+   After a timeout, resume with the same `id`. Use `project_id` for the MCP download helper.
    For webhook integrations, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).
 5. When the project is `complete`, download the finished file using the full signed URL as returned.
    If the URL expires, retrieve the same project's download URL again. Report `error` or `canceled`

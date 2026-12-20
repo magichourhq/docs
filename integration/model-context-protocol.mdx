@@ -15,6 +15,9 @@ starts jobs, waits for renders, and returns the finished files.
 [animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
 or [edit finished clips](#edit-finished-clips).
 
+Already started? [Reopen a project by ID](#reopen-an-existing-mcp-project) or
+[find a video after closing your chat](#find-a-video-without-an-id).
+
 ```text Hosted MCP endpoint wrap
 https://mcp.magichour.ai/
 ```
@@ -358,31 +361,66 @@ Published examples record their validation limits; tool availability alone does 
 
 ## How render jobs work
 
-Media creation is asynchronous. The audio helpers also retrieve existing API audio projects:
+Generation happens in the background. Keep the returned `id` and `credits_charged` as soon as
+Magic Hour accepts the job. You can close a chat and [reopen the project](#reopen-an-existing-mcp-project)
+without paying for another generation.
 
-For supported tools, use `estimate_image`, `estimate_video`, or `estimate_audio` before creating a
+For supported tools, use `estimate_image`, `estimate_video` or `estimate_audio` before creating a
 project. For Lip Sync, round the duration up to a whole second and multiply by the
 [rate for the resolution and mode](/tools/video/lip-sync#pricing).
 Check plan access and your available balance separately. See
 [how API costs are estimated](/billing/overview#estimate-your-cost).
 
-1. A creation tool starts the job and immediately returns a project `id` and `credits_charged`.
-2. If ChatGPT shows a video card, follow the render there until **Play** and **Download** appear.
-   If there's no card or you ask the assistant to wait, it calls `wait_for_video_project`.
-   For images and audio, it calls `wait_for_image_project` or `wait_for_audio_project`.
-3. The wait helper stops on completion, error, cancellation or timeout. If it times out, call it
-   again with the same project ID. Creating a new project can spend credits twice.
-4. Use the signed URLs in `exact_download_urls` as returned. Keep the query parameters and
-   leave expiration metadata separate. If a link expires, call `get_video_project`,
-   `get_image_project` or `get_audio_project` with the same ID. If a completed project
-   has no links, [check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
+### Reopen an existing MCP project
 
-Compatible clients can also receive completed media inline from the wait and download helpers.
+Ask your assistant to reopen the original project with the same Magic Hour account.
+In ChatGPT, use **Download** on the result card. If a video is rendering, follow the card
+until **Play** and **Download** appear. If there's no card, ask your assistant to wait
+for the original project and show the result.
 
-If you need the most recently created video that has finished, call `list_video_projects`
-with `status: "complete"` and `limit: 1`. For a specific older video, match the name and
-creation time before passing its ID to `get_video_project`. If the user asks to choose,
-show a short list. Listing projects spends no credits.
+If you're calling MCP tools directly, use `id` to check status or wait.
+Use `project_id` to fetch a completed file in a client that supports inline media.
+
+- **Image.** Check with `get_image_project`, wait with `wait_for_image_project`
+  or download with `fetch_image_download`.
+- **Video.** Check with `get_video_project`, wait with `wait_for_video_project`
+  or download with `fetch_video_download`.
+- **Audio.** Check with `get_audio_project`, wait with `wait_for_audio_project`
+  or download with `fetch_audio_download`.
+
+A wait can return `timeout` while the render continues. Call the same wait tool with the
+original `id`. If the project is `error` or `canceled`, stop waiting and
+[inspect the project](/integration/project-errors#look-up-a-project).
+
+### Find a video without an ID
+
+If your chat closed during generation, ask for your recent videos, including unfinished ones.
+
+```text wrap
+Show me the names, creation times and statuses of my last five Magic Hour videos.
+Include jobs still rendering. Let me choose one. Don't start a new job.
+```
+
+Call `list_video_projects` with `limit: 5` and omit `status` to include unfinished jobs.
+Match the name and creation time before calling `get_video_project` with the selected ID.
+For only the newest finished video, use `status: "complete"` and `limit: 1`.
+Listing uses no generation credits.
+
+### Refresh a download link
+
+If a link expires, open the same completed project to get a current signed URL while
+the file is available. Wait tools also return `exact_download_urls`. Keep the full
+query string and leave `expires_at` separate.
+Use the result card in ChatGPT and keep signed links out of chat messages.
+
+For several outputs, choose the file you want. For example, to retrieve the second image
+with `fetch_image_download`, pass `project_id` and `output_index: 2`. The first output is 1.
+If the client still has the old URL for that image, it can pass it as `download_url`
+with `project_id` and omit the index. This lets the tool find the same file even if
+the output order changed. If the tool reports a mismatch, reopen the project to choose a file.
+
+Files over the inline limit come back as links. If a completed project has no links,
+[check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
 
 ## Using input files
 
@@ -438,12 +476,9 @@ silently change a user-selected model.
   authentication uses `Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY`. Then call `get_account_info`
   to verify API access.
 - **Codex cannot see the server:** Launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
-- **You only received a project ID:** Ask the assistant to call the matching `wait_for_*_project`
-  helper and return the finished result.
-- **A signed link fails:** Ask for the exact download URL again. Do not shorten it, strip its query
-  parameters, or append `expires_at`. If a video's download link expires, ask the assistant to reopen
-  the same project by ID with `get_video_project`. If the video is still available, use the new link
-  before its `expires_at`.
+- **You only received a project ID.** [Wait for that project](#reopen-an-existing-mcp-project).
+- **You lost the video ID.** [List recent videos](#find-a-video-without-an-id), including unfinished jobs.
+- **A signed link fails.** [Refresh the link](#refresh-a-download-link) for the same output.
 - **An attachment cannot be used:** Follow [the upload steps](#using-input-files) for your client.
 - **A tool failed or a capability is missing:** If your client lists `send_feedback`, use it to
   share a short description with Magic Hour's developers. For a tool error, include the tool
