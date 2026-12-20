@@ -1,0 +1,140 @@
+---
+title: MCP tools and credit estimates
+sidebarTitle: MCP tools and credits
+description: Find the Magic Hour MCP creation tool and estimate inputs for a video, image or audio job. Check prices before you generate and retrieve the result by ID.
+---
+
+[Connect the creation MCP](/integration/model-context-protocol#connect-a-client), then look up a
+[video](#video-mcp-tools), [image](#image-mcp-tools) or [audio](#audio-mcp-tools) tool.
+If you've already submitted a job, [reopen it by ID](/integration/model-context-protocol#reopen-an-existing-mcp-project).
+Calling the creation tool again can spend credits a second time.
+
+## Plan a workflow without creating media
+
+If your assistant lists `get_workflow_guide`, ask for a plan before uploading anything.
+
+```text wrap
+Use Magic Hour get_workflow_guide with workflow "image-to-video".
+Tell me what to supply, which tool to use and how to review the result.
+Don't upload a file or start a render.
+```
+
+The guide asks for a reference image and a motion instruction. It explains how to use
+`create_video_from_image` and what to watch for during playback, such as a shifting product
+label. This read requires a connection and spends no credits.
+
+Other `workflow` values include `image-editor`, `video-generator`, `video-face-swap`,
+`lip-sync`, `talking-photo`, `ugc-ads`, `video-translator` and `media-apis`.
+
+## Estimate a job before creating it
+
+To estimate Image to Video, call `estimate_video` with `tool: "image-to-video"`.
+Here's how to price a five-second clip from a photo.
+
+```json
+{
+  "tool": "image-to-video",
+  "model": "ltx-2.5",
+  "resolution": "480p",
+  "end_seconds": 5,
+  "audio": false
+}
+```
+
+This returns `estimated_credits: 120` without uploading the photo or starting a render.
+To make the clip, use `create_video_from_image` with the same settings and the
+[image input](/integration/model-context-protocol#using-input-files). Check account access
+and balance separately. [Compare estimates with final charges](/billing/estimate-credits#check-charges-by-project-id).
+
+## Video MCP tools
+
+Use [`estimate_video`](/api-reference/video-projects/estimate-video-credits) with `tool`,
+`end_seconds` and the settings you'll use for the render. Pass the returned creation `id`
+to `wait_for_video_project`.
+
+| Task | Creation tool | `tool` for the estimate |
+| --- | --- | --- |
+| [Text to video](/tools/video/text-to-video) | `create_video_from_text` | `text-to-video` |
+| [Image to video](/tools/video/image-to-video) | `create_video_from_image` | `image-to-video` |
+| [Audio to video](/tools/video/audio-to-video) | `create_video_from_audio` | `audio-to-video` |
+| [Edit video](/tools/video/video-editor) | `edit_video` | `ai-video-editor` |
+| [Spoken ad](/tools/video/ugc-ad-generator) | `create_spoken_ad_video` | `ai-ugc-ad` |
+| [Face swap](/tools/video/face-swap-video) | `swap_face_in_video` | `face-swap` |
+| [Character replace](/tools/video/character-replace) | `replace_character_in_video` | `character-replace` |
+| [Subtitles](/tools/video/auto-subtitle-generator) | `add_subtitles_to_video` | `auto-subtitle-generator` |
+| [Translate video](/tools/video/video-translator) | `translate_video` | `ai-video-translator` |
+| [Upscale video](/tools/video/video-upscaler) | `upscale_video` | `ai-video-upscaler` |
+
+Specify `model` and `resolution` for spoken ads and character replacement.
+Audio to video and video upscaling also require `resolution`.
+For jobs priced per frame, the estimate assumes 30 frames per second for an uploaded video.
+The final charge reflects the frames rendered.
+
+### Video tools with separate pricing
+
+`estimate_video` doesn't accept Lip Sync, Talking Photo, Animation or Video to Video.
+Use the pricing link for each one. After creation, call `wait_for_video_project`.
+
+| Task | Creation tool |
+| --- | --- |
+| [Talking photo](/tools/video/talking-photo#pricing) | `create_talking_photo` |
+| [Lip sync](/tools/video/lip-sync#pricing) | `create_lip_sync_video` |
+| [Animation](/tools/video/animation#pricing) | `create_animation` |
+| [Video to video](/tools/video/video-to-video#pricing) | `restyle_video` |
+
+## Image MCP tools
+
+Call [`estimate_image`](/api-reference/image-projects/estimate-image-credits) with `tool` and
+the relevant settings. Include `scale_factor` for upscaling and `resolution` for Body Swap.
+After creation use `wait_for_image_project`.
+
+| Task | Creation tool | `tool` for the estimate |
+| --- | --- | --- |
+| [Generate an image](/tools/image/image-generator) | `generate_image` | `ai-image-generator` |
+| [Edit an image](/tools/image/image-editor) | `edit_image` | `ai-image-editor` |
+| [Remove a background](/tools/image/background-remover) | `remove_image_background` | `image-background-remover` |
+| [Upscale an image](/tools/image/image-upscaler) | `upscale_image` | `ai-image-upscaler` |
+| [Colorize a photo](/tools/image/photo-colorizer) | `colorize_photo` | `photo-colorizer` |
+| [Face swap](/tools/image/face-swap-photo) | `swap_face_in_photo` | `face-swap-photo` |
+| [Head swap](/tools/image/head-swap) | `swap_head_in_photo` | `head-swap` |
+| [Body swap](/tools/image/body-swap) | `place_person_in_scene` | `body-swap` |
+| [Edit a face](/tools/image/face-editor) | `edit_face_in_photo` | `ai-face-editor` |
+| [Change clothes](/tools/image/clothes-changer) | `change_clothes_in_photo` | `ai-clothes-changer` |
+| [Headshot](/tools/image/headshot-generator) | `generate_headshot` | `ai-headshot-generator` |
+| [GIF or short video](/tools/image/gif-generator) | `create_gif_or_short_video` | `ai-gif-generator` |
+| [Meme](/tools/image/meme-generator) | `create_meme` | `ai-meme-generator` |
+| [QR code](/tools/image/qr-code-generator) | `create_qr_code` | `ai-qr-code-generator` |
+
+### Make a GIF or MP4
+
+Call `estimate_image` with `tool: "ai-gif-generator"` to estimate a GIF. One generation costs
+**50 credits**. The `create_gif_or_short_video` tool returns an **image project ID**, even when
+you choose MP4 or WebM. Use `wait_for_image_project` to retrieve it.
+
+## Audio MCP tools
+
+Pass `tool` and the listed input to [`estimate_audio`](/api-reference/audio-projects/estimate-audio-credits).
+Use only recordings you have permission to use. After creation, call `wait_for_audio_project`.
+
+| Task | Creation tool | Estimate inputs |
+| --- | --- | --- |
+| [Music](/tools/audio/music-generator) | `generate_music` | `ai-music-generator` and `duration` in seconds |
+| [Text to speech](/tools/audio/voice-generator) | `ai_voice_generator_create_audio` | `ai-voice-generator` and `character_count` |
+| [Voice cloning](/tools/audio/voice-cloner) | `ai_voice_cloner_create_audio` | `ai-voice-cloner` and `character_count` |
+
+### Estimate text to speech
+
+For a 120-character script, call `estimate_audio` with `tool: "ai-voice-generator"` and
+`character_count: 120`. This returns **12 credits** without sending the script. Both voice
+tools accept estimates for 1 to 10,000 characters. For music, estimate 15 to 300 seconds.
+
+## Use a smaller tool list
+
+If a non-OpenAI client runs out of context when it loads the tools, change the server URL to
+`https://mcp.magichour.ai/?profile=core` and reconnect. This shorter list includes account checks,
+uploads, image generation and editing, text and image to video, and the three wait tools.
+
+For estimates, workflow guides, status checks with `get_video_project` or download tools,
+restore `https://mcp.magichour.ai/`
+and refresh the tool list. OpenAI clients keep the full list. The profile changes discovery only.
+It doesn't restrict which actions the account can perform.

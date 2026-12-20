@@ -32,9 +32,8 @@ or [browse the tools on Glama](https://glama.ai/mcp/connectors/io.github.magicho
 
 ## What the server exposes
 
-These examples use the verb-first MCP tool names. Refresh cached tool inventories after a server
-update and use the exact names your client exposes, including any client prefix. Dated validation
-receipts retain the tool names that were actually tested at the time.
+Look up [MCP tool names and credit estimates](/integration/mcp-tools) for each media type.
+Use the exact name your client lists, including any prefix. Refresh the list after an update.
 
 The current server builds tools from its bundled Magic Hour OpenAPI specification and adds helpers
 for the media workflow:
@@ -365,8 +364,9 @@ Generation happens in the background. Keep the returned `id` and `credits_charge
 Magic Hour accepts the job. You can close a chat and [reopen the project](#reopen-an-existing-mcp-project)
 without paying for another generation.
 
-For supported tools, use `estimate_image`, `estimate_video` or `estimate_audio` before creating a
-project. For Lip Sync, round the duration up to a whole second and multiply by the
+For supported tools, [estimate the job](/integration/mcp-tools#estimate-a-job-before-creating-it)
+with `estimate_image`, `estimate_video` or `estimate_audio` before creating a project.
+For Lip Sync, round the duration up to a whole second and multiply by the
 [rate for the resolution and mode](/tools/video/lip-sync#pricing).
 Check plan access and your available balance separately. See
 [how API costs are estimated](/billing/overview#estimate-your-cost).
@@ -471,6 +471,8 @@ silently change a user-selected model.
 ## Troubleshooting
 
 - **Tools do not appear:** Restart the client after adding the server, then call `get_account_info`.
+- **Too many tools for the context window.** [Try a smaller tool list](/integration/mcp-tools#use-a-smaller-tool-list)
+  in clients that support the core profile.
 - **Authentication fails:** For Claude or ChatGPT OAuth connections, reconnect, sign in to Magic Hour,
   and select **Allow**. For manual bearer-token clients, confirm the full API key is active and
   authentication uses `Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY`. Then call `get_account_info`
