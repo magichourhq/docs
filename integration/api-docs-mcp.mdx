@@ -11,21 +11,22 @@ To check an account or create media, connect the separate
 
 ## Connect the API Docs MCP
 
+Choose [Cursor](#cursor), [VS Code](#vs-code), [Claude Code](#claude-code) or
+[Codex CLI](#codex-cli). Then [verify the connection](#verify-the-connection) with a docs search.
+
 ```text API Docs MCP endpoint
 https://docs.magichour.ai/mcp
 ```
 
-<Tabs>
+### Cursor
 
-<Tab title="Cursor">
-
-[Install the API Docs MCP](https://cursor.com/en/install-mcp?name=Magic%20Hour%20API%20Docs&config=eyJ1cmwiOiJodHRwczovL2RvY3MubWFnaWNob3VyLmFpL21jcCJ9)
+[Install in Cursor](https://cursor.com/en/install-mcp?name=Magic%20Hour%20API%20Docs&config=eyJ1cmwiOiJodHRwczovL2RvY3MubWFnaWNob3VyLmFpL21jcCJ9), then [run a docs search](#verify-the-connection).
 
 For manual setup, use `.cursor/mcp.json` in one project or `~/.cursor/mcp.json` for all
 your local projects. If the file already has an `mcpServers` object, add just the
 `Magic Hour API Docs` entry inside it.
 
-```json
+```json wrap
 {
   "mcpServers": {
     "Magic Hour API Docs": {
@@ -35,20 +36,19 @@ your local projects. If the file already has an `mcpServers` object, add just th
 }
 ```
 
-</Tab>
+### VS Code
 
-<Tab title="VS Code">
-
-[Install the API Docs MCP](https://vscode.dev/redirect/mcp/install?name=MagicHourApiDocs&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fdocs.magichour.ai%2Fmcp%22%7D)
+[Install in VS Code](https://vscode.dev/redirect/mcp/install?name=MagicHourApiDocs&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fdocs.magichour.ai%2Fmcp%22%7D), then [run a docs search](#verify-the-connection).
 
 In VS Code with Copilot, you can also run **MCP: Add Server** from the Command Palette.
 Choose **HTTP**, enter `https://docs.magichour.ai/mcp` and name it `MagicHourApiDocs`.
-Choose **Copilot Global** for your own workspaces or the workspace root when offered.
+Choose **Global → Copilot Global** for your own workspaces. The workspace root option appears
+when `chat.mcp.workspaceRootConfig.enabled` is on.
 
 For a shared [Copilot configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration),
 add the entry to `mcpServers` in `.mcp.json` at the workspace root. Keep existing servers.
 
-```json
+```json wrap
 {
   "mcpServers": {
     "MagicHourApiDocs": {
@@ -59,25 +59,21 @@ add the entry to `mcpServers` in `.mcp.json` at the workspace root. Keep existin
 }
 ```
 
-</Tab>
-
-<Tab title="Claude Code">
+### Claude Code
 
 Run this from your project directory. By default, the connection is private to you
 in this project. Add `--scope user` before `--transport` to use it across projects.
 
-```bash
+```bash wrap
 claude mcp add --transport http magic-hour-api-docs https://docs.magichour.ai/mcp
 claude mcp get magic-hour-api-docs
 ```
 
-Check for `Connected` and the docs URL, then start a new Claude Code session.
+Check for `Connected` and the docs URL, then [run a docs search](#verify-the-connection) in a new Claude Code session.
 
-</Tab>
+### Codex CLI
 
-<Tab title="Codex CLI">
-
-```bash
+```bash wrap
 codex mcp add magic-hour-api-docs --url https://docs.magichour.ai/mcp
 codex mcp get magic-hour-api-docs
 ```
@@ -85,15 +81,11 @@ codex mcp get magic-hour-api-docs
 Check that the URL is `https://docs.magichour.ai/mcp`. Start a new Codex session and
 use `/mcp` to see the active servers.
 
-</Tab>
-
-</Tabs>
-
 ## Verify the connection
 
 Paste this into a new chat in your editor.
 
-```text
+```text wrap
 Use the Magic Hour API Docs MCP to search for "Estimate video credits".
 Return the HTTP method, endpoint path and source link. Do not call the API or create media.
 ```
