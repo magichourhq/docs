@@ -8,7 +8,7 @@ assistants create and edit media through Magic Hour's API-backed tools. Connect 
 once, then ask for an image, video, music, or speech result in plain English. The assistant selects tools,
 starts jobs, waits for renders, and returns the finished files.
 
-- **Sign in with Magic Hour** in [ChatGPT](#chatgpt) or [Claude](#claude). You don’t need to create an API key.
+- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude) or the [Cursor plugin](/integration/agent-plugins#cursor). You don’t need to create an API key.
 - **Use an API key** for [Claude Code](#claude-code), [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent) or [Manus](#manus).
 
 [Check your connection](#verify-api-access-before-generating) without spending credits. Then [make your first image](#try-a-first-request),
@@ -345,8 +345,9 @@ The MCP gives your assistant access to Magic Hour tools. The [Magic Hour skills
 cookbook](https://github.com/magichourhq/skills) adds workflows and published examples for
 prompting, tool sequencing, output review, and recovery without duplicate paid jobs.
 
-For example, to add the Image-to-Video skill to a coding agent, run this command and choose
-your agent in the installer.
+For [Cursor, Claude Code, Codex CLI, Gemini CLI or Antigravity](/integration/agent-plugins),
+choose the plugin for your client. If you only need the Image-to-Video skill, run this command
+and choose your agent in the installer.
 
 ```bash wrap
 npx skills add magichourhq/skills --skill magic-hour-image-to-video

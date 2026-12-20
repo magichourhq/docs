@@ -1,0 +1,93 @@
+---
+title: Agent plugins and skills
+description: Install Magic Hour in Cursor, Claude Code, Codex CLI, Gemini CLI or Antigravity. Find out which plugins connect your account and which add workflows.
+---
+
+To create media, your assistant needs a Magic Hour connection. A **skill** gives it a workflow,
+such as how to animate a product photo or review a finished video. Some plugins include both.
+
+- **Connect by signing in** with the [ChatGPT plugin](/integration/model-context-protocol#chatgpt),
+  [Claude connector](/integration/model-context-protocol#claude) or [Cursor plugin](#cursor).
+- **Add skills to an existing connection** in [Claude Code](#claude-code), [Codex CLI](#codex-cli)
+  or [Antigravity](#antigravity).
+- **Add skills and a connection** with the [Gemini CLI extension](#gemini-cli).
+- **Search the API reference** with the [API Docs MCP](/integration/api-docs-mcp). No account required.
+
+## Cursor
+
+Open [Magic Hour by Cursor](https://cursor.com/marketplace/cursor/magic-hour) from
+**Cursor Settings → Plugins** or run `/add-plugin magic-hour` in Cursor chat.
+Select **Install**, sign in to Magic Hour and review the access request.
+The marketplace plugin connects the creation tools without a manual API key.
+
+[Check access](#check-your-connection) before generating. To add a photo animation workflow to
+those tools, run this in a terminal in your project.
+
+```bash wrap
+npx skills add magichourhq/skills --agent cursor --skill magic-hour-image-to-video
+```
+
+## Claude Code
+
+Keep your existing [Magic Hour connection](/integration/model-context-protocol#claude-code).
+To add the [workflow skills](https://github.com/magichourhq/skills), run these commands in Claude Code.
+
+```text wrap
+/plugin marketplace add magichourhq/skills
+/plugin install magic-hour@magic-hour
+```
+
+Reload plugins if prompted. Look for `/magic-hour:magic-hour-image-to-video`.
+The first `magic-hour` is the plugin name. [Check access](#check-your-connection) separately.
+
+## Codex CLI
+
+If your Codex CLI supports `codex plugin`, run these commands in your terminal.
+
+```bash wrap
+codex plugin marketplace add magichourhq/skills
+codex plugin add magic-hour@magic-hour
+```
+
+Start a new session and ask Codex to use the `magic-hour-image-to-video` skill.
+Reuse your [Magic Hour connection](/integration/model-context-protocol#codex-cli). If your version
+lacks plugin commands, [install an individual skill](/integration/model-context-protocol#add-media-generation-workflows).
+
+## Gemini CLI
+
+The [Magic Hour extension](https://github.com/magichourhq/skills/blob/main/docs/native-install.md#gemini-cli)
+includes skills and the creation server. Choose a version you trust and follow the install guide.
+Enter your [API key](https://magichour.ai/developer?tab=api-keys) only in the **Magic Hour API key**
+prompt. Gemini CLI sign-in is separate.
+
+In a new session, use `/extensions list` and `/mcp` to check both parts. If you already have a
+`magic-hour` server in your Gemini settings, it takes precedence over the extension’s server.
+
+## Antigravity
+
+The [Antigravity plugin](https://github.com/magichourhq/skills/blob/main/docs/native-install.md#antigravity)
+installs skills. Run these commands in your terminal and look for `magic-hour` in the output.
+
+```bash wrap
+agy plugin install https://github.com/magichourhq/skills
+agy plugin list --json
+```
+
+To create media, use your existing [Magic Hour MCP](/integration/model-context-protocol)
+or [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli) connection.
+
+## Check your connection
+
+Ask an assistant connected to the creation MCP to check your access and price a clip.
+This request uses no generation credits.
+
+```text wrap
+Call Magic Hour get_account_info and tell me only whether access works.
+If it works, use estimate_video for image-to-video with ltx-2.5, 480p, one second and audio off.
+Return the price in credits. Don't create or upload anything.
+```
+
+The example costs **24 credits** to generate. An estimate doesn't confirm you have enough credits
+or access to a model. If the assistant sees a skill but can't call `get_account_info`,
+[check the creation connection](/integration/model-context-protocol#verify-api-access-before-generating)
+before reinstalling skills.
