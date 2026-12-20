@@ -236,19 +236,29 @@ Round the clip duration up to a whole second and multiply by the rate for `resol
 and `style.generation_mode`. If you omit both, the API uses `480p` and `lite`.
 
 | `resolution` | `lite` or `standard` per started second | `pro` per started second |
-| --- | ---: | ---: |
-| `480p` | 25 credits | 50 credits |
-| `720p` | 30 credits | 60 credits |
-| `1080p` | 35 credits | 70 credits |
-| `4k` | 40 credits | 80 credits |
+| ------------ | --------------------------------------: | -----------------------: |
+| `480p`       |                              25 credits |               50 credits |
+| `720p`       |                              30 credits |               60 credits |
+| `1080p`      |                              35 credits |               70 credits |
+| `4k`         |                              40 credits |               80 credits |
 
 On Free, you can use `lite` and `standard` at 480p for up to 10 seconds. A paid subscription,
 a qualifying credit pack purchase or a successful Auto Reload lifts that limit and unlocks
 higher resolutions and `pro`. For `standard` and `pro`, trim to 30 minutes or less. The source
 limits the output size.
 
-A 10-second Lite clip at 480p costs **250 credits**. Lowering `max_fps_limit` caps the output
-frame rate without reducing the charge. The API returns the upfront cost in `credits_charged`.
+**Budget before submitting.** A 10-second Lite clip at 480p costs **250 credits** upfront.
+The price is the same at 24 and 30 fps. Use `max_fps_limit` to cap the output frame rate.
+The create response returns the upfront cost in `credits_charged`.
+
+**Cost per finished clip.** Use the same inputs and output settings when comparing providers.
+For each provider, add up the charges for all attempts in the same currency, then divide by the
+number of clips you keep.
+
+A 30-second Standard render at 480p costs **750 credits**. If three renders are charged and
+you keep two, you spend 2,250 credits in total, or **1,125 credits per finished clip**. That
+works out to about \$1.78 per finished clip if you use all 12,000 credits on the
+[\$19 monthly Creator plan](/billing/subscription-pricing).
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
