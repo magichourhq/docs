@@ -15,13 +15,18 @@ such as how to animate a product photo or review a finished video. Some plugins 
 
 ## Cursor
 
-Open [Magic Hour by Cursor](https://cursor.com/marketplace/cursor/magic-hour) from
-**Cursor Settings → Plugins** or run `/add-plugin magic-hour` in Cursor chat.
-Select **Install**, sign in to Magic Hour and review the access request.
-The marketplace plugin connects the creation tools without a manual API key.
+Use the Magic Hour plugin in Cursor to create images, video and audio without entering an API key.
 
-[Check access](#check-your-connection) before generating. To add a photo animation workflow to
-those tools, run this in a terminal in your project.
+1. Open **Cursor Settings → Plugins** and find [Magic Hour by Cursor](https://cursor.com/marketplace/cursor/magic-hour),
+   or run `/add-plugin magic-hour` in Cursor chat.
+2. Select **Install**, sign in to Magic Hour and review the access request.
+3. [Check access](#check-your-connection) before starting a render.
+
+**Cursor asks for an API key?** Check which plugin you installed. The
+[local development package](https://github.com/magichourhq/skills/blob/main/docs/native-install.md#cursor)
+uses a key. If you signed in with the marketplace plugin, keep that connection and skip the local package.
+
+To add a photo animation workflow to the marketplace plugin, run this in a terminal in your project.
 
 ```bash wrap
 npx skills add magichourhq/skills --agent cursor --skill magic-hour-image-to-video
@@ -55,13 +60,22 @@ lacks plugin commands, [install an individual skill](/integration/model-context-
 
 ## Gemini CLI
 
-The [Magic Hour extension](https://github.com/magichourhq/skills/blob/main/docs/native-install.md#gemini-cli)
-includes skills and the creation server. Choose a version you trust and follow the install guide.
-Enter your [API key](https://magichour.ai/developer?tab=api-keys) only in the **Magic Hour API key**
-prompt. Gemini CLI sign-in is separate.
+The [Magic Hour extension for Gemini CLI](https://github.com/magichourhq/skills/blob/main/docs/native-install.md#gemini-cli)
+includes skills and the creation server. Gemini CLI sign-in is separate from the **Magic Hour API key** setting.
 
-In a new session, use `/extensions list` and `/mcp` to check both parts. If you already have a
-`magic-hour` server in your Gemini settings, it takes precedence over the extension’s server.
+1. Follow the extension's install guide and review the access prompts.
+2. Enter your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) only in the
+   **Magic Hour API key** prompt. Keep the key out of chat and command arguments.
+3. Start a new Gemini CLI session. Use `/extensions list` and `/mcp` to check both parts.
+
+To [change the saved key](https://geminicli.com/docs/extensions/reference/), run this in your terminal.
+
+```bash wrap
+gemini extensions config magic-hour
+```
+
+If the account still hasn't changed, check for a `magic-hour` server in your Gemini settings.
+That entry takes precedence over the extension's server.
 
 ## Antigravity
 
