@@ -5,3 +5,30 @@
   scrollbar-gutter: none;
   scrollbar-color: gray transparent;
 }
+
+/* Three 150px columns and the page's two 20px gutters need 490px. */
+@media (max-width: 489px) {
+  .mcp-tool-map thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .mcp-tool-map tbody tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0;
+  }
+
+  .mcp-tool-map table td {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .mcp-tool-map td:nth-child(2)::before {
+    content: "Create with ";
+  }
+
+  .mcp-tool-map td:nth-child(3)::before {
+    content: "Estimate with ";
+  }
+}
