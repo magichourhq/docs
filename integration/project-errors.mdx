@@ -58,7 +58,7 @@ See the full response for
 | Project status | What to do |
 | --- | --- |
 | `draft` | Check whether the project was submitted for processing. |
-| `queued` or `rendering` | Keep the ID. Wait for a webhook or [poll with backoff](/integration/adding-api-to-your-app#option-2-polling-good-for-simple-use-cases). |
+| `queued` or `rendering` | Keep the ID. Wait for a webhook or [poll with backoff](/integration/adding-api-to-your-app#option-2-polling-good-for-simple-use-cases). To stop the job, [check cancellation options](/integration/adding-api-to-your-app#job-cancellation). |
 | `complete` | [Download by ID](/integration/inputs-and-outputs#streaming-downloads). If a link expired, [get a fresh link](/integration/inputs-and-outputs#getting-fresh-download-urls). |
 | `error` | Stop polling. Use `error.code` below and read `error.message` for details. Check `credits_charged` on this project for the updated amount. |
 | `canceled` | Stop polling. Cancellation can have no error details and sends no cancellation webhook. |

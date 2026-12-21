@@ -427,6 +427,7 @@ Published examples record their validation limits; tool availability alone does 
 Generation happens in the background. Keep the returned `id` and `credits_charged` as soon as
 Magic Hour accepts the job. You can close a chat and [reopen the project](#reopen-an-existing-mcp-project)
 without paying for another generation.
+To stop a render, [check whether you can cancel it](#can-i-cancel-a-job-in-chatgpt-or-claude).
 
 For supported tools, [estimate the job](/integration/mcp-tools#estimate-a-job-before-creating-it)
 with `estimate_image`, `estimate_video` or `estimate_audio` before creating a project.
@@ -480,6 +481,33 @@ Use `project_id` to fetch a completed file in a client that supports inline medi
 A wait can return `timeout` while the render continues. Call the same wait tool with the
 original `id`. If the project is `error` or `canceled`, stop waiting and
 [inspect the project](/integration/project-errors#look-up-a-project).
+
+### Can I cancel a job in ChatGPT or Claude?
+
+Closing the chat or stopping a wait leaves the job running. MCP has no cancel tool.
+Open [My Library](https://magichour.ai/my-library) on the account that started the job.
+If the project offers **Cancel Rendering**, select it and confirm **Yes, cancel this render**.
+[Cancellation depends on the project type and status](/integration/adding-api-to-your-app#job-cancellation).
+
+Ask your assistant to [check the same ID](#reopen-an-existing-mcp-project).
+Once the status is `canceled`, use `get_account_info` to check your balance.
+If the status is `complete`, you can still download the result.
+
+### Before deleting an MCP project
+
+Deleting a project won't cancel a render or return credits. If you only need a
+working download link, [refresh the link](#refresh-a-download-link).
+To identify the right project first, ask for a read-only check.
+
+```text wrap
+Look up the project we just made. Show its ID, name, creation time,
+status and how many files are available. Don't delete anything or start a new job.
+```
+
+Save any files you want to keep. Deletion is permanent and
+[affects every output in that project](/integration/inputs-and-outputs#generated-files-outputs).
+Confirm the media type and exact `id` with the user before calling `delete_image_project`,
+`delete_video_project` or `delete_audio_project`. Deleting an audio project leaves saved voices in place.
 
 ### Find an image or audio project ID
 
