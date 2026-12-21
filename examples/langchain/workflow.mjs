@@ -8,6 +8,9 @@ export const operations = {
   animate: "create_video_from_image",
 };
 
+const imageSettings = { model: "flux-2-klein", resolution: "640px", image_count: 1 };
+const videoSettings = { model: "ltx-2.5", resolution: "480p", end_seconds: 1, audio: false };
+
 export function connectMagicHour(apiKey) {
   if (!apiKey?.trim()) throw new Error("Set MAGIC_HOUR_API_KEY.");
   return new MCPAdapter({
@@ -55,6 +58,26 @@ export function projectData(result) {
   throw new Error("MCP returned no structured project data.");
 }
 
+export async function invokeTool(tools, name, args) {
+  const tool = tools.find((item) => item.name === name);
+  if (!tool) throw new Error(`Magic Hour tool is unavailable: ${name}`);
+  return projectData(await tool.invoke({ type: "tool_call", id: randomUUID(), name, args }));
+}
+
+export async function estimateCredits(tools, mode) {
+  const quote =
+    mode === "animate"
+      ? await invokeTool(tools, "estimate_video", { tool: "image-to-video", ...videoSettings })
+      : await invokeTool(tools, "estimate_image", {
+          tool: mode === "edit" ? "ai-image-editor" : "ai-image-generator",
+          ...imageSettings,
+        });
+  const credits = quote?.estimated_credits;
+  if (!Number.isFinite(credits) || credits <= 0)
+    throw new Error("No valid Magic Hour estimate. No project was submitted.");
+  return credits;
+}
+
 const State = Annotation.Root({
   mode: Annotation(),
   prompt: Annotation(),
@@ -67,11 +90,6 @@ const State = Annotation.Root({
 
 // There is one create node and no edge back to it. Resume by supplying projectId.
 export function mediaWorkflow({ tools, saveProject }) {
-  const invoke = async (name, args) => {
-    const tool = tools.find((item) => item.name === name);
-    if (!tool) throw new Error(`Magic Hour tool is unavailable: ${name}`);
-    return projectData(await tool.invoke({ type: "tool_call", id: randomUUID(), name, args }));
-  };
   return new StateGraph(State)
     .addNode("prepare", async (state) => {
       if (!Object.hasOwn(operations, state.mode)) throw new Error("Use generate, edit or animate.");
@@ -87,24 +105,19 @@ export function mediaWorkflow({ tools, saveProject }) {
       const args =
         state.mode === "animate"
           ? {
-              model: "ltx-2.5",
-              resolution: "480p",
-              end_seconds: 1,
-              audio: false,
+              ...videoSettings,
               style: { prompt: state.prompt },
               assets: { image_file_path: state.image },
             }
           : {
-              model: "flux-2-klein",
-              resolution: "640px",
-              image_count: 1,
+              ...imageSettings,
               aspect_ratio: "1:1",
               style: { prompt: state.prompt },
               ...(state.mode === "edit" ? { assets: { image_file_paths: [state.image] } } : {}),
             };
       let project;
       try {
-        project = await invoke(operations[state.mode], args);
+        project = await invokeTool(tools, operations[state.mode], args);
       } catch (error) {
         throw new Error(
           `Generation request failed or its response was lost: ${error.message}. Check Magic Hour project history before retrying: the job may already exist.`
@@ -130,7 +143,7 @@ export function mediaWorkflow({ tools, saveProject }) {
     })
     .addNode("wait", async (state) => {
       const type = state.mode === "animate" ? "video" : "image";
-      const project = await invoke(`wait_for_${type}_project`, {
+      const project = await invokeTool(tools, `wait_for_${type}_project`, {
         id: state.projectId,
         timeout_seconds: 60,
         poll_interval_seconds: 2,
