@@ -133,6 +133,7 @@ Use Magic Hour to create a square product image of a fictional reusable water bo
 
 You can also [make a video from text](#try-a-first-request), [animate a photo](#animate-a-product-photo)
 or [continue a video](#make-the-next-shot) in a new chat.
+From a finished result, [edit an image or open the video in My Library](#use-the-chatgpt-result-card).
 If ChatGPT says you need more credits, [check your balance](/integration/mcp-tools#check-your-balance-in-chatgpt)
 without repeating the request.
 
@@ -465,7 +466,7 @@ same chat. For direct API requests, [send the key as a header](/integration/addi
 Ask your assistant to reopen the original project with the same Magic Hour account.
 In ChatGPT, use **Download** on the result card. If a video is rendering, follow the card
 until **Play** and **Download** appear. If there's no card, ask your assistant to wait
-for the original project and show the result.
+for the original project and show the result. If you get a link, [save the original file](#why-did-mcp-return-a-link-instead-of-a-preview).
 
 Have the ID but closed the chat? [Download the project from your terminal](/get-started/cli#download-a-project-by-id)
 using the same account.
@@ -483,6 +484,30 @@ Use `project_id` to fetch a completed file in a client that supports inline medi
 A wait can return `timeout` while the render continues. Call the same wait tool with the
 original `id`. If the project is `error` or `canceled`, stop waiting and
 [inspect the project](/integration/project-errors#look-up-a-project).
+
+### Use the ChatGPT result card
+
+**Download** saves the selected file. To keep working in ChatGPT, choose a follow-up
+action on the finished result. When available, these actions open a draft in the
+same chat. You can review or discard it before sending. Generating a new result costs credits.
+
+- **Image.** If you have several images, select the one you want. Choose **Edit**
+  to describe a change or **Animate** to describe how it should move.
+- **Video.** Choose **Edit Video** to describe an edit. Open **More** for actions
+  such as **Add Subtitles** or **Translate**. You can also [open the video on the web](#open-a-chatgpt-video-in-magic-hour).
+- **Audio.** For a generated song, choose **Create a Music Video** and describe
+  the visuals. For speech, **Make a Talking Photo** asks for a portrait.
+
+### Open a ChatGPT video in Magic Hour
+
+For a finished video with one output, choose **More → Open in Magic Hour**.
+This opens that video in [My Library](https://magichour.ai/my-library) without an
+upload or a new generation. Sign in with the same Magic Hour account you connected
+to ChatGPT.
+
+If the action is missing or your client can't open external links, replace
+`PROJECT_ID` in `https://magichour.ai/my-library?videoId=PROJECT_ID` with your video ID
+and open it in a browser. If you lost the ID, [list your recent videos](#find-a-video-without-an-id).
 
 ### Can I cancel a job in ChatGPT or Claude?
 
@@ -548,8 +573,26 @@ If the client still has the old URL for that image, it can pass it as `download_
 with `project_id` and omit the index. This lets the tool find the same file even if
 the output order changed. If the tool reports a mismatch, reopen the project to choose a file.
 
-Files over the inline limit come back as links. If a completed project has no links,
-[check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
+### Why did MCP return a link instead of a preview?
+
+Check `status` first. If it's `complete`, use **Download** in ChatGPT or save the
+original from `exact_download_urls` in your client. If a completed project has no
+links, [check file availability](/integration/inputs-and-outputs#getting-fresh-download-urls).
+
+- **Video.** `wait_for_video_project` always returns links for available files.
+  It never embeds the video, even for a small clip.
+- **Image and audio.** In ChatGPT, the result card shows the media. In other clients,
+  `wait_for_image_project` and `wait_for_audio_project` try up to four previews by
+  default. They share **8 MiB per response**. Use `max_inline_downloads` to limit the
+  count, `max_bytes_per_download` to lower the size per file or
+  `include_inline_downloads: false` for links only.
+- **One file by ID.** The [three fetch tools](#reopen-an-existing-mcp-project) can
+  return up to **8 MiB** inline per call. A smaller `max_bytes` lowers that limit.
+  If the file is too large for an inline preview, the tool returns the original download link.
+
+The preview limit is separate from the [20 MiB ChatGPT attachment limit](/integration/mcp-files#attach-files-in-chatgpt).
+For larger results, [download directly to disk](/integration/inputs-and-outputs#streaming-downloads)
+with the same project ID. You don't need to run the job again.
 
 ## Using input files
 
