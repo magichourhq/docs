@@ -1,0 +1,124 @@
+---
+title: Use files with Magic Hour MCP
+sidebarTitle: MCP input files
+description: Attach images, video and audio in ChatGPT, upload a local file from another MCP client or reuse a saved Magic Hour file.
+---
+
+Choose the instructions for your input.
+
+- [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
+- [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
+- [URL, saved item or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
+
+If a render already has a project ID, [check that project](/integration/model-context-protocol#reopen-an-existing-mcp-project)
+before uploading or generating again.
+
+## Attach files in ChatGPT
+
+[Connect Magic Hour](/integration/model-context-protocol#chatgpt) and attach files you have permission to use.
+Each attachment can be up to **20 MiB**. The Magic Hour upload tools accept these formats.
+
+- For **images**, use PNG, JPEG or WebP.
+- For **video**, use MP4, MOV or WebM.
+- For **audio**, use MP3, WAV, M4A, FLAC, Ogg or WebM.
+
+Use the file picker again if the assistant says it can no longer read the attachment.
+For a larger file, export a smaller copy or [upload through the API](/integration/inputs-and-outputs#upload-process).
+Pasting a filename, a local path or a file ID into a prompt won't transfer the file.
+
+### Edit multiple photos in ChatGPT
+
+Say which photo to edit and what to take from each reference. For example, attach a
+product photo first and a lighting reference second.
+
+```text wrap
+Use the first photo as the product. Use only the lighting from the second.
+Keep the logo, shape and label unchanged. Tell me which files you'll use
+and estimate the cost of one image. Don't generate yet.
+```
+
+For attachments alone, `edit_image` takes an ordered list in `images`.
+To mix a new attachment with a URL or a saved item, call `upload_chatgpt_image` for
+each new photo. Put the resulting paths and URLs in `assets.image_file_paths`
+in the intended order and omit `images`.
+
+### Change clothes in a photo
+
+For [Clothes Changer](/tools/image/clothes-changer), attach a photo of yourself and a
+separate garment image. Identify both files and say what should change.
+
+```text wrap
+The first photo is me. The second is the jacket. I want to change only
+my jacket. Check the Magic Hour price and wait for me to confirm.
+```
+
+The assistant can call `estimate_image` with `tool: "ai-clothes-changer"` for a
+**25-credit** try-on. The creation tool, `change_clothes_in_photo`, takes
+`person_image` and `garment_image`. For a jacket, set `assets.garment_type` to
+`upper_body`. Omitting it changes the entire outfit.
+
+### Animate a photo or use a last frame
+
+For [Image to Video](/tools/video/image-to-video), tell the assistant which photo
+starts the clip and what should move. The tool `create_video_from_image` takes
+`image` for the first frame. For a model that supports a final frame, pass the
+second attachment as `last_frame`.
+
+### Match a video to an audio track or a face
+
+- **Lip Sync** uses the original `video` and the new `audio` in `create_lip_sync_video`.
+  For a still photo and a voice recording, use [Talking Photo](/tools/video/talking-photo)
+  with `image` and `audio` in `create_talking_photo`.
+- **Video Face Swap** uses the target `video` and a replacement portrait in
+  `source_face` for `swap_face_in_video`. The default replaces every detected face.
+  For a group, [select the people to replace](/tools/video/face-swap-video#two-people-two-replacement-portraits).
+
+For Lip Sync and Video Face Swap with an attached video, set `assets.video_source` to
+`file` and specify `start_seconds` and `end_seconds`. Check the [Lip Sync rates](/tools/video/lip-sync#pricing)
+or [estimate a Face Swap](/integration/mcp-tools#video-mcp-tools) before starting.
+
+If a tool needs a path, pass the attachment to `upload_chatgpt_media` as `file`.
+Set `media_type` to the **input** kind. For example, a voice recording uses
+`audio` even if you're creating a video.
+
+## Upload a local file from another MCP client
+
+For a local video and audio track, call `get_upload_urls` with these inputs.
+Use a lowercase extension without the dot.
+
+```json
+{
+  "items": [
+    { "type": "video", "extension": "mp4" },
+    { "type": "audio", "extension": "mp3" }
+  ]
+}
+```
+
+1. Match each response item to the file in the same position. In this example,
+   the first upload URL is for the MP4 and the second is for the MP3.
+2. Send each file's raw bytes in a `PUT` to its full `upload_url` before `expires_at`.
+   Keep signed URLs private. Leave your Magic Hour API key off the upload request.
+3. Wait for both uploads to return a 2xx status. The [upload response](/integration/inputs-and-outputs#upload-response-format)
+   includes a separate `file_path` for each item.
+4. For [Lip Sync](/tools/video/lip-sync), pass the first path as `assets.video_file_path`
+   and the second as `assets.audio_file_path` to `create_lip_sync_video`. Set
+   `assets.video_source` to `file` and choose the time range. This step spends credits.
+
+If the client can't send bytes, [upload with an SDK](/integration/inputs-and-outputs#sdk-upload-simplified)
+using the same account. The hosted server can't read a path on your computer.
+
+## Reuse a file without uploading it
+
+- For a [direct media URL](/integration/inputs-and-outputs#url-requirements), use a link
+  that returns the file itself. Keep the full query string.
+- For a saved image, call `list_saved_items`. Use the item's `file_path` in
+  `assets.image_file_paths` in `edit_image`. To use a single photo as a reference,
+  [include its `@name` in `style.prompt`](/tools/image/image-editor#use-a-saved-reference).
+  Omit the mention to edit the photo directly. A collage is recognized automatically.
+- For a previous result, [get a current download URL](/integration/model-context-protocol#refresh-a-download-link)
+  from the completed project. Use it in a compatible input while the link is valid.
+  [Starting a new job](/integration/mcp-tools) with that file spends credits.
+
+If the assistant reports **Choose one file**, supply either the attachment or the
+corresponding asset path for that input. Remove the duplicate before trying again.
