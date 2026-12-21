@@ -11,7 +11,10 @@ such as how to animate a product photo or review a finished video. Some plugins 
 - **Add skills to an existing connection** in [Claude Code](#claude-code), [Codex CLI](#codex-cli)
   or [Antigravity](#antigravity).
 - **Add skills and a connection** with the [Gemini CLI extension](#gemini-cli).
-- **Search the API reference** with the [API Docs MCP](/integration/api-docs-mcp). No account required.
+- **Install one workflow** from the [Magic Hour skills cookbook](#install-one-skill).
+- **Look up API details** with the [API Docs MCP](/integration/api-docs-mcp) or give your
+  coding agent the [docs skill](/integration/api-docs-mcp#magic-hour-docs-skill-for-coding-agents).
+  Both work without an account.
 
 ## Cursor
 
@@ -34,8 +37,9 @@ npx skills add magichourhq/skills --agent cursor --skill magic-hour-image-to-vid
 
 ## Claude Code
 
-Keep your existing [Magic Hour connection](/integration/model-context-protocol#claude-code).
-To add the [workflow skills](https://github.com/magichourhq/skills), run these commands in Claude Code.
+Claude Code can use the [Magic Hour MCP](/integration/model-context-protocol#claude-code)
+without the plugin. Keep your existing connection. To add workflow skills,
+run these commands in Claude Code.
 
 ```text wrap
 /plugin marketplace add magichourhq/skills
@@ -56,7 +60,7 @@ codex plugin add magic-hour@magic-hour
 
 Start a new session and ask Codex to use the `magic-hour-image-to-video` skill.
 Reuse your [Magic Hour connection](/integration/model-context-protocol#codex-cli). If your version
-lacks plugin commands, [install an individual skill](/integration/model-context-protocol#add-media-generation-workflows).
+lacks plugin commands, [install an individual skill](#install-one-skill).
 
 ## Gemini CLI
 
@@ -89,6 +93,41 @@ agy plugin list --json
 
 To create media, use your existing [Magic Hour MCP](/integration/model-context-protocol)
 or [Magic Hour CLI](/get-started/cli#check-your-account) connection.
+
+## Choose a Magic Hour skill
+
+Choose the workflow that fits the files you already have.
+
+- **Animate a photo** with [magic-hour-image-to-video](https://github.com/magichourhq/skills/tree/main/skills/magic-hour-image-to-video).
+  Start with a product photo or portrait and describe the motion you want.
+- **Make a product image** with [magic-hour-product-visuals](https://github.com/magichourhq/skills/tree/main/skills/magic-hour-product-visuals).
+  Use a reference to keep the product recognizable and leave room for copy.
+- **Make ad variants** with [magic-hour-ad-variants](https://github.com/magichourhq/skills/tree/main/skills/magic-hour-ad-variants).
+  Reuse approved footage to try different hooks or offers.
+- **Recover a video** with [magic-hour-media](https://github.com/magichourhq/skills/tree/main/skills/magic-hour-media).
+  If you have a project ID, you can also [reopen the render directly](/integration/model-context-protocol#reopen-an-existing-mcp-project).
+- **Review a generated video** with [ai-media-quality-review](https://github.com/magichourhq/skills/tree/main/skills/ai-media-quality-review).
+  Ask the agent to inspect the finished file against your brief and report what it couldn't check.
+
+## Install one skill
+
+Run this command in your project to list the [cookbook](https://github.com/magichourhq/skills#choose-your-workflow)
+without installing anything.
+
+```bash wrap
+npx skills add magichourhq/skills --list
+```
+
+To install just the Image to Video skill, run the next command. Choose your agent
+and project in the installer. For another workflow, replace `magic-hour-image-to-video`
+with its name from the list.
+
+```bash wrap
+npx skills add magichourhq/skills --skill magic-hour-image-to-video
+```
+
+Run `npx skills list` in the same project. Check for the skill name, then open a new
+agent session. Installing a workflow doesn't sign you in to Magic Hour.
 
 ## Check your connection
 
