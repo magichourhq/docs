@@ -25,12 +25,13 @@ https://mcp.magichour.ai/
 Find Magic Hour in the [official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.magichourhq%2Fmagic-hour)
 or [browse the tools on Glama](https://glama.ai/mcp/connectors/io.github.magichourhq/magic-hour) before you connect.
 
-<Note>
-  This is the **creation MCP**, which can call Magic Hour tools. If you only want an assistant to
-  search these API docs while you write code, use the [API Docs MCP](/integration/api-docs-mcp).
-</Note>
-
 ## What the server exposes
+
+<Note>
+  The creation MCP at `https://mcp.magichour.ai/` can run jobs on your account.
+  To search documentation without an API key, use the
+  [API Docs MCP](/integration/api-docs-mcp) at `https://docs.magichour.ai/mcp`.
+</Note>
 
 Look up [MCP tool names and credit estimates](/integration/mcp-tools) for each media type.
 Use the exact name your client lists, including any prefix. Refresh the list after an update.
@@ -428,27 +429,15 @@ Files over the inline limit come back as links. If a completed project has no li
 
 ## Using input files
 
-In ChatGPT, attach your files and tell the assistant which file to use for each input. For example,
-name the source photo and the target video for a face swap. For Image-to-Video, the assistant passes
-the attachment directly in the `image` field of `create_video_from_image`. If a tool needs a path,
-use `upload_chatgpt_image` for a photo or `upload_chatgpt_media` with the matching `media_type`
-for video or audio. Pass the returned `file_path` to the creation tool. Each attachment can be
-up to 20 MiB.
-
-For local files in other clients, upload the bytes first. The hosted server cannot read files from a
-path on your computer.
-
-1. Call `get_upload_urls` for image, audio, or video items.
-2. Have the client or an upload bridge send the raw bytes with `PUT` to the returned `upload_url`.
-3. Pass the matching returned `file_path` to the creation tool.
-
-Direct public media URLs may work when they return stable raw file bytes, but uploaded Magic Hour
-`file_path` values are more reliable.
-
-For a saved image, call `list_saved_items` first. If the item has a `file_path`, pass it to
-`edit_image` in `assets.image_file_paths`. For a single image, include its `@name` in
-`style.prompt` to [use it as a reference](/tools/image/image-editor#use-a-saved-reference).
-Omit the mention to edit the photo directly. Collages count as references automatically.
+- **ChatGPT** accepts [attachments up to 20 MiB each](/integration/mcp-files#attach-files-in-chatgpt)
+  through Magic Hour. Say which file to edit and which to use as a reference.
+  See how to [edit two photos](/integration/mcp-files#edit-multiple-photos-in-chatgpt)
+  or [match a video to an audio track or face](/integration/mcp-files#match-a-video-to-an-audio-track-or-a-face).
+- **Other clients** can [upload local files](/integration/mcp-files#upload-a-local-file-from-another-mcp-client).
+  Call `get_upload_urls`, send the bytes to `upload_url` with `PUT`, then send the matching
+  `file_path` to the creation tool. A local path won't work on the hosted server.
+- **Saved files** can be [reused without uploading](/integration/mcp-files#reuse-a-file-without-uploading-it).
+  Call `list_saved_items` for saved items or get a fresh download URL for a completed project.
 
 ## Recommended video guidance
 
