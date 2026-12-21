@@ -1,23 +1,63 @@
 ---
 title: Langflow
-description: Add Magic Hour image, video, and audio tools to Langflow with the hosted MCP server.
+description: Import the Magic Hour flow to retrieve an image by project ID, or connect a Langflow agent to image, video and audio tools.
 ---
 
-The Magic Hour custom component reuses Langflow's canonical MCP Tools component and connects to `https://mcp.magichour.ai/`. Tools and input schemas are discovered from the hosted server at runtime.
+Use an existing image project to check your connection without spending generation credits.
+The [importable flow](#retrieve-an-existing-image-in-langflow) runs one lookup.
+To create media, [connect a Langflow agent](#connect-a-langflow-agent-to-magic-hour).
 
-<Card
-  title="Component source and runnable example"
-  icon="code"
-  href="https://github.com/magichourhq/docs/tree/main/examples/langflow"
->
-  Install the component, configure a secret API key, and run a generation-to-download example.
-</Card>
+## Retrieve an existing image in Langflow
 
-1. Add a Custom Component in Langflow and replace its source with `magic_hour.py` from the linked example.
-2. Enter a Magic Hour API key in the secret input.
-3. Enable Tool Mode and connect the Toolset output to an Agent's Tools input, or choose a single tool in the dropdown.
-4. Retain the ID returned by creation, then retrieve the matching image/video/audio project or use the hosted wait helper to obtain completed output.
+1. Open [retrieve-image.flow.json](https://github.com/magichourhq/docs/blob/main/examples/langflow/retrieve-image.flow.json)
+   and choose **Download raw file**. The file includes the Magic Hour component.
+2. On Langflow's **Projects** page, choose [Upload a flow](https://docs.langflow.org/concepts-flows-import)
+   and select the JSON file.
+3. In **Settings → Global Variables**, choose **Add New**. Name the variable
+   `MAGIC_HOUR_API_KEY`, choose [Credential](https://docs.langflow.org/configuration-global-variables)
+   and enter a key from [API Keys](https://magichour.ai/developer?tab=api-keys&utm_source=langflow&utm_medium=integration).
+   Save it. Keep the key out of prompts and flow exports.
+4. Open **Magic Hour image project retrieval**. Select the variable in **Magic Hour API Key**.
+   Check **Tool** after the list refreshes and select `get_image_project` if needed.
+5. Enter an image **project ID** from the same account in **Id**. Run the component
+   and open **Response**. Check that `id` matches your project and read `status`.
 
-The component was tested with `lfx==1.12.7`. It is supplied as a custom component; the full Langflow 1.12.7 editor and an imported retrieval flow have been verified. An upstream catalog listing remains pending. This integration targets Langflow, rather than Langfuse tracing.
+[See a completed lookup in Langflow](https://github.com/magichourhq/docs/blob/main/examples/langflow/publishing/editor-output.png).
+The lookup returns the current status. It doesn't save the image to disk.
 
-Generations consume API credits. Keep API keys in Langflow secrets/global variables and out of shared flow exports. An interrupted wait should resume the saved project ID without another generation.
+- **Still processing?** Run the lookup again with the same ID or use `wait_for_image_project`.
+- **Complete?** Use the link in `downloads` while it's valid, or
+  [download by ID](https://github.com/magichourhq/docs/tree/main/examples/langflow#runnable-example)
+  with the Python example. Keep signed links private.
+- **Error or canceled?** [Inspect the project](/integration/project-errors#look-up-a-project)
+  before starting another job.
+
+## Connect a Langflow agent to Magic Hour
+
+In your own flow, add a **Custom Component**. Replace its code with
+[magic_hour.py](https://github.com/magichourhq/docs/blob/main/examples/langflow/magic_hour.py),
+save and select your credential. The component discovers tools at `https://mcp.magichour.ai/`.
+
+Enable **Tool Mode** and connect **Toolset** to the Agent's **Tools** input.
+For one tool at a time, leave Tool Mode off and use the **Tool** dropdown.
+
+Start with a price check. This request estimates the settings in the Python example.
+
+```text wrap
+Use only estimate_image with tool ai-image-generator, model flux-2-klein,
+resolution 640px and image_count 1. Tell me the credit cost. Do not generate.
+```
+
+The current estimate is **5 credits**. If you choose to spend them, ask the agent to
+use `generate_image` with the same model, resolution and count. Describe the image in
+`style.prompt`. Save the returned `id` and [check that project](#retrieve-an-existing-image-in-langflow)
+if waiting times out. For other media, [match the creation tool to its estimate](/integration/mcp-tools).
+
+## If Langflow shows no tools
+
+Check that **Magic Hour API Key** points to a saved credential. Refresh **Tool** after
+changing the key. If you see tools but a lookup fails, verify the key and project owner.
+The tool list is public, so discovery alone can't confirm account access.
+
+[Editor verification](/integration/creative-integrations-validation) covered Langflow
+and `lfx` 1.12.7. This is a custom component. The catalog submission is still pending.
