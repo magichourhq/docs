@@ -317,6 +317,7 @@ mix project IDs and attachments, the projects play first unless you set `videos_
 
 `join_videos` and the edits below use no credits. Each saves a new video project and leaves
 the originals unchanged. Pass the new ID to `wait_for_video_project` to get the finished file.
+See [how to keep dialogue, time a title or add a logo](/integration/mcp-tools#edit-a-finished-video-without-spending-credits).
 
 | Goal | Tool and setting |
 | --- | --- |
@@ -338,10 +339,16 @@ reports the Free tier, set `story.free` to `true`. This tells the planner to kee
 clip within 10 seconds. Buying a qualifying credit pack can unlock longer generations without
 changing the tier that `get_account_info` returns. Resolve any warnings before running the steps.
 
+To reuse a video in the plan, set the beat's `footage` to a completed video project ID
+or `"attached"` for a video attached in ChatGPT. Set `footage_start` to the offset in
+seconds and `seconds` to the length to keep. The source must cover that range.
+For music attached in ChatGPT, set `story.own_music` to `true`.
+
 Planning and assembly use no credits. Generating clips, narration or music costs credits.
 Keep the project ID from each step so you can resume a job without paying for another render.
 Once the clips are complete, pass 1–10 video project IDs in order to `assemble_film`.
-You can add timed narration from completed audio projects, on-screen text and music.
+You can [time narration and text to a cut](/integration/mcp-tools#start-narration-and-text-on-the-second-clip)
+and add music.
 Use the returned film ID with `wait_for_video_project`.
 
 ## Animate a product photo

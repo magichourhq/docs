@@ -6,6 +6,7 @@ description: Find the Magic Hour MCP creation tool and estimate inputs for a vid
 
 [Connect the creation MCP](/integration/model-context-protocol#connect-a-client), then look up a
 [video](#video-mcp-tools), [image](#image-mcp-tools) or [audio](#audio-mcp-tools) tool.
+To reuse existing footage, [edit a finished video without spending credits](#edit-a-finished-video-without-spending-credits).
 If you've already submitted a job, [reopen it by ID](/integration/model-context-protocol#reopen-an-existing-mcp-project).
 Calling the creation tool again can spend credits a second time.
 
@@ -128,13 +129,79 @@ For a 120-character script, call `estimate_audio` with `tool: "ai-voice-generato
 `character_count: 120`. This returns **12 credits** without sending the script. Both voice
 tools accept estimates for 1 to 10,000 characters. For music, estimate 15 to 300 seconds.
 
+## Edit a finished video without spending credits
+
+Use the [full tool list](#use-a-smaller-tool-list) and completed projects from the
+connected account. Each edit saves a new video and keeps the originals. Pass the
+returned `id` to `wait_for_video_project`. Generating a new scene with `edit_video`
+or creating new speech or music costs credits.
+
+### Join clips or assemble a film
+
+- Use `join_videos` for a simple cut. Put 2–10 video project IDs in `ids` in playback
+  order. It keeps the sound unless you set `silent` to `true`. In ChatGPT you can also
+  [mix projects and attached videos](/integration/model-context-protocol#edit-finished-clips).
+- Use `assemble_film` for timed narration, titles or music. Pass 1–10 completed
+  video project IDs in `ids`. Both tools use the first clip's size and frame rate.
+
+### Keep dialogue or replace the sound
+
+For one video, call `add_sound_to_video`. Pass the video project ID as `id` and the
+completed audio project ID as `audio_id`. The new track starts at the beginning.
+Set `original_sound` to `"keep"` to mix both tracks or `"replace"` to remove the original.
+Try `volume: 0.25` for background music under speech.
+
+For a film, use `music_id` for a completed audio project or `music` for a ChatGPT
+audio attachment up to 20 MiB. Supply only one. If the clips contain dialogue and
+there's no narrator, set `clips_talk` to `true` to keep the music under the speakers.
+
+### Start narration and text on the second clip
+
+In `assemble_film`, `clip` starts at 1 and `at` counts seconds from that clip's start.
+Replace the IDs below with two finished videos and one finished audio project.
+The narration starts at the cut. The title appears half a second later.
+
+```json
+{
+  "ids": [
+    "FIRST_VIDEO_ID",
+    "SECOND_VIDEO_ID"
+  ],
+  "narration": [
+    {
+      "id": "AUDIO_ID",
+      "clip": 2,
+      "at": 0
+    }
+  ],
+  "texts": [
+    {
+      "text": "Midnight ramen",
+      "clip": 2,
+      "at": 0.5,
+      "seconds": 2
+    }
+  ]
+}
+```
+
+Start the text before its clip ends. It disappears at the cut even if you requested
+more time. Listen through the transition to check the voice and background sound.
+
+### Add a logo from an image project
+
+In `add_picture_to_video`, set `id` to the video project ID and `image_id` to the image project ID.
+If the image project has multiple outputs, `output_index: 1` selects the first.
+Use `start_seconds` and `end_seconds` to limit when the logo appears. Omit both to
+show it throughout the video.
+
 ## Use a smaller tool list
 
 If a non-OpenAI client runs out of context when it loads the tools, change the server URL to
 `https://mcp.magichour.ai/?profile=core` and reconnect. This shorter list includes account checks,
 uploads, image generation and editing, text and image to video, and the three wait tools.
 
-For estimates, workflow guides, status checks with `get_video_project` or download tools,
-restore `https://mcp.magichour.ai/`
-and refresh the tool list. OpenAI clients keep the full list. The profile changes discovery only.
+For estimates, workflow guides, clip editing, status checks with `get_video_project`
+or download tools, restore `https://mcp.magichour.ai/` and refresh the tool list.
+OpenAI clients keep the full list. The profile changes discovery only.
 It doesn't restrict which actions the account can perform.
