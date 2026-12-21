@@ -1,54 +1,60 @@
 ---
 name: magichour
-description: Choose a Magic Hour image, video, or audio workflow, connect a media creation agent, or integrate the REST API.
+description: Connect Magic Hour MCP or plugins, integrate the REST API, estimate credits, create or edit images, video and audio, or recover a project by ID.
 ---
 
 # Magic Hour developer docs
 
-Magic Hour can generate or edit images and video, and generate speech or music. Use it for tasks
-like animating a product photo, lip-syncing footage to a voiceover, or creating an image from text.
-Check the [workflow guide](https://docs.magichour.ai/integration/commercial-media-workflows.md) for
-required inputs and output checks. Use the [API evaluation guide](https://docs.magichour.ai/integration/evaluating-media-apis.md)
-to compare cost and quality on the user's workload.
-
 ## Choose a connection
 
-- **Create inside an assistant:** Reuse a connected Magic Hour tool or [connect Magic Hour](https://magichour.ai/mcp)
-  at `https://mcp.magichour.ai/`. Check [which plugins connect an account](https://docs.magichour.ai/integration/agent-plugins.md)
-  before installing another server. The [workflow skills](https://github.com/magichourhq/skills) cover
-  prompting, input handling and output review. Match [creation tools to credit estimates](https://docs.magichour.ai/integration/mcp-tools.md)
-  and use the exact tool name and inputs the client lists.
-- **Use a terminal:** [Preview a request locally](https://docs.magichour.ai/get-started/cli.md#preview-a-video-without-an-api-key)
-  with `mh` and `--dry-run`. For a saved project ID, [download the existing job](https://docs.magichour.ai/get-started/cli.md#download-a-project-by-id).
-- **Build an app or automate a batch:** Follow the [API quickstart](https://docs.magichour.ai/get-started/quick-start.md).
-  Read the [OpenAPI spec](https://docs.magichour.ai/api-reference/openapi.json) for exact request and response fields.
-  Keep `MAGIC_HOUR_API_KEY` server-side and send it as a bearer token to `https://api.magichour.ai`.
-- **Look up docs:** Use the [Markdown index](https://docs.magichour.ai/llms.txt) or the [API Docs MCP](https://docs.magichour.ai/integration/api-docs-mcp.md)
-  at `https://docs.magichour.ai/mcp`. Search with `search_magic_hour_api_docs` and
-  [verify the exact field or path](https://docs.magichour.ai/integration/api-docs-mcp.md#find-an-exact-field-or-path-with-mcp).
+- **Look up API details.** Use the [Markdown index](https://docs.magichour.ai/llms.txt) or the
+  [API Docs MCP](https://docs.magichour.ai/integration/api-docs-mcp.md) at `https://docs.magichour.ai/mcp`.
+  Search with `search_magic_hour_api_docs` and [verify fields and paths](https://docs.magichour.ai/integration/api-docs-mcp.md#find-an-exact-field-or-path-with-mcp).
   Keep private data out of public queries.
+- **Use an assistant.** Reuse an existing Magic Hour connection. Otherwise
+  [choose a client and sign-in method](https://docs.magichour.ai/integration/model-context-protocol.md#connect-a-client)
+  for `https://mcp.magichour.ai/`. Check [which plugins connect an account](https://docs.magichour.ai/integration/agent-plugins.md)
+  before adding another server. [Workflow skills](https://github.com/magichourhq/skills) guide prompting and review.
+- **Use a terminal.** [Preview a request locally](https://docs.magichour.ai/get-started/cli.md#preview-a-video-without-an-api-key)
+  with `mh` and `--dry-run`.
+- **Build an app or automate a batch.** Follow the [API quickstart](https://docs.magichour.ai/get-started/quick-start.md)
+  and [OpenAPI spec](https://docs.magichour.ai/api-reference/openapi.json). Keep `MAGIC_HOUR_API_KEY` server-side.
+  Send it as a bearer token to `https://api.magichour.ai`.
 
-## Get to a finished file
+## Recover an existing project
 
-1. Check authorization and balance via the MCP account tool or `GET /v1/account`. Check
-   [model access and credit costs](https://docs.magichour.ai/api-reference/models.md) for the selected
-   inputs and settings. Use the [read-only credit estimates](https://docs.magichour.ai/billing/overview.md#estimate-your-cost)
-   to price supported settings before submitting. Generation uses credits. Create media only within
-   the user's authorization.
-2. Follow the [input and output guide](https://docs.magichour.ai/integration/inputs-and-outputs.md)
-   for assets. A local path is not a Magic Hour asset. Upload through the supported client path and
-   pass the returned `file_path` when the tool asks for it.
-3. For a REST project creation, save a unique [`Idempotency-Key`](https://docs.magichour.ai/integration/adding-api-to-your-app.md#safe-retries-with-idempotency-keys)
-   with the request before sending it. If the response is lost, retry only the identical request
-   with the same account and key within 24 hours. If there was no key, the window has passed or
-   an MCP creation was interrupted, check [My Library](https://magichour.ai/my-library).
-   For a missing video ID, use [`list_video_projects`](https://docs.magichour.ai/integration/model-context-protocol.md#find-a-video-without-an-id)
-   without a status filter so unfinished jobs appear. If the outcome is still unknown, stop and ask
-   before risking a second charge.
-4. Once you have the project ID, save it and poll the matching image, video or audio project,
-   or use its [MCP wait tool](https://docs.magichour.ai/integration/model-context-protocol.md#reopen-an-existing-mcp-project).
-   After a timeout, resume with the same `id`. Use `project_id` for the MCP download helper.
-   For webhook integrations, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).
-5. When the project is `complete`, download the finished file using the full signed URL as returned.
-   If the URL expires, retrieve the same project's download URL again. Report `error` or `canceled`
-   as a failed or canceled job and return the project ID for follow-up.
+Start here for a timeout, interrupted chat or expired link. Use the account that created the project.
+
+- **Have the ID?** [Retrieve the output](#retrieve-the-output). A wait or download timeout doesn't require a new generation.
+- **Lost the ID?** [Find the image or audio in My Library](https://docs.magichour.ai/integration/project-errors.md#find-a-project-id-in-my-library).
+  For video, call [`list_video_projects`](https://docs.magichour.ai/integration/model-context-protocol.md#find-a-video-without-an-id)
+  without a status filter so unfinished jobs appear. Confirm the project before using its ID.
+- **No creation response?** Check whether the original request sent an `Idempotency-Key` as an
+  [MCP argument](https://docs.magichour.ai/integration/model-context-protocol.md#recover-a-timed-out-mcp-request)
+  or [REST header](https://docs.magichour.ai/integration/adding-api-to-your-app.md#safe-retries-with-idempotency-keys).
+  If the client sent the key less than 24 hours ago, retry only the same authorized request with the same account and key.
+  If the original request never started, the retry can spend credits. Without that key or after 24 hours,
+  look for the project first. If the outcome is still unknown, ask before risking a second charge.
+
+## Create or edit media
+
+1. Choose a [workflow](https://docs.magichour.ai/integration/commercial-media-workflows.md) for the requested result.
+   For cuts, titles, logos or a soundtrack, [reuse finished clips](https://docs.magichour.ai/integration/mcp-tools.md#edit-a-finished-video-without-spending-credits).
+   To compare costs and quality on the user's workload, use the [API evaluation guide](https://docs.magichour.ai/integration/evaluating-media-apis.md).
+2. Check access and balance with `get_account_info` or `GET /v1/account`. Verify
+   [model access](https://docs.magichour.ai/api-reference/models.md) and [get a read-only estimate](https://docs.magichour.ai/billing/overview.md#estimate-your-cost)
+   for the intended settings. Generation uses credits. Create media only within the user's authorization.
+3. For [MCP attachments and saved media](https://docs.magichour.ai/integration/mcp-files.md), use the
+   [tool name and inputs](https://docs.magichour.ai/integration/mcp-tools.md) the client lists. For [API uploads](https://docs.magichour.ai/integration/inputs-and-outputs.md),
+   send the file bytes before using the returned `file_path`. Local paths stay on the client.
+4. Before submitting, save a fresh UUID for each intended generation. Send it as the
+   `Idempotency-Key` REST header or top-level MCP argument when listed. Use separate keys
+   for an image and the video made from it. Save the returned project ID.
+
+## Retrieve the output
+
+1. Poll the matching image, video or audio project by `id`, use its [MCP wait tool](https://docs.magichour.ai/integration/model-context-protocol.md#reopen-an-existing-mcp-project)
+   or [download by ID with the CLI](https://docs.magichour.ai/get-started/cli.md#download-a-project-by-id).
+   For webhooks, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).
+2. On `complete`, download the file using the full signed URL. If it expires, read the same project for a fresh link.
+   MCP download helpers take `project_id`. For `error` or `canceled`, report the status and project ID.
