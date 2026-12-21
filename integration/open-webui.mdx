@@ -1,11 +1,10 @@
 ---
 title: Open WebUI
-description: Connect Open WebUI to Magic Hour's hosted MCP server with its native Streamable HTTP integration.
+description: Connect Magic Hour to Open WebUI, filter MCP tools and verify your key in a chat without starting a paid job.
 ---
 
-Connect Open WebUI directly to Magic Hour over Streamable HTTP. An administrator adds
-the connection, then each person with access can turn it on in a chat. You don't need
-a proxy or a local Magic Hour server.
+An administrator can connect Open WebUI directly to Magic Hour over Streamable HTTP.
+Start with one read-only tool to [check access in a chat](#check-access-in-a-chat).
 
 <Warning>
   A Bearer connection uses one Magic Hour account's API key. Users granted access to that connection
@@ -31,34 +30,74 @@ Sign in as an administrator and get a
 | Auth          | **Bearer**                                              |
 | API Key       | Your raw Magic Hour API key, without a `Bearer ` prefix |
 
-Check that **Access Control** is private. Keep the key out of screenshots, exports and
-chat messages. Click **Verify Connection**, then **Save**.
+Set **Access Control** to private. Keep the key out of chat, screenshots and exports.
+Before saving a new connection, [set the tool filter](#filter-magic-hour-tools-in-open-webui).
 
 Open WebUI 0.12.3 shows the connection under **External Tool Servers**.
+The screenshot shows the form before you enter a tool filter.
 
 ![Open WebUI's native MCP connection with Magic Hour configured and its API key redacted](https://github.com/magichourhq/docs/releases/download/docs-render-proof-20261023/openwebui-px620-desktop.png)
+
+## Filter Magic Hour tools in Open WebUI
+
+Enter `get_account_info` in **Function Name Filter List**. If you don't see the field,
+expand **Advanced**. The filter uses the name from the Magic Hour server.
+Leave the connection ID out of this field.
+
+Click **Verify Connection** next to the server URL, then **Save**.
+
+With the connection ID `magichour`, Open WebUI shows the model
+`magichour_get_account_info`. If you chose a different ID, use that prefix in chat.
+
+[Open WebUI matches the end of each tool name](https://docs.openwebui.com/features/tools/mcp/).
+Use the full name and check which tools match. Leaving the filter empty offers all of
+the server's tools, including tools that can spend credits or delete projects.
+The filter doesn't change what the underlying API key can do.
 
 ## Check access in a chat
 
 **Verify Connection** can succeed with an invalid key because Magic Hour lists tools publicly.
-To check the key, select a model that supports tool calling. In a private chat, open
-**+ → Tools**, turn on **Magic Hour** and ask the model to run one read-only check.
+Choose a model that supports tool calls and that you trust with account data. In a private chat,
+open **+ → Tools** and turn on **Magic Hour**. Ask the model to run the account check.
 
-```text
-Call Magic Hour's get_account_info tool once. Confirm whether it succeeded
+```text wrap
+Call magichour_get_account_info once. Confirm whether it succeeded
 without displaying account details. Do not create media or call other tools.
 ```
 
-Look for a successful tool call in the chat. The tool name may include your connection ID.
-If the call returns `401`, check that **Auth** is **Bearer** and the key field contains
-only the key. If the tool is missing, check the connection and tool filters in
-[Open WebUI's MCP guide](https://docs.openwebui.com/features/tools/mcp/).
+Look for a successful tool call in the chat. The tool result can contain account details
+even when the reply omits them.
+
+- For a **401** error, select **Bearer** and enter just the key in **API Key**. Open WebUI adds
+  the `Bearer ` prefix.
+- If the **tool is missing**, check that the connection is on for this chat. Use `get_account_info`
+  in the filter and `magichour_get_account_info` in the prompt.
+- If you see **Maximum tools limit reached**, narrow the filter and switch off other servers you
+  don't need for this chat. Your model's limit includes tools from other sources.
+
+## Look up an existing image
+
+To add an image lookup, set **Function Name Filter List** to
+`get_account_info,get_image_project` and save. Use `https://mcp.magichour.ai/` for this
+connection. The [smaller tool list](/integration/mcp-tools#use-a-smaller-tool-list)
+omits `get_image_project`.
+
+Replace `YOUR_IMAGE_PROJECT_ID` with an ID from the same Magic Hour account.
+
+```text wrap
+Call magichour_get_image_project with id YOUR_IMAGE_PROJECT_ID.
+Return just the project ID and status. Do not create anything.
+```
+
+Check that the returned ID matches. If the image is still processing, look it up again
+using that ID. For a completed image, [download the existing result](/tools/image/image-generator#resume-an-image-download).
+Keep raw tool results private because they can include signed links.
 
 ## Verified behavior
 
-In Open WebUI 0.12.3, the native editor discovered 48 Magic Hour tools, saved the Bearer connection, and
-restored its settings when reopened. The configured instance kept normal login,
-TLS verification, and private access controls enabled.
+In Open WebUI 0.12.3, the native editor discovered 48 Magic Hour tools at the time of
+testing, saved the Bearer connection and restored its settings when reopened. The tool
+count can change. Normal login, TLS verification and private access controls stayed on.
 
 Separately, Open WebUI's bundled MCP 1.27.2 client authenticated an account
 request and recovered an already completed Magic Hour image project. Its image
