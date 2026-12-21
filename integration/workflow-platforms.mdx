@@ -1,0 +1,66 @@
+---
+title: Choose a workflow platform
+sidebarTitle: Choose a platform
+description: Compare no-code Magic Hour apps, import a workflow or recover a saved project. See which steps return a status, a download link or a file.
+---
+
+Already have a Magic Hour project ID? [Retrieve the original job](#recover-a-project-without-creating-another-one).
+Running a creation step again can spend credits twice.
+
+For a new workflow, [choose a no-code app](#no-code-automation),
+[import an example](#import-a-workflow) or [run a workflow in code](#run-a-workflow-in-code).
+Use a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) in the platform's
+credential settings. Keep the key and signed download links out of shared exports.
+
+## No-code automation
+
+- **Check your connection.** [Dify](/integration/dify#install-magic-hour-in-dify) checks the
+  account when you add the credential. In [Activepieces](/integration/activepieces#check-your-connection),
+  run **Get Account** on its own. Neither check creates media.
+- **Price a video before you start.** [Make](/integration/make#check-the-price-first) can
+  estimate an image-to-video request without uploading the photo or starting a render.
+- **Send a finished video to storage.** In [Zapier](/integration/zapier#save-a-video-file-in-zapier),
+  start the video, wait, then pass the project ID to **Get Completed Video Project**.
+  Map its file into the storage action.
+
+## Import a workflow
+
+- **Check an image by ID.** Import the [Langflow lookup](/integration/langflow#retrieve-an-existing-image-in-langflow).
+  It returns the current status and available download links. It doesn't save the file.
+- **Save an image to disk.** Import the [Node-RED flow](/integration/node-red#import-and-configure)
+  and set its output directory. For an existing project, run only
+  [Recover existing image (GET only)](/integration/node-red#recover-and-save-the-image).
+- **Turn a photo into an MP4.** Import the [n8n workflow](/integration/n8n#animate-one-product-photo).
+  The sample downloads a photo, submits a **paid** render and passes the MP4 to
+  the next step. Start with one input.
+
+## Recover a project without creating another one
+
+Use the same Magic Hour account and the ID returned by the original creation step.
+If a video ID is missing, [find the video first](/integration/project-errors#find-a-missing-video-id).
+
+- **Status and results.** [Dify](/integration/dify#get-an-existing-image-or-video-in-dify)
+  displays finished images or returns video links.
+  [Activepieces](/integration/activepieces#get-a-project-in-activepieces)
+  returns download links for image, video and audio projects.
+- **Video file.** [Make](/integration/make#save-the-video) and
+  [n8n](/integration/n8n#check-an-existing-project-in-n8n) return links you can download
+  with an HTTP step. [Zapier](/integration/zapier#recover-a-video-in-zapier)
+  has separate actions for status and the completed file.
+- **Image file.** [Windmill](/integration/windmill#recover-and-download) returns the
+  first PNG up to 8 MiB as a base64-encoded file. To save a file from your terminal,
+  [use the Magic Hour CLI](/get-started/cli#download-a-project-by-id).
+
+If the project is still rendering, check the same ID later. If a link expires,
+[request a fresh URL](/integration/inputs-and-outputs#getting-fresh-download-urls)
+while the file is available.
+
+## Run a workflow in code
+
+- **Python.** Check an existing image with a [Prefect flow](/integration/prefect#run-the-recovery-flow)
+  or a [Dagster asset](/integration/dagster#materialize-the-saved-status). Both examples
+  return project metadata without saving media.
+- **TypeScript.** [Cloudflare Workflows](/integration/cloudflare-workflows#recover-a-project-first)
+  saves an accepted image or video ID and checks that project across workflow steps.
+- **JavaScript.** [Inngest](/integration/inngest#recover-accepted-work) separates image
+  creation and animation from retrieval. Send the saved ID to the recovery event.
