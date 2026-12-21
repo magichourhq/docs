@@ -133,6 +133,8 @@ Use Magic Hour to create a square product image of a fictional reusable water bo
 
 You can also [make a video from text](#try-a-first-request), [animate a photo](#animate-a-product-photo)
 or [continue a video](#make-the-next-shot) in a new chat.
+If ChatGPT says you need more credits, [check your balance](/integration/mcp-tools#check-your-balance-in-chatgpt)
+without repeating the request.
 
 The plugin includes the `create-with-magic-hour` skill. Install other [Magic Hour skills](https://github.com/magichourhq/skills)
 separately in a compatible client. Plugin availability depends on your ChatGPT plan, workspace, role and region.
@@ -567,6 +569,8 @@ silently change a user-selected model.
   is active and authentication uses `Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY`. Then call `get_account_info`
   to verify API access.
 - **Codex cannot see the server:** Launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
+- **A tool returned a 402 error.** [Check the refusal code](/integration/mcp-tools#when-mcp-reports-insufficient-credits)
+  to tell a credit shortfall from a plan limit.
 - **You only received a project ID.** [Wait for that project](#reopen-an-existing-mcp-project).
 - **The connection closed before you got an ID.** [Check the original request key](#recover-a-timed-out-mcp-request)
   before asking the assistant to try again.
