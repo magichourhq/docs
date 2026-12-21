@@ -1,6 +1,6 @@
 ---
 title: Agent plugins and skills
-description: Install Magic Hour in Cursor, Claude Code, Codex CLI, Gemini CLI or Antigravity. Find out which plugins connect your account and which add workflows.
+description: Install Magic Hour in Cursor, Claude Code, Codex CLI, Gemini CLI or Antigravity. Check your connection, find installed skills and update one workflow.
 ---
 
 To create media, your assistant needs a Magic Hour connection. A **skill** gives it a workflow,
@@ -11,7 +11,8 @@ such as how to animate a product photo or review a finished video. Some plugins 
 - **Add skills to an existing connection** in [Claude Code](#claude-code), [Codex CLI](#codex-cli)
   or [Antigravity](#antigravity).
 - **Add skills and a connection** with the [Gemini CLI extension](#gemini-cli).
-- **Install one workflow** from the [Magic Hour skills cookbook](#install-one-skill).
+- **Install one workflow** from the [Magic Hour skills cookbook](#install-one-skill)
+  or [update an existing skill](#update-one-magic-hour-skill).
 - **Look up API details** with the [API Docs MCP](/integration/api-docs-mcp) or give your
   coding agent the [docs skill](/integration/api-docs-mcp#magic-hour-docs-skill-for-coding-agents).
   Both work without an account.
@@ -128,6 +129,55 @@ npx skills add magichourhq/skills --skill magic-hour-image-to-video
 
 Run `npx skills list` in the same project. Check for the skill name, then open a new
 agent session. Installing a workflow doesn't sign you in to Magic Hour.
+
+## Find an installed Magic Hour skill
+
+If you installed a **plugin or extension** inside your agent, check its plugin or
+extension manager. Use that same manager for updates.
+
+For skills installed with `npx skills`, open a terminal in your project.
+The first command lists this project's skills. The second lists your user-wide installations.
+
+```bash wrap
+npx skills list
+npx skills list --global
+```
+
+Check the name and source together.
+
+- `magichour` from `docs.magichour.ai` is the
+  [docs skill](/integration/api-docs-mcp#magic-hour-docs-skill-for-coding-agents).
+- `magic-hour-image-to-video` from `magichourhq/skills` is a
+  [media workflow](#choose-a-magic-hour-skill).
+
+If a skill appears only in the project list, start your agent in that project.
+If the skill loads but the agent can't reach Magic Hour, [check the connection](#check-your-connection).
+
+## Update one Magic Hour skill
+
+Run `npx skills check` in your project to look for updates without applying them.
+Read the line for the specific skill. In Skills CLI 1.12.1, `magichour has an update`
+can appear alongside `All project skills are up to date`. In that case, the docs skill
+has an update.
+
+Save any local edits first. Choose the [update command](https://github.com/vercel-labs/skills/blob/main/docs/commands.md#skills-update)
+for the skill you want to refresh.
+
+- **Docs skill** from `docs.magichour.ai`
+
+  ```bash wrap
+  npx skills update magichour --project
+  ```
+
+- **Image to Video workflow** from `magichourhq/skills`
+
+  ```bash wrap
+  npx skills update magic-hour-image-to-video --project
+  ```
+
+These commands each update one skill in the current project. For a user-wide
+installation, replace `--project` with `--global` and run the check outside the project.
+Confirm the named skill no longer shows an update, then open a new agent session.
 
 ## Check your connection
 
