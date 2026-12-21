@@ -938,24 +938,32 @@ ID cannot retrieve a live result.
 
 ### Job cancellation
 
-Cancel video jobs (with full refund) via the web dashboard:
+To stop a job you submitted through the API or MCP, open [My Library](https://magichour.ai/my-library)
+on the same account. Closing a chat or stopping your polling loop leaves the job running.
+The public API and MCP don't offer a cancellation action.
 
-<Steps>
-  <Step title="Open project details">
-    Visit the project in your library: - **Videos**: `https://magichour.ai/my-library?videoId=
-    {project_id}` - **Images**: `https://magichour.ai/my-library?imageId={project_id}` - **Audio**:
-    `https://magichour.ai/my-library?audioId={project_id}`
-  </Step>
-  <Step title="Click cancel render">![Cancel Render Button](./images/cancel-1.jpg)</Step>
-  <Step title="Confirm cancellation">![Confirm Cancel Button](./images/cancel-2.jpg)</Step>
-  <Step title="Cancellation complete">![Cancel Success](./images/cancel-3.jpg)</Step>
-</Steps>
+1. Open the project and check its ID. To go straight to it, replace `PROJECT_ID` in
+   the matching link below with the ID returned at creation.
+2. If **Cancel Rendering** is available, select it. You can also choose **Cancel**
+   from the project's menu. To discard progress, select **Yes, cancel this render**.
+3. [Look up the same project](/integration/project-errors#look-up-a-project).
+   Once its status is `canceled`, check your balance for the returned credits.
+   If the project finished first, [download the result](/integration/inputs-and-outputs#streaming-downloads).
 
-Notes:
+**When can I cancel?**
 
-- In the web dashboard, queued image jobs using self-hosted/open-source models can be canceled while still pending. Image jobs that have started rendering, or use third-party models, cannot be canceled.
-- API-based cancellation is not currently available
-- Full credit refund is provided for cancelled video jobs
+- **Video** while `queued` or `rendering`.
+  `https://magichour.ai/my-library?videoId=PROJECT_ID`
+- **Image** while `queued` on a supported open-source model. Third-party image
+  models and images already rendering can't be canceled.
+  `https://magichour.ai/my-library?imageId=PROJECT_ID`
+- **Audio** while `queued`.
+  `https://magichour.ai/my-library?audioId=PROJECT_ID`
+
+Cancellation sends no webhook. If your app relies on webhooks, check the project
+status when the user returns and stop polling on `canceled`.
+Calling [`DELETE`](/integration/inputs-and-outputs#generated-files-outputs)
+removes the project from your library without canceling the job or refunding credits.
 
 ## Next steps
 

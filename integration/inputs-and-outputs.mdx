@@ -780,8 +780,12 @@ You can reuse that available `file_path` in either request:
 
 **Output Storage**: Download completed outputs you want to retain and keep your own copies. Availability depends on the feature and whether the project or file has been deleted.
 
+To stop an active render, [check whether you can cancel it in My Library](/integration/adding-api-to-your-app#job-cancellation).
+Deleting a project won't cancel the job or refund credits.
+
 Deleting a video, image, or audio project affects **all outputs** in that project. A successful
-`DELETE` returns `204` with no body. If you look up a deleted project by ID, its status can still
+`DELETE` returns `204` with no body. This confirms project deletion. Magic Hour also
+attempts to remove the completed files. If you look up a deleted project by ID, its status can still
 be `complete`, but `enabled` is `false` and `downloads` is empty. Requesting fresh links won’t
 restore the files.
 
