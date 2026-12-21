@@ -1,14 +1,18 @@
 ---
 title: Figma plugin
-description: Generate or edit images with Magic Hour and insert the results into a Figma Design canvas.
+description: Install the development plugin in Figma Desktop, edit a layer or generate one image, then insert or resume the result.
 ---
 
-The Magic Hour plugin prototype generates images from a prompt or edits one selected Figma layer. Preview the completed image, then add it to the canvas. Replacing the original layer's fill is opt-in.
+Generate an image from a prompt or edit one selected layer in a Figma Design file.
+If the plugin closed during a render, [resume the saved image](#resume-a-saved-figma-image)
+before starting another job.
 
 <Note>
-  This is a development plugin. Figma Desktop installation, publisher setup, and Community review
-  remain required before a public release.
+  This guide uses the **development plugin**. A public Figma Community release still
+  needs native testing, publisher setup and review.
 </Note>
+
+## Install the plugin in Figma Desktop
 
 <Card
   title="Build and install the development plugin"
@@ -19,8 +23,58 @@ The Magic Hour plugin prototype generates images from a prompt or edits one sele
   manifest.
 </Card>
 
-The API key stays in the plugin UI's session memory. The plugin stores the accepted project ID for resume, without storing the credential. Editing uploads the selected layer's PNG to Magic Hour. Generation uses API credits.
+From the repository root, build the plugin. Keep `examples/vercel-ai-sdk` alongside
+`examples/figma`. The plugin uses its Magic Hour client.
 
-**Stop waiting** stops the local wait while the server-side generation continues. Reopen the plugin and choose **Resume saved generation** to retrieve its result without submitting another paid job.
+```sh
+cd examples/figma
+npm ci
+npm run check
+npm run build
+```
 
-The browser UI has been tested with live image generation and editing; canvas behavior has automated tests with a simulated Figma API. These checks do not replace testing the plugin inside a real Figma Design file.
+1. In a Design file, choose **Plugins → Development → New plugin**.
+   [Create a Figma design plugin with a custom UI](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/).
+2. Copy the `id` Figma assigned to the new plugin into `examples/figma/manifest.json`.
+   Keep the existing `main` and `ui` paths.
+3. Choose **Plugins → Development → Import plugin from manifest** and select that
+   edited manifest. Open **Magic Hour** and enter your [API key](https://magichour.ai/developer?tab=api-keys).
+   The key stays in memory until you close the plugin.
+
+## Generate or edit one image
+
+At **640 px**, generating or editing one image costs **5 credits** with **Flux 2 Klein**
+or **10 credits** with **Qwen Image 2.1**. Check [model pricing](/api-reference/models#image-models)
+before submitting.
+
+- To create a new image, open **Generate image**, describe it, choose a model,
+  resolution and aspect ratio, then select **Generate image**.
+- To edit a layer, select one exportable layer, choose **Edit selection** and describe
+  the change. **Edit selected layer** uploads a PNG of that layer to Magic Hour.
+
+Copy the project ID when it appears. Preview the finished image before inserting it.
+
+## Insert an image or replace the original fill
+
+**Insert image** adds a new image at the center of your view. The original layer stays intact.
+
+To update the original layer instead, keep the plugin open and select **Replace the original layer’s fill**
+before inserting. This replaces the fills on the layer you exported, even if you've selected
+a different layer since then. Return to the original page if you switched pages.
+If the layer was deleted or doesn't support fills, clear the checkbox and insert a new image.
+
+## Resume a saved Figma image
+
+**Stop waiting** leaves the job running. Reopen the plugin, enter a key for the same
+account and choose **Resume saved generation** to retrieve the result without a new charge.
+
+The plugin saves the project ID, but the original layer selection lasts only for the session.
+After reopening, **Insert image** adds the recovered image as a new layer.
+
+**New generation** clears the saved ID. If you copied it, you can still
+[download the image by ID](/get-started/cli#download-a-project-by-id).
+
+## What has been verified
+
+Browser checks covered live image generation and editing. The canvas tests use a simulated
+Figma API. Insertion and replacement still need verification in a real Figma Design file.
