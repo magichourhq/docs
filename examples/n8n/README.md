@@ -1,31 +1,39 @@
 # Magic Hour n8n workflows
 
 - **n8n Cloud:** An instance owner or admin can select **+** in the editor, search for [Magic Hour](https://n8n.io/integrations/magic-hour/) and install the verified node. Everyone on the instance can then use it.
-- **Self-hosted n8n:** In **Settings → Community Nodes → Install**, enter [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour). If you use the older unscoped package, follow the [migration instructions](https://github.com/magichourhq/n8n-nodes-magichour#installation).
+- **Self-hosted n8n:** In [**Settings → Community Nodes → Install**](https://docs.n8n.io/integrations/community-nodes/installation-and-management/), enter `@magichourhq/n8n-nodes-magichour`. If you use the older unscoped package, follow the [migration instructions](https://github.com/magichourhq/n8n-nodes-magichour#installation).
 
 ## Workflows for the official node
 
-Import a workflow from version `0.3.4`. Save your [API key](https://magichour.ai/developer?tab=api-keys) in a **Magic Hour API** credential and select it on the Magic Hour node. Keep the key out of the JSON.
+1. Download a workflow below. For JSON files in this folder, open the file on GitHub and select **Download raw file**.
+2. In the n8n workflow menu, choose [**Import JSON**](https://docs.n8n.io/build/manage-workflows/export-and-import). In n8n 2.44.6, choose **Import → From file**.
+3. Save your [API key](https://magichour.ai/developer?tab=api-keys) in a **Magic Hour API** credential and select it on the Magic Hour node. Keep the key out of the JSON.
 
-- [Check an existing image project with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/recover-project-with-ai.example.json). Connect Ollama and replace `YOUR_EXISTING_IMAGE_PROJECT_ID`. The agent reports the project ID, status and credits charged without creating a new image.
-- [Animate a product photo](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/image-to-video.example.json). This example spends credits on a five-second video at 720p. Check [pricing](https://docs.magichour.ai/billing/overview) before running it. Open **Download Video → Binary → data** to save the MP4.
+### Retrieve an existing result
 
-If the video times out, keep the project ID from the error. Choose **Project → Get Status → Video** and enter that ID. When the status is `complete`, use the full `downloads[0].url` in an HTTP Request node with **Response Format → File**. Running the creation step again can charge you twice.
+- [Recover a generation](recover-generation.json) with **Project → Get Status**. Enter the original project ID. Leave **Project Type** on **Video** for a clip or choose **Image** for a still. When the status is `complete` and a download is available, open **Download result → Binary → data**. If the project is queued or rendering, run this workflow again later with the same ID.
+- [Check an image project with an AI agent](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/recover-project-with-ai.example.json). Connect Ollama and replace `YOUR_EXISTING_IMAGE_PROJECT_ID`. The agent reports the project ID, status and credits charged. The model receives the project response, which can include temporary download links.
+
+Neither workflow creates another Magic Hour project. If a generation times out, copy its project ID from the original execution or error before retrying anything. Running the creation step again can charge you twice.
+
+### Create a new image or video
+
+These workflows spend credits. Check [pricing](https://docs.magichour.ai/billing/overview) and your plan before running them. Auto Reload can charge your card. Leave automatic retries off on creation steps.
+
+| Workflow                                                                                                                                                  | Before running                                                                                                 | Where to find the file              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| [Generate a product image](generate-product-image.json)                                                                                                   | Edit the sample prompt for one square 640px image with Flux 2 Klein.                                           | **Download result → Binary → data** |
+| [Animate a product photo for one second](animate-product-image.json)                                                                                      | Set **Image URL** to a direct image link for LTX 2.5 at 480p.                                                  | **Download result → Binary → data** |
+| [Animate a product photo for five seconds](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/image-to-video.example.json) | Review or replace the image in **Fetch Sample Image**. Running it with the sample also spends credits at 720p. | **Download Video → Binary → data**  |
+
+The two creation workflows in this folder wait for `succeeded` and use `outputUrl`. **Get Status** returns the API response instead. It uses `complete` and `downloads[0].url`. Keep the full signed URL and leave authentication off on the download request.
+
+To save the result elsewhere, connect the download step to Google Drive or S3 using the binary field `data`. For a private Drive input, download the file with its authenticated connector. Set **Image Source** to **From Previous Node** and **Image Field Name** to the connector's binary field.
+
+To start from Sheets, Airtable, Shopify or a CRM, replace the manual trigger and map the source fields into the Magic Hour node. Check how many items the trigger sends. Each input can start a separate paid generation.
+
+The three files in this folder were checked by importing and exporting their workflow steps in self-hosted n8n 2.44.6 with Magic Hour 0.3.4. The check ran offline and did not create or retrieve media.
 
 ## Workflows for the legacy node
 
-The workflow JSON files below reference the earlier [`@gladiator1st/n8n-nodes-magichour`](https://www.npmjs.com/package/@gladiator1st/n8n-nodes-magichour) package. To import these files as written, install that package on self-hosted n8n and select your own Magic Hour credential after import.
-
-| Workflow                                                | Setup                                                                                                                    | Output                                                          |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| [Generate a product image](generate-product-image.json) | Replace the product prompt; uses Flux 2 Klein, one 640px image                                                           | Binary PNG in `data`                                            |
-| [Animate a product photo](animate-product-image.json)   | Set a direct image URL or uploaded `file_path`; one-second LTX 2.3 at 480p, supported by the current node's model picker | Binary video in `data`                                          |
-| [Recover a generation](recover-generation.json)         | Set an existing video project ID; switch resource/operation and fill Image Project ID for an image                       | Completed file in `data`, without submitting another generation |
-
-Download the result from the n8n execution, or connect **Download result** to a Google Drive Upload/S3/storage node with binary input field `data`. To drive generation from Sheets, Airtable, Shopify or a CRM, replace the manual trigger and map its fields into the Magic Hour node. Source/destination accounts and permissions must be configured in your own instance.
-
-Each flow explicitly checks `status === complete` before downloading. This protects the examples if the earlier node returns before the job completes. If execution stops, keep the project ID and use the recovery flow. Do not enable automatic retries on a paid generation step or restart the full workflow just to retrieve an existing result.
-
-Private Drive share pages are not direct media URLs. Download the file using its authenticated source connector, obtain a Magic Hour [upload URL](https://docs.magichour.ai/api-reference/files/generate-asset-upload-urls), PUT the raw bytes without a Magic Hour bearer header, then use `file_path` as the input. Model availability, duration and cost vary by plan; verify the [API reference](https://docs.magichour.ai/api-reference) before a batch run.
-
-Separately, real API tests produced a product image, an edited image and a playable one-second video. Those live tests exercised the Pipedream components and compiled n8n node code; they did not exercise Google/Shopify/Airtable OAuth connections. Neither these JSON files nor the recipes are claimed as approved n8n template-gallery listings.
+For existing self-hosted installations of `@gladiator1st/n8n-nodes-magichour`, the [earlier workflow files](https://github.com/magichourhq/docs/tree/bd56f4fa8e17fd15091aad06629b4c14d56495b1/examples/n8n) remain available.
