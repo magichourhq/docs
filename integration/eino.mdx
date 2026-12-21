@@ -1,13 +1,23 @@
 ---
 title: "Eino"
-description: "Recover a saved Magic Hour image project through Eino's native MCP tools without a language model."
+description: "Check a saved image project from Go with Eino's MCP adapter, read its status and download the result by ID."
 ---
 
-Use CloudWeGo Eino's released MCP adapter to discover Magic Hour tools and invoke them directly from Go. This example checks account field types, retrieves one saved image project's metadata, and prints only its ID, status and discovery count. It does not create a generation, download media or call a language model.
+Use CloudWeGo Eino to check an existing Magic Hour image from Go. This read-only
+example prints the project's ID and status, the number of tools discovered and
+the types of two account fields. It runs without a language model or a new generation.
+
+If you just need the file, [download the completed image by ID](#download-the-image).
 
 ## Install
 
-Use Go 1.25 or newer and a private working directory. Download [recover-image.go](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/recover-image.go), [go.mod](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/go.mod) and [go.sum](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/go.sum) into that directory. Resolve and verify the normal declared dependencies:
+Use Go 1.25 or newer. Save all three files in the same private directory.
+
+- [recover-image.go](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/recover-image.go)
+- [go.mod](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/go.mod)
+- [go.sum](https://raw.githubusercontent.com/magichourhq/docs/main/examples/eino/go.sum)
+
+Run these commands from that directory.
 
 ```bash
 go mod download
@@ -21,20 +31,16 @@ On Go 1.27, Sonic 1.15.0 intentionally selects its released `encoding/json` comp
 
 ## Run the recovery example
 
-Provide your Magic Hour API key through the process environment and pass an image project ID you already saved:
+Set [`MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables) in the shell
+where you built the program. Replace `SAVED_IMAGE_PROJECT_ID` with the image creation
+response's `id` or [copy it from My Library](/integration/project-errors#find-a-project-id-in-my-library).
+Use the same Magic Hour account that created the image.
 
 ```bash
-read -r -s MAGIC_HOUR_API_KEY
-export MAGIC_HOUR_API_KEY
 ./magic-hour-eino SAVED_IMAGE_PROJECT_ID
-unset MAGIC_HOUR_API_KEY
 ```
 
-The hosted MCP endpoint is `https://mcp.magichour.ai/`. The native session's `Headers` configuration sends the Bearer credential to this fixed first-party endpoint. Redirects are rejected. The key is not part of tool arguments or printed output.
-
-The program uses `officialmcp.GetTools` for discovery, selects `get_account_info` and `get_image_project`, and invokes each through Eino's `tool.InvokableTool` interface. It checks account ID/credit types without printing their values. The saved project's returned ID must match the requested ID, and its status must be a string.
-
-An example output shape is:
+Check the returned `id` and `status`. The tool count can change. Here is a completed example.
 
 ```json
 {
@@ -45,7 +51,34 @@ An example output shape is:
 }
 ```
 
-The discovery count reflects the server's current catalog. The program returns the actual project status; a queued or processing project is not treated as complete. Keep the saved ID and retrieve that same project again later when needed. Do not create a replacement simply because a status request failed.
+- For `queued` or `rendering`, run the same command again later with the original ID.
+- For `error` or `canceled`, [inspect the project](/integration/project-errors#look-up-a-project)
+  before deciding whether to submit another job.
+- If you see `Required Magic Hour tools are unavailable`, check that the server URL
+  is `https://mcp.magichour.ai/`. The [core profile](/integration/mcp-tools#use-a-smaller-tool-list)
+  omits `get_image_project` from discovery.
+
+## Download the image
+
+When the status is `complete`, the image is ready on Magic Hour. The Go program
+prints metadata only. With the [Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+and the same API key, save the output in the current directory.
+
+```bash
+mh image download SAVED_IMAGE_PROJECT_ID
+```
+
+If a read or download fails, retry it with the same ID. The original image may still be available.
+
+## Connection behavior
+
+The native session sends the Bearer credential in a header to `https://mcp.magichour.ai/`
+and rejects redirects. The key stays out of tool arguments and printed output.
+
+The program uses `officialmcp.GetTools` to find `get_account_info` and `get_image_project`.
+It invokes each through Eino's `tool.InvokableTool` interface. It checks account ID
+and credit types without printing their values. The returned project ID must match
+the requested ID, and its status must be a nonempty string.
 
 The official session may reconnect and retry a tool call once after a connection-level failure. This example only invokes read operations. That behavior must not be assumed safe for generation or other mutating operations. The program closes its session before returning and uses bounded network and execution deadlines.
 
