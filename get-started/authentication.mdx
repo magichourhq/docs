@@ -5,9 +5,12 @@ description: Create and manage API keys to authenticate your requests to the Mag
 
 ## Overview
 
-Magic Hour uses API keys to authenticate requests. Your API keys carry many privileges, so be sure to keep them secure! Do not share your secret API keys in publicly accessible areas such as GitHub, client-side code, and so forth.
+For [ChatGPT](/integration/model-context-protocol#chatgpt) or [Claude](/integration/model-context-protocol#claude),
+sign in to Magic Hour in the connector. You can skip creating a key.
+To look up API details, [search the docs](/integration/api-docs-mcp) without signing in.
 
-All API requests must be authenticated by including your API key in the `Authorization` header:
+For your own app, keep the API key on your server. Keep it out of chat, source control
+and client-side code. Send it in the `Authorization` header with each API request.
 
 ```bash
 Authorization: Bearer your_api_key_here
@@ -31,53 +34,72 @@ Once signed in, go directly to the [API Keys section of the Developer Hub](https
 </Step>
 
 <Step title="Create New API Key">
-Click the **"Create API Key"** button to generate a new key.
+Select **Create new API Key** in the API Keys section.
 
 ![Create API Key button](./images/create-new-api-key.jpg)
 
 </Step>
 
 <Step title="Configure Your API Key">
-Give your API key a descriptive name to help you identify its purpose later:
-
-- **Name**: Choose a clear name (e.g., "Production App", "Development Testing", "Mobile App")
+In **Key name**, enter a name you'll recognize later, such as `Production App` or
+`Development Testing`.
 
 ![API Key configuration](./images/configure-your-api-key.jpg)
 
-Click **"Create Key"** to generate your new API key.
+Select **Create key**.
 
 </Step>
 
 <Step title="Copy and Store Your API Key">
-**Important**: Your API key will only be shown once. Copy it immediately and store it securely.
+In **Save your API key**, select **Copy key** and store it in your app's secrets or a
+password manager.
 
 ![API Key created](./images/copy-and-store-api-key.jpg)
 
 <Warning>
-**Save your API key now!** You won't be able to see the full key again after closing this dialog. If you lose it, you'll need to create a new one.
+You can only see the full key while this dialog is open. If you lose it,
+[rotate the key](#rotating-api-keys).
 </Warning>
 </Step>
 </Steps>
+
+## Set up your agent in Developer Hub
+
+In **Save your API key**, choose a client under **Set up your agent**.
+
+- **Claude Code or Codex CLI.** Select **Copy setup command**. The command reads
+  `MAGIC_HOUR_API_KEY` from your environment. [Set the variable](/integration/model-context-protocol#set-an-api-key-in-your-shell)
+  before running the command, then start the client from that terminal.
+- **ChatGPT or Claude.** Select **Open in ChatGPT** or **Connect to Claude**.
+  Sign in to Magic Hour. Keep your API key out of the chat.
+
+The sample prompt creates an image and spends credits. To check setup without generating media,
+[verify access with `get_account_info`](/integration/model-context-protocol#verify-api-access-before-generating).
+Already closed the dialog? Follow the [client instructions](/integration/model-context-protocol#connect-a-client)
+with your saved key or sign-in.
 
 ## Managing Your API Keys
 
 ### Viewing API Keys
 
-In the Developer Hub, you can see all your API keys with:
+Open [Developer Hub → API Keys](https://magichour.ai/developer?tab=api-keys).
+Match the key name and last four characters. **Created** shows the creation date.
+**Last used** shows how recently the key was used. Hover over a recorded time for the exact date and time.
 
-- **Name**: The descriptive name you gave the key
-- **Last 4 Characters**: The last 4 characters of the key
-- **Created**: When the key was created
+**Never** means there's no recorded use. **Unknown** means the key predates usage tracking
+and there's no recorded use since tracking began.
+
+**Claude connector** and **ChatGPT connector** are the default names for keys
+created when you sign in through those assistants.
+[Review or revoke connector access](/integration/model-context-protocol#revoke-access-for-chatgpt-or-claude).
 
 ![API Keys list](./images/managing-your-api-keys.jpg)
 
 ### Revoking API Keys
 
-To revoke an API key:
-
-1. Find the key in your API Keys list
-2. Click the **Delete (Trash Icon)** button next to the key
-3. Click "Delete key" to confirm the revocation
+1. Find the key in your API Keys list. Confirm which apps use it.
+2. Select the trash icon on that row.
+3. In **Delete API Key**, check the key name and select **Delete key**. You can't undo this action.
 
 ![Revoke API Key](./images/revoking-api-keys.jpg)
 

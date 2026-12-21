@@ -115,8 +115,10 @@ The Magic Hour AI plugin uses your Magic Hour sign-in. You don’t need an API k
 
 1. Open the [Magic Hour AI plugin](https://chatgpt.com/plugins/plugin_asdk_app_6abd6b5b6494819188475d7f1ff8204c)
    and select **Connect**. If you see **Install plugin** first, select it.
-2. Sign in to Magic Hour or create an account, then approve the connection.
-3. Check access in a new chat. This step uses no generation credits.
+2. Sign in to Magic Hour or create an account. Check the email and
+   [permissions](#review-mcp-connector-permissions). Select **Change** to switch accounts.
+3. Select **Connect to ChatGPT** or, if you've connected before, **Reconnect**.
+4. Check access in a new chat. This step uses no generation credits.
 
    ```text wrap
    Call Magic Hour get_account_info. Tell me only whether you're connected.
@@ -136,25 +138,30 @@ The plugin includes the `create-with-magic-hour` skill. Install other [Magic Hou
 separately in a compatible client. Plugin availability depends on your ChatGPT plan, workspace, role and region.
 
 **Using a custom connector instead?** If your workspace allows custom MCP servers, enter
-`https://mcp.magichour.ai/` and choose **OAuth**. The server supports OAuth discovery and public
-client registration for ChatGPT redirect URLs. Sign in to Magic Hour and select **Allow**.
-Magic Hour creates a **ChatGPT connector** API key automatically. Enable the connector in your
-chat and run the same access check above.
+`https://mcp.magichour.ai/` and choose **OAuth**. Follow the same sign-in steps above.
+Enable the connector in your chat and check access.
+
+Magic Hour creates a **ChatGPT connector** key automatically.
+[Revoke its access in Developer Hub](#revoke-access-for-chatgpt-or-claude).
 
 ### Claude
+
+In Claude on the web or desktop, sign in to Magic Hour without an API key.
+For the terminal setup, see [Claude Code](#claude-code).
 
 1. In Claude, open **Settings → Connectors**. Select **Add** and then
    [**Add custom connector**](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 2. Enter `https://mcp.magichour.ai/`, continue and check that the name is `Magic Hour`.
 3. Choose **OAuth**. If Claude asks how to identify the client, select
    **Automatic registration (DCR)**. Claude registers the client for you.
-4. Select **Add**, then **Connect**. Sign in to Magic Hour and select **Allow**.
-5. Enable the connector in your chat and ask Claude to call `get_account_info` to confirm
-   API access without generating media.
+4. Select **Add**, then **Connect**. Sign in to Magic Hour. Check the email and
+   [permissions](#review-mcp-connector-permissions). Select **Change** to switch accounts.
+5. Select **Connect to Claude** or, if you've connected before, **Reconnect**.
+6. Enable the connector in your chat. Ask Claude to call `get_account_info` and confirm
+   access without showing account details or generating media.
 
-A returned balance confirms authorization. Keep account details private.
-To revoke access, delete the automatically created **Claude connector** key in your
-[Developer Hub](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp).
+Magic Hour creates a **Claude connector** key automatically.
+[Revoke its access in Developer Hub](#revoke-access-for-chatgpt-or-claude).
 
 ### Claude Code
 
@@ -234,6 +241,30 @@ Manus stores this API key with the connector. Revoke it in
 your [Developer Hub](https://magichour.ai/developer?tab=api-keys) to remove its Magic Hour access.
 Keep the key out of chat messages. Generation sends your prompt, settings, and explicitly selected
 media to Magic Hour and spends Magic Hour credits; only send inputs authorized for that purpose.
+
+## Review MCP connector permissions
+
+When you connect ChatGPT or Claude, check the Magic Hour account on the approval screen.
+That account owns the projects and pays for generations. Connecting and checking access
+use no generation credits.
+
+The approval screen lists permission to create images, videos and audio with your credits,
+view or delete projects and saved items, and read your account details and credit balance.
+Your client may offer only some of those tools. For documentation alone, use the
+[API Docs MCP](/integration/api-docs-mcp).
+
+### Revoke access for ChatGPT or Claude
+
+1. Open [Developer Hub → API Keys](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp)
+   in the Magic Hour account you connected.
+2. Find **ChatGPT connector** or **Claude connector**. If several keys have the same name,
+   check [Created and Last used](/get-started/authentication#viewing-api-keys).
+   Leave the key in place if you're unsure which connection uses it.
+3. Select the trash icon on the matching row, then **Delete key**. Deletion is permanent
+   and stops requests using that key. Other keys keep working.
+
+To use the assistant again, return to [ChatGPT](#chatgpt) or [Claude](#claude),
+reconnect and [verify access](#verify-api-access-before-generating).
 
 ## Verify API access before generating
 
