@@ -32,7 +32,7 @@ Other `workflow` values include `image-editor`, `video-generator`, `video-face-s
 To estimate Image to Video, call `estimate_video` with `tool: "image-to-video"`.
 Here's how to price a five-second clip from a photo.
 
-```json
+```json wrap
 {
   "tool": "image-to-video",
   "model": "ltx-2.5",
@@ -53,6 +53,8 @@ Use [`estimate_video`](/api-reference/video-projects/estimate-video-credits) wit
 `end_seconds` and the settings you'll use for the render. Pass the returned creation `id`
 to `wait_for_video_project`.
 
+<div className="mcp-tool-map">
+
 | Task | Creation tool | `tool` for the estimate |
 | --- | --- | --- |
 | [Text to video](/tools/video/text-to-video) | `create_video_from_text` | `text-to-video` |
@@ -66,6 +68,8 @@ to `wait_for_video_project`.
 | [Translate video](/tools/video/video-translator) | `translate_video` | `ai-video-translator` |
 | [Upscale video](/tools/video/video-upscaler) | `upscale_video` | `ai-video-upscaler` |
 
+</div>
+
 Specify `model` and `resolution` for spoken ads and character replacement.
 Audio to video and video upscaling also require `resolution`.
 For jobs priced per frame, the estimate assumes 30 frames per second for an uploaded video.
@@ -76,6 +80,8 @@ The final charge reflects the frames rendered.
 `estimate_video` doesn't accept Lip Sync, Talking Photo, Animation or Video to Video.
 Use the pricing link for each one. After creation, call `wait_for_video_project`.
 
+<div className="mcp-tool-map">
+
 | Task | Creation tool |
 | --- | --- |
 | [Talking photo](/tools/video/talking-photo#pricing) | `create_talking_photo` |
@@ -83,11 +89,15 @@ Use the pricing link for each one. After creation, call `wait_for_video_project`
 | [Animation](/tools/video/animation#pricing) | `create_animation` |
 | [Video to video](/tools/video/video-to-video#pricing) | `restyle_video` |
 
+</div>
+
 ## Image MCP tools
 
 Call [`estimate_image`](/api-reference/image-projects/estimate-image-credits) with `tool` and
 the relevant settings. Include `scale_factor` for upscaling and `resolution` for Body Swap.
 After creation use `wait_for_image_project`.
+
+<div className="mcp-tool-map">
 
 | Task | Creation tool | `tool` for the estimate |
 | --- | --- | --- |
@@ -106,6 +116,8 @@ After creation use `wait_for_image_project`.
 | [Meme](/tools/image/meme-generator) | `create_meme` | `ai-meme-generator` |
 | [QR code](/tools/image/qr-code-generator) | `create_qr_code` | `ai-qr-code-generator` |
 
+</div>
+
 ### Make a GIF or MP4
 
 Call `estimate_image` with `tool: "ai-gif-generator"` to estimate a GIF. One generation costs
@@ -117,11 +129,15 @@ you choose MP4 or WebM. Use `wait_for_image_project` to retrieve it.
 Pass `tool` and the listed input to [`estimate_audio`](/api-reference/audio-projects/estimate-audio-credits).
 Use only recordings you have permission to use. After creation, call `wait_for_audio_project`.
 
+<div className="mcp-tool-map">
+
 | Task | Creation tool | Estimate inputs |
 | --- | --- | --- |
 | [Music](/tools/audio/music-generator) | `generate_music` | `ai-music-generator` and `duration` in seconds |
 | [Text to speech](/tools/audio/voice-generator) | `ai_voice_generator_create_audio` | `ai-voice-generator` and `character_count` |
 | [Voice cloning](/tools/audio/voice-cloner) | `ai_voice_cloner_create_audio` | `ai-voice-cloner` and `character_count` |
+
+</div>
 
 ### Estimate text to speech
 
@@ -161,27 +177,23 @@ In `assemble_film`, `clip` starts at 1 and `at` counts seconds from that clip's 
 Replace the IDs below with two finished videos and one finished audio project.
 The narration starts at the cut. The title appears half a second later.
 
-```json
+```json wrap
 {
   "ids": [
     "FIRST_VIDEO_ID",
     "SECOND_VIDEO_ID"
   ],
-  "narration": [
-    {
-      "id": "AUDIO_ID",
-      "clip": 2,
-      "at": 0
-    }
-  ],
-  "texts": [
-    {
-      "text": "Midnight ramen",
-      "clip": 2,
-      "at": 0.5,
-      "seconds": 2
-    }
-  ]
+  "narration": [{
+    "id": "AUDIO_ID",
+    "clip": 2,
+    "at": 0
+  }],
+  "texts": [{
+    "text": "Midnight ramen",
+    "clip": 2,
+    "at": 0.5,
+    "seconds": 2
+  }]
 }
 ```
 
