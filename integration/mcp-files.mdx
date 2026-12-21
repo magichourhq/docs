@@ -1,12 +1,13 @@
 ---
 title: Use files with Magic Hour MCP
 sidebarTitle: MCP input files
-description: Attach files in ChatGPT, upload from another MCP client, choose a preset voice or reuse a saved image or recording.
+description: Attach files in ChatGPT, select one face in a group, upload from another MCP client, choose a voice or reuse a saved file.
 ---
 
 Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
+- [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
 - [Preset voice or saved recording](#choose-a-voice-for-speech). Find the voice ID or audio path to use.
 - [URL, saved item or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
@@ -72,7 +73,7 @@ second attachment as `last_frame`.
   with `image` and `audio` in `create_talking_photo`.
 - **Video Face Swap** uses the target `video` and a replacement portrait in
   `source_face` for `swap_face_in_video`. The default replaces every detected face.
-  For a group, [select the people to replace](/tools/video/face-swap-video#two-people-two-replacement-portraits).
+  For a group, [select the people to replace](#swap-one-face-in-a-group-with-mcp).
 
 For Lip Sync and Video Face Swap with an attached video, set `assets.video_source` to
 `file` and specify `start_seconds` and `end_seconds`. Check the [Lip Sync rates](/tools/video/lip-sync#pricing)
@@ -81,6 +82,57 @@ or [estimate a Face Swap](/integration/mcp-tools#video-mcp-tools) before startin
 If a tool needs a path, pass the attachment to `upload_chatgpt_media` as `file`.
 Set `media_type` to the **input** kind. For example, a voice recording uses
 `audio` even if you're creating a video.
+
+## Swap one face in a group with MCP
+
+The default Face Swap replaces every detected face. To change one person in a group
+photo or video, attach the **target** first. Use media you have permission to edit.
+[Face detection](/api-reference/files/face-detection) currently costs **0 credits**.
+The swap spends credits.
+
+```text wrap
+Detect the faces in this file. Wait for detection to finish, then show me
+the previews so I can choose who to replace. Don't start a swap yet.
+```
+
+1. Call `detect_faces` with the attached `image` or `video`. For an uploaded file,
+   use `assets.target_file_path`. If the tool is missing, [restore the full tool list](/integration/mcp-tools#use-a-smaller-tool-list).
+2. Pass the detection `id` to `get_face_detection_results`. Check the same ID while
+   the status is `queued` or `rendering`. The list can grow until `complete`.
+3. Open each `faces[].url` privately. Copy the `path` from the chosen preview's entry
+   into `original_face`. If the person is missing, [check the detection result](/get-started/select-faces#find-the-person-in-the-previews)
+   before continuing.
+
+### Map replacement portraits in ChatGPT
+
+Reuse the target you checked. Pass an attached photo as `target_image` to `swap_face_in_photo`
+or a clip as `video` to `swap_face_in_video`. For video, set `assets.video_source` to
+`file` and supply `start_seconds` and `end_seconds`. If the files are already uploaded,
+[use their paths](/get-started/select-faces#prepare-one-replacement).
+
+Set `assets.face_swap_mode` to `individual-faces` and omit `source_face`.
+In ChatGPT, put the replacement portraits in `replacement_faces`. Here's one entry
+in `assets.face_mappings` using the [sample detection path](/api-reference/files/get-face-detection-details).
+Replace that path with the one you selected.
+
+```json wrap
+{
+  "original_face":
+    "api-assets/id/0-0.png",
+  "image_index": 1
+}
+```
+
+`image_index: 1` selects the **first replacement portrait**, regardless of the target's
+position in the chat. Use one mapping per selected face, up to five. Match every attached
+portrait to a mapping. For a portrait URL or uploaded path, use `new_face` instead of
+`image_index` in that entry.
+
+Before submitting, estimate at the same resolution. Use [`estimate_image`](/integration/mcp-tools#image-mcp-tools)
+with `tool: "face-swap-photo"` or [`estimate_video`](/integration/mcp-tools#video-mcp-tools)
+with `tool: "face-swap"` and the same start and end times.
+After the swap starts, [wait for the result](/integration/model-context-protocol#reopen-an-existing-mcp-project)
+with the **swap project ID**. The detection ID only retrieves previews and detection status.
 
 ## Upload a local file from another MCP client
 
