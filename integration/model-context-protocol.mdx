@@ -15,8 +15,9 @@ starts jobs, waits for renders, and returns the finished files.
 [animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
 or [edit finished clips](#edit-finished-clips).
 
-Already started? [Reopen a project by ID](#reopen-an-existing-mcp-project) or
-[find a video after closing your chat](#find-a-video-without-an-id).
+Already started? [Reopen a project by ID](#reopen-an-existing-mcp-project),
+[find an image or audio ID](#find-an-image-or-audio-project-id) or
+[list videos after closing your chat](#find-a-video-without-an-id).
 
 ```text Hosted MCP endpoint wrap
 https://mcp.magichour.ai/
@@ -417,6 +418,16 @@ A wait can return `timeout` while the render continues. Call the same wait tool 
 original `id`. If the project is `error` or `canceled`, stop waiting and
 [inspect the project](/integration/project-errors#look-up-a-project).
 
+### Find an image or audio project ID
+
+If you closed the original chat, [open the project in My Library](/integration/project-errors#find-a-project-id-in-my-library).
+Copy the value of `imageId` or `audioId` from the address bar. Ask your assistant
+to call `get_image_project` or `get_audio_project` with that `id` on the same account.
+Confirm the returned ID before downloading.
+
+`list_saved_items` finds saved inputs such as characters, references and voices.
+It doesn't list your generated images or audio projects.
+
 ### Find a video without an ID
 
 If your chat closed during generation, ask for your recent videos, including unfinished ones.
@@ -496,6 +507,7 @@ silently change a user-selected model.
   to verify API access.
 - **Codex cannot see the server:** Launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
 - **You only received a project ID.** [Wait for that project](#reopen-an-existing-mcp-project).
+- **You lost the image or audio ID.** [Copy it from My Library](#find-an-image-or-audio-project-id).
 - **You lost the video ID.** [List recent videos](#find-a-video-without-an-id), including unfinished jobs.
 - **A signed link fails.** [Refresh the link](#refresh-a-download-link) for the same output.
 - **An attachment cannot be used:** Follow [the upload steps](#using-input-files) for your client.

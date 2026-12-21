@@ -1,14 +1,15 @@
 ---
 title: Fix a failed image, video or audio project
 sidebarTitle: Project errors
-description: Look up a project by ID, read error.code and fix file, face, speech and content errors. Decide when to wait, retry a download or change the input.
+description: Find an image, audio or video project ID in My Library, check its status and fix file, face, speech and content errors.
 ---
 
 If you have a project ID, **look up that ID first**. A timeout or a missing file doesn't tell
 you whether the generation failed. A second submission can spend more credits.
 
-Using an assistant? [Reopen the project in MCP](/integration/model-context-protocol#reopen-an-existing-mcp-project)
-or [find a video without its ID](/integration/model-context-protocol#find-a-video-without-an-id).
+Lost the ID? [Find it in My Library](#find-a-project-id-in-my-library) or
+[list recent videos](#find-a-missing-video-id). With an ID, you can
+[reopen the project in MCP](/integration/model-context-protocol#reopen-an-existing-mcp-project).
 
 | What you received | Next step |
 | --- | --- |
@@ -65,6 +66,27 @@ See the full response for
 If a completed project has no files, check `enabled`. A deleted project has `enabled: false`.
 For an active project, check the same ID again. If there are still no files,
 [contact support](#when-to-contact-support).
+
+## Find a project ID in My Library
+
+If you lost an image, audio or video project ID, check the original account before
+submitting another job.
+
+1. Open [My Library](https://magichour.ai/my-library) with the account that created the
+   project. Choose **Images**, **Audio** or **Videos**. If the project is missing,
+   clear any search, status, tool or folder filters.
+2. Open the matching project. While its details are open, look in the address bar
+   for `imageId=`, `audioId=` or `videoId=`.
+3. Copy the value after the equals sign, stopping at the next `&` or the end of the
+   address. For example, in `?imageId=PROJECT_ID`, copy only `PROJECT_ID`.
+
+Use that ID to [check the project](#look-up-a-project) or
+[download the file from your terminal](/get-started/cli#download-a-project-by-id).
+The Library address opens a page. It isn't a [direct media URL](/integration/inputs-and-outputs#input-files).
+
+If the project doesn't appear, look for `id` in the original creation response or
+`payload.id` in a [verified webhook](/integration/webhook/secure-handler).
+A missing result alone doesn't mean the request failed.
 
 ## Find a missing video ID
 
@@ -135,11 +157,9 @@ console.log(JSON.stringify(page, null, 2));
    [save its MP4](/get-started/starter-recipes#recover-a-result-without-generating-again).
    The list itself contains no download links.
 
-If several jobs match or you can't find the video, check [My Library](https://magichour.ai/my-library)
+If several jobs match or you can't find the video, [check My Library](#find-a-project-id-in-my-library)
 and any [verified webhook](/integration/webhook/secure-handler) for the original request.
-A missing match doesn't prove the request failed. Stop automatic retries while the outcome
-is uncertain. For images and audio, use the library or the project ID in the verified
-webhook's `payload.id`.
+Stop automatic retries while the outcome is uncertain.
 
 ## Files and links
 
