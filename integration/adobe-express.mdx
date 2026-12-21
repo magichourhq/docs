@@ -1,27 +1,76 @@
 ---
 title: Adobe Express add-on
-description: Animate an image or an explicitly exported page with Magic Hour and add the result to Adobe Express.
+description: Add a Magic Hour video to Adobe Express, animate an image or a whole page and resume a saved video without another charge.
 ---
 
-The stable development add-on accepts an uploaded image or an explicit current-page export, generates a short video, and adds the completed MP4 to Adobe Express after preview. Restricted exports are refused.
+## Add a video to Adobe Express without the add-on
 
-<Warning>
-  Adobe's selected-element rendition API is experimental and cannot be distributed yet. A separate
-  [development-only build](https://github.com/magichourhq/docs/blob/ce1b54a245b81b47c5174176e0c06818d6ca49fa/examples/design-video/adobe-express/README.md#selected-element-development-only)
-  captures one selected element. The stable build uses file upload or an explicitly chosen current
-  page and does not silently substitute a page for a selected element.
-</Warning>
+The Magic Hour add-on is in development. To use a video today, download it from
+[My Library](https://magichour.ai/my-library) or
+[animate a photo in your browser](https://magichour.ai/products/image-to-video?utm_source=docs&utm_medium=referral&utm_campaign=tools)
+and download the result.
+
+In Adobe Express, choose **Start from your content** and select the video.
+If you're already editing a video, choose **Add media** in the timeline, then
+[Upload media](https://helpx.adobe.com/express/web/video-creation-and-editing/create-videos/video.html).
+
+Already started a render in the add-on? [Resume it by ID](#resume-a-video-in-adobe-express).
+
+## Set up the development add-on
 
 <Card
-  title="Build and install"
+  title="Build and install the Adobe Express add-on"
   icon="code"
-  href="https://github.com/magichourhq/magic-hour-adobe-express"
+  href="https://github.com/magichourhq/magic-hour-adobe-express#local-development"
 >
-  Build the stable add-on and load it in Adobe Express with add-on development enabled.
+  Build the stable add-on, serve it locally over HTTPS and load it with add-on development enabled.
 </Card>
 
-Open [API Keys](https://magichour.ai/developer?tab=api-keys) and paste your key into the add-on. It stays in memory while the panel is open. Magic Hour uses your prompt, the chosen image and API credits to generate the video. **Add video to design** imports the MP4 through Adobe's native video API and keeps the source unchanged.
+Paste a key from [API Keys](https://magichour.ai/developer?tab=api-keys) into
+**Magic Hour API key**. If you see **Connect account**, select it to verify the key.
+The key stays in memory while the panel is open.
 
-The add-on saves the accepted project ID in Adobe's per-user storage. **Stop waiting** leaves the server job running. To pick up that job, open **Resume an existing generation** and choose **Resume generation**. This uses the saved ID without a second charge.
+## Choose an image, a page or text
 
-Live Magic Hour generation and browser preview passed. The native API contract was tested with simulated Adobe APIs. Actual Adobe Express installation and marketplace review remain required. See the [validation record](/integration/design-video-integrations-validation).
+- **One image.** Upload a PNG, JPEG or WebP up to 20 MB. To animate just one element,
+  upload an image of that element. The stable add-on can't capture a selection.
+- **A whole page.** Choose **Use current page** to export a PNG of the entire page.
+  Check the preview for anything you don't want to share. If Adobe blocks the export,
+  upload your own image or remove restricted content and try again.
+- **Text only.** Leave the image out or select **Remove image**. Choose landscape,
+  square or portrait. Image and page inputs keep their original aspect ratio.
+
+Adobe's [selected-element export](https://developer.adobe.com/express/add-ons/docs/guides/learn/how-to/create-renditions)
+is experimental. Only the separate [development build](https://github.com/magichourhq/docs/blob/ce1b54a245b81b47c5174176e0c06818d6ca49fa/examples/design-video/adobe-express/README.md#selected-element-development-only)
+supports it. The stable add-on exports a page only when you ask it to.
+
+## Generate and add the video
+
+1. Fill in **Motion or creative brief**. For example, `Move the clouds slowly to the right. Keep the horizon still.`
+2. Check **Duration** and **Resolution**. The add-on makes a muted LTX 2.5 video.
+   The default **5 seconds at 480p** costs **120 credits**. The same clip at
+   [720p](/billing/resolution-limits) costs **240 credits**. To check the motion for
+   **24 credits**, choose **1 second** at 480p.
+3. Select **Generate video**. Magic Hour receives your prompt and any image or page you chose.
+   Open **Resume an existing generation** and copy the **Video project ID** when it appears.
+4. Preview the video and select **Add video to design**. Adobe Express imports the MP4
+   and keeps the original design elements in place.
+
+## Resume a video in Adobe Express
+
+**Stop waiting** leaves the render running. The add-on saves one ID for your Adobe user.
+
+1. Reopen the add-on, enter a key for the same Magic Hour account and connect if prompted.
+2. Expand **Resume an existing generation** and check **Video project ID**.
+   Copy the saved ID before trying another one. A lookup can replace it even if the video
+   doesn't load. [Find a missing ID](/integration/project-errors#find-a-missing-video-id).
+3. Select **Resume generation**. This retrieves the video without a second charge.
+   If the last import wasn't confirmed, check the design before adding the video again.
+
+If **Generate video** is disabled because a project is saved, copy its ID and choose
+**New generation** to clear the saved ID. Check the prompt and image preview before
+spending credits again. Choose **Remove image** to start from text.
+
+[Validation](/integration/design-video-integrations-validation) covered live Magic Hour generation
+and browser preview. The Adobe APIs were simulated. Native installation and marketplace
+review are pending.
