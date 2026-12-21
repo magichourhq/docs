@@ -1,13 +1,14 @@
 ---
 title: Use files with Magic Hour MCP
 sidebarTitle: MCP input files
-description: Attach images, video and audio in ChatGPT, upload a local file from another MCP client or reuse a saved Magic Hour file.
+description: Attach files in ChatGPT, upload from another MCP client, choose a preset voice or reuse a saved image or recording.
 ---
 
 Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
+- [Preset voice or saved recording](#choose-a-voice-for-speech). Find the voice ID or audio path to use.
 - [URL, saved item or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
 
 If a render already has a project ID, [check that project](/integration/model-context-protocol#reopen-an-existing-mcp-project)
@@ -107,6 +108,46 @@ Use a lowercase extension without the dot.
 
 If the client can't send bytes, [upload with an SDK](/integration/inputs-and-outputs#sdk-upload-simplified)
 using the same account. The hosted server can't read a path on your computer.
+
+## Choose a voice for speech
+
+Use `voices_list` to preview preset voices. Use `list_saved_items` to find recordings
+you saved on the connected Magic Hour account. Both lookups are read-only. If the
+response has a `next_cursor`, pass it as `cursor` to see the next page.
+[Check the cost](#estimate-and-retrieve-speech) before running either creation tool.
+
+### Use a preset voice
+
+Call `voices_list` and listen to a sample at `preview_url`. Names can repeat.
+Pass the selected voice's `id` as `style.voice_name` in `ai_voice_generator_create_audio`.
+Put the script in `style.prompt`.
+
+### Reuse a saved voice recording
+
+1. Call `list_saved_items` with `type: "voice"`. Choose a recording you have permission to use.
+2. In its `assets` list, find the entry with `media_kind: "AUDIO"`. Copy its `file_path`.
+   The saved item's `id` won't work as a preset voice ID. Its preview URL expires.
+3. To read a new script in that voice, use `ai_voice_cloner_create_audio` with the path in
+   `assets.audio_file_path` and the script in `style.prompt`.
+
+To keep the **original words**, use that path directly in `assets.audio_file_path` for
+[Talking Photo](/tools/video/talking-photo) or [Lip Sync](/tools/video/lip-sync).
+You can skip speech generation.
+
+### Estimate and retrieve speech
+
+Ask your assistant to check the cost first. For example, “Estimate a 120-character
+narration using my saved voice. Stop before generating audio.”
+
+Pass the script length as `character_count` to [`estimate_audio`](/integration/mcp-tools#audio-mcp-tools).
+Set `tool` to `ai-voice-generator` for a preset or `ai-voice-cloner` for a recording.
+Both estimates return **12 credits** for 120 characters.
+If your client lists the voices but lacks the estimate or cloning tool,
+[reconnect with the full tool list](/integration/mcp-tools#use-a-smaller-tool-list).
+
+Creating speech spends credits. Pass the returned project `id` to `wait_for_audio_project`.
+If you already have that ID, [retrieve the narration](/integration/model-context-protocol#reopen-an-existing-mcp-project)
+without creating it again.
 
 ## Reuse a file without uploading it
 
