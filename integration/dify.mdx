@@ -1,0 +1,62 @@
+---
+title: Magic Hour for Dify
+sidebarTitle: Dify
+description: Install the Magic Hour plugin in Dify, get an existing image or video by project ID, or generate one image for 5 credits.
+---
+
+Already have a project ID? In Dify, use **Get image project** or **Get video project**.
+Both read the original job without spending generation credits. Running a create tool
+again starts a new paid job.
+
+## Install Magic Hour in Dify
+
+1. Install [Magic Hour from the Dify Marketplace](https://marketplace.dify.ai/plugin/magichourhq/magic_hour)
+   in the workspace where you build your workflow.
+2. On the canvas, choose [Add Node → Tools](https://docs.dify.ai/en/cloud/use-dify/nodes/tools)
+   and select **Magic Hour** and the action you need.
+3. Choose a credential or enter your [API key](https://magichour.ai/developer?tab=api-keys)
+   in **Magic Hour API key**. Use the same account that owns the project.
+
+Dify checks the key with [Get account details](/api-reference/account/get-account-details).
+You can stop here to verify access without creating media. Keep the key out of prompts
+and workflow inputs.
+
+## Get an existing image or video in Dify
+
+For a first check, add only the retrieval tool to the workflow. Paste the Magic Hour ID
+into **Project ID**. A Dify workflow run ID won't work.
+
+| Original action | Use this tool | When complete |
+| --- | --- | --- |
+| **Create image** | **Get image project** | Dify shows the completed images. |
+| **Create video** or **Animate image** | **Get video project** | Dify returns temporary video links. |
+
+Read `status` inside the tool's `result` output.
+
+- **`queued` or `rendering`**. Wait and run only the get tool again with the same ID.
+- **`complete`**. Save the files you need. If a link expires, get the project again
+  [while the files are available](/integration/inputs-and-outputs#getting-fresh-download-urls).
+- **`error` or `canceled`**. Stop waiting and [check the project](/integration/project-errors#look-up-a-project).
+
+Keep run logs private. Remove API keys and signed URLs, including links in upload errors,
+before sharing screenshots or logs.
+
+## Create one image in Dify
+
+If you want a new image, add **Create image**. These settings cost
+[5 credits](/tools/image/image-generator#pricing) per run.
+
+| Field | Value |
+| --- | --- |
+| Prompt | A blue ceramic mug on a white kitchen counter, morning light |
+| Model | `z-image-turbo` |
+| Resolution | `640px` |
+| Aspect ratio | Square (1:1) |
+| Image count | `1` |
+
+Run the node once. Save `result.id` and check `result.credits_charged`.
+Pass the ID to **Get image project**. If the workflow stops before showing the image,
+reuse the saved ID in [a separate retrieval step](#get-an-existing-image-or-video-in-dify).
+
+If you lost the ID, check the original node's output and [My Library](https://magichour.ai/my-library)
+before starting over. For video, you can also [look up a missing video ID](/integration/project-errors#find-a-missing-video-id).
