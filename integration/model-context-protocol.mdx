@@ -401,6 +401,28 @@ For Lip Sync, round the duration up to a whole second and multiply by the
 Check plan access and your available balance separately. See
 [how API costs are estimated](/billing/overview#estimate-your-cost).
 
+### Recover a timed-out MCP request
+
+If you have a **project ID**, [check that project](#reopen-an-existing-mcp-project).
+If a wait or download times out, retry it with the same ID. Calling the creation
+tool again can start a second job.
+
+If the connection dropped **before you got an ID**, check the original tool call.
+
+- If it sent an `Idempotency-Key` **less than 24 hours ago**, your client can repeat
+  the same creation call with the same account, tool, inputs and key. If Magic Hour
+  accepted the first request, you get the original project ID. Otherwise the retry
+  can start the job and spend credits.
+- If you **don't have the original key** or 24 hours have passed, [check My Library](#find-an-image-or-audio-project-id)
+  for an image or audio project or [list recent videos](#find-a-video-without-an-id)
+  before submitting again. A new key can't recover an earlier request.
+
+When building an MCP client, save a fresh UUID before each intended generation.
+Pass it as the top-level `Idempotency-Key` tool argument when the tool lists it.
+Keys apply across media types on the account. For example, use one key for
+`generate_image` and a different one for `create_video_from_image`, even in the
+same chat. For direct API requests, [send the key as a header](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+
 ### Reopen an existing MCP project
 
 Ask your assistant to reopen the original project with the same Magic Hour account.
@@ -514,6 +536,8 @@ silently change a user-selected model.
   to verify API access.
 - **Codex cannot see the server:** Launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
 - **You only received a project ID.** [Wait for that project](#reopen-an-existing-mcp-project).
+- **The connection closed before you got an ID.** [Check the original request key](#recover-a-timed-out-mcp-request)
+  before asking the assistant to try again.
 - **You lost the image or audio ID.** [Copy it from My Library](#find-an-image-or-audio-project-id).
 - **You lost the video ID.** [List recent videos](#find-a-video-without-an-id), including unfinished jobs.
 - **A signed link fails.** [Refresh the link](#refresh-a-download-link) for the same output.

@@ -14,7 +14,7 @@ Lost the ID? [Find it in My Library](#find-a-project-id-in-my-library) or
 | What you received | Next step |
 | --- | --- |
 | The API rejected a request with HTTP 400, 401, 402 or 422 | Check the response `code` and `message` when present. [Fix the request](/get-started/quick-start#http-error-codes) before resubmitting. |
-| The create request timed out or returned a server error without an ID | [Recover the original request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) with the key saved before submission. If you have no key or 24 hours have passed, [find the video ID](#find-a-missing-video-id) or check [My Library](https://magichour.ai/my-library) first. |
+| The create request timed out or returned a server error without an ID | Check the original [API header](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) or [MCP tool argument](/integration/model-context-protocol#recover-a-timed-out-mcp-request). If you have no key or 24 hours have passed, [find the video ID](#find-a-missing-video-id) or [check My Library](#find-a-project-id-in-my-library) first. |
 | A project ID, even if the SDK stopped waiting | [Read the project](#look-up-a-project). The GET can succeed with HTTP 200 while the project's own `status` is `error`. |
 | A [verified webhook](/integration/webhook/secure-handler) | Use `payload.id` to look up the project. For an errored event, check `payload.error.code`. [Webhook delivery retries](/integration/webhook/create-handler#retry-behavior) resend the notification. |
 
