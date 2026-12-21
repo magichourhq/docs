@@ -1,16 +1,18 @@
 ---
 title: Use files with Magic Hour MCP
 sidebarTitle: MCP input files
-description: Attach files in ChatGPT, select one face in a group, upload from another MCP client, choose a voice or reuse a saved file.
+description: Attach files in ChatGPT, match video references, select one face in a group, upload local files or reuse saved characters and voices with MCP.
 ---
 
 Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
+- [Video references](#make-a-video-from-several-references). Use a photo for appearance and a clip for motion.
 - [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
 - [Preset voice or saved recording](#choose-a-voice-for-speech). Find the voice ID or audio path to use.
-- [URL, saved item or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
+- [Saved character or brand kit](#find-a-saved-character-or-brand-kit). Pick one image or use the whole reference.
+- [URL or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
 
 If a render already has a project ID, [check that project](/integration/model-context-protocol#reopen-an-existing-mcp-project)
 before uploading or generating again.
@@ -134,6 +136,65 @@ with `tool: "face-swap"` and the same start and end times.
 After the swap starts, [wait for the result](/integration/model-context-protocol#reopen-an-existing-mcp-project)
 with the **swap project ID**. The detection ID only retrieves previews and detection status.
 
+## Make a video from several references
+
+To make a **new shot** with the subject from a photo and motion from a clip, use
+`create_video_from_text`. To animate the photo itself, [use it as the first frame](#animate-a-photo-or-use-a-last-frame).
+To change what's in the original clip, [edit that video](#edit-an-existing-clip-with-a-reference-image).
+
+In ChatGPT, attach a photo and a short video. Describe the role of each file.
+
+```text wrap
+Make a plan for a five-second shot. Use my kite photo for the colors
+and my video for the flight path. Set the scene over a snowy meadow.
+Tell me which model supports both files and estimate the cost with
+the video reference. Wait for my approval before generating.
+```
+
+### Match ChatGPT attachments to reference names
+
+Each attachment list starts at **1**. With the photo in `reference_images`
+and the clip in `reference_videos`, both are first in their own list.
+Here's the `references` array for that shot.
+
+```json wrap
+[
+  { "name": "kite", "image_index": 1 },
+  { "name": "motion", "video_index": 1 }
+]
+```
+
+Mention both names in `style.prompt`, for example
+`Fly @kite over a snowy meadow following the flight path in @motion.`
+Keep the spelling and capitalization. For a model that accepts audio references,
+use `reference_audio` and `audio_index` for recordings.
+
+If you see **Match every file**, check that each attachment has a matching entry.
+Each entry takes **one** index or a `file_path`. In other MCP clients, use
+[uploaded](#upload-a-local-file-from-another-mcp-client) or
+[saved paths](#find-a-saved-character-or-brand-kit) and keep the same
+[reference names](/tools/video/text-to-video#name-each-reference).
+
+### Estimate a video with a reference clip
+
+Call `estimate_video` with `tool: "text-to-video"` and `has_video_reference: true`
+when any reference is a video. For example, five seconds of HappyWan at 720p
+with audio off costs [1,200 credits with a video reference and 600 without one](/tools/video/text-to-video#price-a-video-reference).
+
+Check the supported media for your model under `references` in the
+[Text to Video API](/api-reference/video-projects/text-to-video).
+An estimate doesn't check access. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
+After approval, send the files and `references` to `create_video_from_text`.
+Leave `has_video_reference` out of the creation call.
+
+### Edit an existing clip with a reference image
+
+For `edit_video`, put the clip you want to change in `video` and set `end_seconds`.
+On a [model that accepts reference images](/tools/video/video-editor#reference-images),
+put the photo in `reference_images`. Use `{ "name": "kite", "image_index": 1 }`
+in `references` and describe the change in `style.prompt`, for example
+`Replace the kite in the video with @kite. Keep the original camera motion.`
+
 ## Upload a local file from another MCP client
 
 For a local video and audio track, call `get_upload_urls` with these inputs.
@@ -207,14 +268,37 @@ Creating speech spends credits. Pass the returned project `id` to `wait_for_audi
 If you already have that ID, [retrieve the narration](/integration/model-context-protocol#reopen-an-existing-mcp-project)
 without creating it again.
 
+## Find a saved character or brand kit
+
+Call `list_saved_items` on the account that saved the item. This lookup spends
+no generation credits. Use `type: "character"` for a character or `type: "brand_kit"`
+for a brand kit. The other filters are `reference`, `moodboard` and
+[`voice`](#reuse-a-saved-voice-recording).
+
+```text wrap
+Show the names of my five most recent saved characters. Let me choose
+one and confirm which photo to use. Don't generate anything yet.
+```
+
+Use `limit: 5` for this request. If the item is older, keep the filter and pass
+`next_cursor` as `cursor` until you find it or `next_cursor` is `null`.
+
+- **Use one photo.** Pick an entry in `assets` with `media_kind: "IMAGE"`.
+  Use its `file_path` as the first frame in `assets.image_file_path` for
+  `create_video_from_image`, or as a named reference in `references` for `create_video_from_text`.
+- **Use a whole reference in Image Editor.** Pass the item's top-level `file_path`,
+  when present, in `assets.image_file_paths` for `edit_image`. A collage counts as a
+  reference automatically. For a single photo, [mention its saved name](/tools/image/image-editor#use-a-saved-reference)
+  in `style.prompt` to guide the edit. Omit the mention to edit the photo itself.
+
+The saved item's `id` identifies the record. Its preview URL expires.
+Use the [file path](/integration/inputs-and-outputs#reuse-saved-assets) for generation.
+
 ## Reuse a file without uploading it
 
 - For a [direct media URL](/integration/inputs-and-outputs#url-requirements), use a link
   that returns the file itself. Keep the full query string.
-- For a saved image, call `list_saved_items`. Use the item's `file_path` in
-  `assets.image_file_paths` in `edit_image`. To use a single photo as a reference,
-  [include its `@name` in `style.prompt`](/tools/image/image-editor#use-a-saved-reference).
-  Omit the mention to edit the photo directly. A collage is recognized automatically.
+- For a saved image, [choose an individual file or the whole reference](#find-a-saved-character-or-brand-kit).
 - For a previous result, [get a current download URL](/integration/model-context-protocol#refresh-a-download-link)
   from the completed project. Use it in a compatible input while the link is valid.
   [Starting a new job](/integration/mcp-tools) with that file spends credits.
