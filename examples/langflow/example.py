@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import httpx
+
 from magic_hour import MagicHourMCPComponent
 
 
