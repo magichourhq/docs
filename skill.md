@@ -16,12 +16,17 @@ to compare cost and quality on the user's workload.
 - **Create inside an assistant:** Reuse a connected Magic Hour tool or [connect Magic Hour](https://magichour.ai/mcp)
   at `https://mcp.magichour.ai/`. Check [which plugins connect an account](https://docs.magichour.ai/integration/agent-plugins.md)
   before installing another server. The [workflow skills](https://github.com/magichourhq/skills) cover
-  prompting, input handling and output review. Use the exact tool name and inputs the client lists.
+  prompting, input handling and output review. Match [creation tools to credit estimates](https://docs.magichour.ai/integration/mcp-tools.md)
+  and use the exact tool name and inputs the client lists.
+- **Use a terminal:** [Preview a request locally](https://docs.magichour.ai/get-started/cli.md#preview-a-video-without-an-api-key)
+  with `mh` and `--dry-run`. For a saved project ID, [download the existing job](https://docs.magichour.ai/get-started/cli.md#download-a-project-by-id).
 - **Build an app or automate a batch:** Follow the [API quickstart](https://docs.magichour.ai/get-started/quick-start.md).
   Read the [OpenAPI spec](https://docs.magichour.ai/api-reference/openapi.json) for exact request and response fields.
   Keep `MAGIC_HOUR_API_KEY` server-side and send it as a bearer token to `https://api.magichour.ai`.
 - **Look up docs:** Use the [Markdown index](https://docs.magichour.ai/llms.txt) or the [API Docs MCP](https://docs.magichour.ai/integration/api-docs-mcp.md)
-  at `https://docs.magichour.ai/mcp`. The docs server searches documentation. Creation uses the separate server above.
+  at `https://docs.magichour.ai/mcp`. Search with `search_magic_hour_api_docs` and
+  [verify the exact field or path](https://docs.magichour.ai/integration/api-docs-mcp.md#find-an-exact-field-or-path-with-mcp).
+  Keep private data out of public queries.
 
 ## Get to a finished file
 

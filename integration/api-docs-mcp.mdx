@@ -3,8 +3,10 @@ title: API Docs MCP
 description: Connect Cursor, VS Code, Claude Code or Codex to Magic Hour's API documentation without an API key.
 ---
 
-Use the API Docs MCP to look up endpoints, check parameters and find code examples in
-your editor. Connecting and searching require **no Magic Hour API key or credits**.
+Use the API Docs MCP at `https://docs.magichour.ai/mcp` to look up endpoints,
+parameters and code examples in your editor. You can also
+[search without an MCP client](#search-without-an-mcp-client). Both work without
+a Magic Hour API key or credits.
 
 To check an account or create media, connect the separate
 [Magic Hour creation MCP](/integration/model-context-protocol).
@@ -95,29 +97,75 @@ Use the Magic Hour API Docs MCP to search for "Estimate video credits".
 Return the HTTP method, endpoint path and source link. Do not call the API or create media.
 ```
 
-Check the tool activity for a docs search and confirm the answer links to
+Look for `search_magic_hour_api_docs` in the tool activity. Confirm the answer links to
 [`GET /v1/estimate/video`](/api-reference/video-projects/estimate-video-credits).
 If the client asks for a Magic Hour API key, check that you entered
 `https://docs.magichour.ai/mcp`.
 
-Try another lookup when you start an integration.
+## Check an API answer
 
-- `Which Magic Hour endpoint turns an image into a video?`
-- `Show me the required parameters for AI Image Editor.`
-- `Why does a creation request return a project ID instead of a finished file?`
+Try these questions in your assistant, then compare the answers with the linked references.
+
+### Which endpoint turns an image into a video?
+
+Use [`POST /v1/image-to-video`](/api-reference/video-projects/image-to-video).
+Set `assets.image_file_path` to a [direct file URL or uploaded file path](/integration/inputs-and-outputs#input-files)
+and `end_seconds` to a duration the model supports.
+
+### What are the required parameters for AI Image Editor?
+
+For [`POST /v1/ai-image-editor`](/api-reference/image-projects/ai-image-editor), describe
+the edit in `style.prompt` and pass the input images as an array in
+`assets.image_file_paths`, even for one photo. See the [single-image edit example](/tools/image/image-editor#basic-image-edit).
+
+### Why does a creation request return a project ID instead of a finished file?
+
+[Generation runs in the background](/integration/overview#how-the-api-works).
+Save the returned `id`, then [check the project](/integration/project-errors#look-up-a-project)
+until `status` is `complete`, `error` or `canceled`. When complete, use the URLs in
+`downloads`. Submitting again can spend credits twice.
+
+## Find an exact field or path with MCP
+
+When a search finds a related guide, ask your assistant to read the API reference directly.
+The `query_docs_filesystem_magic_hour_api_docs` tool reads the published docs and specs.
+Its commands run against those docs, without accessing your local files.
+
+For example, pass this input to the tool to check the video estimate endpoint.
+
+```json wrap
+{
+  "command": "rg -n 'GET /v1/estimate/video' /api-reference/video-projects/estimate-video-credits.mdx"
+}
+```
+
+Look for `REST Endpoint GET /v1/estimate/video`. If you don't know the page path,
+start with `rg -il 'estimate/video' /api-reference` in the same tool.
+
+## Search without an MCP client
+
+Search the public docs from a terminal with cURL. Keep keys, signed URLs and private
+project details out of the search query.
+
+```sh wrap
+curl -fsSG 'https://docs.magichour.ai/.well-known/search' --data-urlencode 'q=Estimate video credits'
+```
+
+Follow the **Source** link in the Markdown results. For the full page, open
+[the video estimate reference as Markdown](https://docs.magichour.ai/api-reference/video-projects/estimate-video-credits.md).
 
 ## Machine-readable documentation
 
-Agents that cannot connect to MCP can fetch these public resources without an API key:
+- Use the [Magic Hour docs skill](https://docs.magichour.ai/skill.md) to choose a connection,
+  check cost and recover an interrupted job. For installable workflows, see
+  [agent plugins and skills](/integration/agent-plugins).
+- Find guides in the [documentation index](https://docs.magichour.ai/llms.txt) and open their linked Markdown pages.
+- Read the [OpenAPI JSON](https://docs.magichour.ai/api-reference/openapi.json) for endpoint paths,
+  authentication, request fields, response schemas and HTTP errors.
+- Check [models and credit costs](/api-reference/models) for model IDs, plan access and pricing.
+  The model selected by `default` can change.
 
-- [Documentation index](https://docs.magichour.ai/llms.txt): find the relevant guide, then fetch its
-  linked Markdown page.
-- [OpenAPI JSON](https://docs.magichour.ai/api-reference/openapi.json): exact endpoint paths,
-  authentication, request fields, response schemas, and HTTP errors.
-- [Models and credit costs](/api-reference/models): model IDs, capabilities, plan eligibility, and
-  cost calculation. Check these before choosing a model; `default` can change.
-
-Give Codex, Claude Code, Cursor, or another coding assistant this integration brief:
+Give your coding assistant this integration brief.
 
 ```text wrap
 Integrate Magic Hour using https://docs.magichour.ai/llms.txt and
