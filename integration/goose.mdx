@@ -118,6 +118,10 @@ tool result. Confirm that the returned ID matches your project and that the agen
 status matches the tool result. A model-written `complete` without a successful tool result
 does not prove that Magic Hour was contacted.
 
+Once the tool returns `complete`, use the [Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+with the same account. Run `mh image download YOUR_PROJECT_ID` in your terminal with the
+ID you checked. You can leave the Goose recipe limited to the lookup tool.
+
 If authorization fails, check that the Goose process inherited `MAGIC_HOUR_API_KEY` and that
 the project belongs to that key's account. Successful public tool discovery alone does not
 verify account access. If the model does not call the retrieval tool, check your configured
