@@ -22,6 +22,7 @@ These examples let you check MCP access or estimate a job without spending gener
 
 | Goal | First step |
 | --- | --- |
+| Check MCP access from Python | Run `python magic_hour.py account` with [BeeAI](/integration/beeai#check-your-magic-hour-api-key-with-beeai-framework) or [mcp-agent](/integration/mcp-agent#check-your-magic-hour-api-key-with-mcp-agent). |
 | Check MCP access from Node.js | Run `node run.mjs --check` in the [LangChain example](/integration/langchain#install-and-check-your-key). |
 | Check MCP access from Java | Run the [LangChain4j account command](/integration/langchain4j#verify-access). |
 | Price an image from Python | Run [Strands Agents](/integration/strands-agents) in a fresh directory with no saved project ID. Press Enter at the quote to stop. |
@@ -52,7 +53,9 @@ through MCP without calling a language model.
 If you're using a command-line example, skip creation and run the retrieval command.
 
 - [BeeAI Framework](/integration/beeai#retrieve-and-download) and [mcp-agent](/integration/mcp-agent#retrieve-and-download)
-  read the ID from `image-project.txt`.
+  take the ID directly. Run `python magic_hour.py get PROJECT_ID` to check status.
+  BeeAI checks once when downloading. The mcp-agent example waits up to 30 seconds
+  and saves one inline image of 8 MiB or less.
 - [Fast Agent](/integration/fast-agent#recover-and-download), [Mirascope](/integration/mirascope#retrieve-and-download-the-same-project)
   and [PraisonAI](/integration/praisonai#retrieve-and-download-the-same-project) accept `get --id` with a saved ID.
 

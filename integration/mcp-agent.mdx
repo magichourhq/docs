@@ -1,24 +1,17 @@
 ---
 title: mcp-agent
-description: Create a Magic Hour image once, save its project ID, and recover it through mcp-agent.
+description: Check your Magic Hour API key in Python, download an image by project ID or create one image with mcp-agent.
 ---
 
-Connect mcp-agent to [Magic Hour MCP](/integration/model-context-protocol) for image generation
-and recovery. This command-line example uses the framework's native tool calls without a
-language model or another provider key.
-
-<Note>
-Verified October 24, 2026 with mcp-agent 0.2.6 / MCP 1.30.0: 48 discovered tools, an
-authenticated account check, one accepted image creation, same-ID status retrieval, and
-native inline image recovery produced a usable 640×640 PNG. Full image decode
-passed. This verification used native tool calls without a language model.
-</Note>
+Use mcp-agent with [Magic Hour MCP](/integration/model-context-protocol) in Python
+without a language model. After setup, [download an existing image](#retrieve-and-download)
+or [create a new one](#create-one-image). Only creation spends generation credits.
 
 ## Install and configure
 
-Requires Python 3.11+; native validation used Python 3.12. Copy [magic_hour.py](https://github.com/magichourhq/docs/blob/main/examples/mcp-agent/magic_hour.py)
-and [requirements.txt](https://github.com/magichourhq/docs/blob/main/examples/mcp-agent/requirements.txt)
-into an empty directory, then run:
+Download [magic_hour.py](https://raw.githubusercontent.com/magichourhq/docs/main/examples/mcp-agent/magic_hour.py)
+and [requirements.txt](https://raw.githubusercontent.com/magichourhq/docs/main/examples/mcp-agent/requirements.txt)
+into an empty directory. Use Python 3.11 or later. The commands below use Python 3.12.
 
 ```bash
 python3.12 -m venv .venv
@@ -26,17 +19,42 @@ python3.12 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Provide your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) through your
-secret manager as `MAGIC_HOUR_API_KEY`. The MCP endpoint is fixed to
-`https://mcp.magichour.ai/`; the example disables logging and OpenTelemetry and does not
-print account fields, credentials, prompts, or signed download URLs.
+## Check your Magic Hour API key with mcp-agent
+
+Set `MAGIC_HOUR_API_KEY` through your secret manager using a
+[Magic Hour API key](https://magichour.ai/developer?tab=api-keys).
+To recover an image, use the account that created it.
 
 ```bash
 python magic_hour.py account
 ```
 
-The authorization command prints only its status, discovered tool count, and action count.
-Public tool discovery alone does not prove the API key works.
+The example calls `get_account_info` through `https://mcp.magichour.ai/`.
+Look for `"status": "authorized"`. A tool count alone doesn't verify access.
+The script disables logging and OpenTelemetry and omits credentials, account details,
+prompts and signed URLs from its output.
+
+## Retrieve and download
+
+Already have an image project ID? Skip `create`. Replace `PROJECT_ID` with the ID from
+the original response or [copy the value of `imageId` from My Library](/integration/project-errors#find-a-project-id-in-my-library).
+You can use an image from another integration without an `image-project.txt` file.
+
+```bash
+python magic_hour.py get PROJECT_ID
+```
+
+`get` prints the ID and current status once. It does not wait for the image.
+For `error` or `canceled`, [inspect the project](/integration/project-errors#look-up-a-project).
+
+```bash
+python magic_hour.py download PROJECT_ID --output magic-hour-image.png
+```
+
+`download` waits up to 30 seconds and saves the first inline image, up to 8 MiB.
+It won't overwrite an existing file. If the wait times out, check the same ID again.
+For a larger image or multiple files, [use the Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+to run `mh image download PROJECT_ID` on the completed project.
 
 ## Create one image
 
@@ -49,28 +67,14 @@ python magic_hour.py create \
   --id-file image-project.txt
 ```
 
-The example calls the native generation tool once and writes the accepted project ID to
-`image-project.txt` before returning. It does not poll or automatically repeat creation.
-The exclusive ID file prevents accidentally submitting the same command twice.
+The script reserves `image-project.txt` before submitting. It won't submit another
+request with the same filename. After acceptance, it prints the ID and saves it
+without waiting for the image. Use that ID in [`get` and `download`](#retrieve-and-download).
 
-If the response is interrupted, the file retains an unknown-outcome marker. Check your
-Magic Hour projects before submitting another creation. A timeout does not prove the job failed.
-If saving the accepted ID fails, the ID is still printed so you can preserve it.
-
-## Retrieve and download
-
-Use the saved ID for all subsequent reads:
-
-```bash
-python magic_hour.py get "$(cat image-project.txt)"
-python magic_hour.py download "$(cat image-project.txt)" --output magic-hour-image.png
-```
-
-`get` prints the ID and current status. `download` waits up to 30 seconds for the saved job and saves the first native inline image, up to 8 MiB. Larger outputs require a separate exact-URL download.
-
-These commands reuse the same project. An unfinished job or failed download never triggers
-a new generation. Keep the saved ID and retry recovery after the job completes.
-An existing output file is not overwritten.
+**If the file says `Creation outcome unknown`**, keep the file. Don't pass the warning to
+`get`. Check the terminal for an accepted ID or [find the image in My Library](/integration/project-errors#find-a-project-id-in-my-library).
+This example sends no `Idempotency-Key`. Running `create` with a different filename
+can start a second paid job.
 
 ## Use in your application
 
@@ -86,3 +90,10 @@ approval before paid creation. The native tool recipe does not establish model-d
 See the [framework source](https://github.com/lastmile-ai/mcp-agent/blob/main/src/mcp_agent/agents/agent.py) and our
 [privacy policy](https://magichour.ai/privacy-policy). Tool errors are reported without
 printing private provider responses.
+
+<Note>
+Verified October 24, 2026 with mcp-agent 0.2.6 / MCP 1.30.0: 48 discovered tools, an
+authenticated account check, one accepted image creation, same-ID status retrieval, and
+native inline image recovery produced a usable 640×640 PNG. Full image decode
+passed. This verification used native tool calls without a language model.
+</Note>
