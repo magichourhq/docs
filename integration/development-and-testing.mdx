@@ -138,22 +138,24 @@ const client = new Client({
 
 ### Handling API Errors
 
-Implement comprehensive error handling for all API calls:
+Use the `client` from [Environment Configuration](#environment-configuration) above. For the mock
+server, use `mock` as the token. Each example requests one image at a resolution available on every
+plan. An accepted production request spends credits.
 
 <CodeGroup>
 
 ```python Python
-from magic_hour import ApiError, Client
-
-client = Client(token="YOUR_API_KEY")
+from magic_hour import ApiError
 
 try:
     result = client.v1.ai_image_generator.create(
         image_count=1,
+        model="z-image-turbo",
         aspect_ratio="16:9",
-        resolution="1k",
+        resolution="640px",
         style={"prompt": "Test"},
     )
+    print("Job ID:", result.id)
 
 except ApiError as e:
     code = e.status_code
@@ -179,17 +181,17 @@ except Exception as e:
 ```
 
 ```javascript Node.js
-import { ApiError, Client } from "magic-hour";
-
-const client = new Client({ token: "YOUR_API_KEY" });
+import { ApiError } from "magic-hour";
 
 try {
   const result = await client.v1.aiImageGenerator.create({
     imageCount: 1,
+    model: "z-image-turbo",
     aspectRatio: "16:9",
-    resolution: "1k",
+    resolution: "640px",
     style: { prompt: "Test" },
   });
+  console.log("Job ID:", result.id);
 } catch (error) {
   if (!(error instanceof ApiError)) throw error;
   const statusCode = error.response.status;
@@ -218,9 +220,25 @@ try {
 
 </CodeGroup>
 
+### When creation returns HTTP 402
+
+The API rejected the request before creating a job. Check the response `code` before retrying.
+There is no project ID to poll.
+
+- For **`insufficient_credits`**, compare `credits_required` with `credits_available` when present.
+  If `next_action.type` is `check_balance`, wait for Auto Reload. Before retrying,
+  [check the balance on the same account](/api-reference/account/get-account-details).
+  For a smaller request, [estimate image credits](/api-reference/image-projects/estimate-image-credits)
+  or [estimate video credits](/api-reference/video-projects/estimate-video-credits) with the proposed
+  settings before submitting. A quote does not verify access or reserve credits.
+- For **`plan_upgrade_required` or `subscription_required`**, check the model, resolution or other
+  limit named in the response. A higher balance alone does not establish access. Confirm any
+  change to the requested settings before submitting again.
+
 ### Handling Job Errors
 
-Check for errors during job processing:
+After creation succeeds, replace `your_job_id` with the ID printed above. Keep using that ID
+to check the result instead of creating another image.
 
 <CodeGroup>
 
@@ -254,8 +272,6 @@ while time.monotonic() < deadline:
             print("❌ Unsupported file format. Check supported formats.")
         elif error_code == "file_too_large":
             print("❌ File too large. Reduce file size or upgrade tier.")
-        elif error_code == "insufficient_credits":
-            print("❌ Not enough credits. Add credits to your account.")
         else:
             print(f"❌ Error ({error_code}): {error_msg}")
 
@@ -301,9 +317,6 @@ while (Date.now() < deadline) {
       case "file_too_large":
         console.log("❌ File too large. Reduce file size or upgrade tier.");
         break;
-      case "insufficient_credits":
-        console.log("❌ Not enough credits. Add credits to your account.");
-        break;
       default:
         console.log(`❌ Error (${errorCode}): ${errorMsg}`);
     }
@@ -330,7 +343,6 @@ if (!downloadUrl) {
 | `no_source_face`       | No face detected in image  | Use image with clear, visible face   |
 | `invalid_file_format`  | Unsupported file type      | Check supported formats list         |
 | `file_too_large`       | File exceeds size limit    | Compress file or upgrade tier        |
-| `insufficient_credits` | Not enough credits         | Add credits to account               |
 | `invalid_parameters`   | Invalid request parameters | Check API reference for valid values |
 | `unknown_error`        | Unexpected error           | Contact support with job ID          |
 
@@ -499,7 +511,7 @@ ENV=development python main.py  # Uses mock server
 **Phase 2: Real-API Testing**
 
 ```bash
-python main.py  # Any ENV value other than "development" uses the real API
+ENV=production python main.py  # Sends real requests that can spend credits
 ```
 
 - Test with the real API using minimal credits (smallest resolution and duration)
@@ -509,7 +521,7 @@ python main.py  # Any ENV value other than "development" uses the real API
 **Phase 3: Production**
 
 ```bash
-python main.py  # Uses your production API key
+ENV=production python main.py  # Uses the real API and your production key
 ```
 
 - Deploy with production credentials
@@ -534,8 +546,9 @@ logger.info("Creating AI image job", extra={"aspect_ratio": "16:9", "image_count
 
 result = client.v1.ai_image_generator.create(
     image_count=1,
+    model="z-image-turbo",
     aspect_ratio="16:9",
-    resolution="1k",
+    resolution="640px",
     style={"prompt": "Test"},
     name="Logging Example",
 )
