@@ -92,6 +92,9 @@ The [Vercel AI SDK example](/integration/vercel-ai-sdk#generate-the-image-and-vi
 image to a second job. Each job spends credits and has its own project ID.
 If the process stops, [recover the image or video by ID](/integration/vercel-ai-sdk#recover-a-project-without-generating-again).
 
+If you automate retries, [save a separate request key for each generation](/integration/model-context-protocol#recover-a-timed-out-mcp-request).
+Reusing the image's key for the video can return the image project again.
+
 For a LangGraph workflow, [use LangChain](/integration/langchain) with `--mode animate` and an existing
 image. [Resume an interrupted run](/integration/langchain#recover-an-asynchronous-job) with its saved
 `project.json` file.
