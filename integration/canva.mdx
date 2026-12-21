@@ -1,30 +1,72 @@
 ---
 title: Canva app
-description: Animate an image with Magic Hour and insert the completed video into a Canva design.
+description: Add a Magic Hour video to Canva, control which parts of a photo you share and resume a video by project ID.
 ---
 
-The development app uses Canva's Design Editor intent and App UI Kit. Choose one image or upload your own, describe its motion, generate a short video, then preview and add it to the design. Text-to-video is also available without an image.
+## Add a Magic Hour video to Canva without the app
 
-<Note>
-  This is a development integration. Register the app, configure its permissions, test it inside
-  Canva, and complete Canva's review before public distribution.
-</Note>
+You can use a finished video in Canva today. The Magic Hour app is still in development.
+
+1. Download your video from [My Library](https://magichour.ai/my-library) or
+   [animate a photo in your browser](https://magichour.ai/products/image-to-video?utm_source=docs&utm_medium=referral&utm_campaign=tools)
+   and download the result.
+2. In your design, open **Uploads**, select **Upload files** and choose your video.
+3. [Select the uploaded video](https://www.canva.com/help/add-videos/) to place it in the design.
+
+Already started a video in the app? [Resume it by ID](#resume-a-video-in-canva).
+
+## Set up the development app
 
 <Card
-  title="Build and configure the app"
+  title="Build and configure the Canva app"
   icon="code"
-  href="https://github.com/magichourhq/magic-hour-canva"
+  href="https://github.com/magichourhq/magic-hour-canva#development"
 >
-  Build the Developer Portal JavaScript bundle and configure its Design Editor intent and read/write
-  scopes.
+  Register the Design Editor intent and grant the required design and asset permissions.
+  Start the local app and open the preview from Canva's Developer Portal.
 </Card>
 
-Open [API Keys](https://magichour.ai/developer?tab=api-keys) and paste your key into the Canva app. The key stays in session memory. Generations use your Magic Hour API credits.
+Open a design that supports video. Paste a key from
+[API Keys](https://magichour.ai/developer?tab=api-keys) into **Magic Hour API key**.
+The key stays in memory for the session.
 
-When you select an image, Canva returns the full original, including areas outside its visible crop or frame. Check the full image before generating. Only the chosen image is sent to Magic Hour.
+## Animate a photo or start from text
 
-**Add video to design** refreshes the output URL, copies the generated preview image into Canva's native media library, then uploads the video using the preview's temporary HTTPS URL as its thumbnail. Both assets carry an AI-generation disclosure. After ingestion, the app adds the video to the current design. It keeps the original image.
+<Warning>
+  **Use selected image** reads the [full original photo](https://www.canva.dev/docs/apps/selection/),
+  including areas outside a Canva crop or frame. To share only the visible part,
+  crop a separate file first and upload that file instead.
+</Warning>
 
-Only the accepted project ID is saved locally for recovery. It belongs to the app origin and can be resumed into the currently open design. **Stop waiting** leaves the server job running; **Resume generation** does not submit another paid generation.
+1. Select one image and click **Use selected image**, or upload a PNG, JPEG or WebP
+   up to 20 MB. Check the image preview. The video keeps the image's aspect ratio.
+   For text alone, leave the image out or choose **Remove image**, then pick an aspect ratio.
+2. In **Motion or creative brief**, describe what should move and what should stay still.
+   For example, `Move slowly toward the bottle. Keep the label in focus.`
+3. Check **Duration** and **Resolution**. The app makes a muted LTX 2.5 video.
+   The default **5 seconds at 480p** costs **120 credits**. The same clip at
+   [720p](/billing/resolution-limits) costs **240 credits**. To check the motion for
+   **24 credits**, choose **1 second** at 480p.
+4. Select **Generate video** to send your prompt and any chosen image to Magic Hour.
+   Copy the **Video project ID** as soon as it appears.
+5. Preview the result and select **Add video to design**. Canva receives the video and
+   its preview image in your media library, both marked as AI-generated. The app adds
+   the video to the open design and keeps the original image.
 
-Actual Canva editor testing passed generation, accepted-job recovery, selected-image capture, native video ingestion and insertion, retry, and light/dark rendering. Marketplace approval and publication remain pending. See the [validation record](/integration/design-video-integrations-validation).
+## Resume a video in Canva
+
+**Stop waiting** leaves the render running. Canva saves one ID in the app's local storage.
+The same browser can share that ID across design tabs. Check the open design before adding a video.
+
+1. Reopen the app and enter a key for the same Magic Hour account.
+2. Check **Video project ID**. Before trying a different ID, copy the saved one somewhere safe.
+   A lookup can replace it even if the video doesn't load. [Find a missing ID](/integration/project-errors#find-a-missing-video-id).
+3. Select **Resume generation** to retrieve the video without another generation charge.
+   If a previous insertion wasn't confirmed, check the design before clicking **Add video to design** again.
+
+If **Generate video** is disabled because a project is saved, copy its ID and choose
+**New generation** to clear the saved ID. Check the prompt and image preview before
+spending credits again. Choose **Remove image** to start from text.
+
+[Testing in Canva](/integration/design-video-integrations-validation) covered generation,
+recovery and video insertion. Marketplace approval and publication are pending.
