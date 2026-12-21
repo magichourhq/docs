@@ -108,9 +108,9 @@ charge for a new generation when you look up an existing project.
 ## Check the result
 
 Look for a successful `magic-hour-get_image_project` call. Match the returned ID to
-your project before trusting the status. If the result is `complete`,
-[download the image by ID](/tools/image/image-generator#resume-an-image-download).
-The chat request itself doesn't download the file.
+your project before trusting the status. The chat request doesn't save the file.
+If the result is `complete`, use the [Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+with the same account. Run `mh image download YOUR_PROJECT_ID` with the ID you checked.
 
 - **Missing tool.** Use the full server URL `https://mcp.magichour.ai/`. The
   [core profile](/integration/mcp-tools#use-a-smaller-tool-list) omits `get_image_project`.
