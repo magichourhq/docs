@@ -8,9 +8,9 @@ project ID. The example requests one 640px square `flux-2-klein` image, uses no 
 or chat model, and downloads only the first PNG result, up to 8 MiB.
 
 <Warning>
-  These actions use one Magic Hour account's credits. Keep the secret variable,
-  resource, and scripts under a private user path. Anyone granted permission to
-  run creation with that resource can spend the account's credits.
+  These actions use one Magic Hour account's credits. Keep the secret variable, resource, and
+  scripts under a private user path. Anyone granted permission to run creation with that resource
+  can spend the account's credits.
 </Warning>
 
 ## Check worker tags
@@ -78,10 +78,13 @@ login, TLS verification, and instance security settings enabled.
 
 ## Create once and save the ID
 
+Already have a Magic Hour image project ID? [Go straight to recovery](#recover-and-download).
+
 1. Open the creation script and select your private **magic_hour** resource.
 2. Review **prompt**, then run the action once. The prompt is sent to Magic Hour.
    This is a billable request.
-3. Save its returned **id** and **credits_charged** before doing anything else.
+3. Save the **id** and **credits_charged** from the script result. The **id** identifies
+   the image at Magic Hour. Windmill assigns a separate job ID to the script run.
 
 Only creation submits a billable Magic Hour generation. It returns the accepted
 project ID and actual charge immediately, without polling, downloading media, or
@@ -93,7 +96,8 @@ before resubmitting. If you have an accepted ID, recover that project.
 
 1. Open the separate recovery script.
 2. Select the same private resource and enter the accepted **project_id**.
-3. Run it once. GET recovery does not create an image or submit a new paid generation.
+3. Run it once. Keep this recovery run's **Windmill job ID** so you can get its result
+   even if the editor cannot display the file. This action only reads the saved project.
 
 While the project is `queued` or `rendering`, it returns the ID, provider status,
 and actual charge/refund values, preserving zero and an absent refund field. It also
@@ -107,28 +111,57 @@ content. Its result contains a base64-encoded file with the filename
 `magic-hour-<project-id>.png`. The completed-file result does not include a signed
 URL or repeat the metadata object.
 
-For large results, the Run page may show **Download as JSON** instead of a PNG
-button. Windmill's job metadata can return `WINDMILL_TOO_BIG`; use its documented
-`GET /api/w/<workspace>/jobs_u/completed/get_result/<job-id>` endpoint with normal
-Windmill authentication to retrieve the full result JSON. Save it as `result.json`,
-then decode it with Python's standard library:
+### Download a large result
+
+The Run page may offer **Download as JSON**. If the job metadata shows
+`WINDMILL_TOO_BIG`, the image can still be available. Retrieve the full result of
+the **recovery run** with Windmill's authenticated API.
+
+| Value                                        | Where to use it                                            |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Magic Hour image ID from the creation result | Enter this as `project_id` in the recovery script.         |
+| Windmill job ID of the creation run          | Open that run if you need to find the Magic Hour ID again. |
+| Windmill job ID of the recovery run          | Use this in the completed-result URL below to get the PNG. |
+
+On your Windmill instance, substitute your workspace and recovery job ID in this path.
+Authenticate with Windmill. Keep your Magic Hour API key in the private resource.
+
+```text
+GET /api/w/<workspace>/jobs_u/completed/get_result/<recovery-job-id>
+```
+
+If the result contains `queued` or `rendering`, check the same image ID again with the
+recovery script. Each run gets a new Windmill job ID. When the result contains `file`,
+save the JSON as `result.json` in a private directory. Open a terminal there and run
+this Python example. It checks the filename against the original image ID and leaves
+any existing PNG untouched.
 
 ```python
 import base64
 import json
+import re
 from pathlib import Path
 
-file = json.loads(Path("result.json").read_text())["file"]
+project_id = input("Magic Hour image project ID: ").strip()
+result = json.loads(Path("result.json").read_text())
+if "file" not in result:
+    raise SystemExit("Check the recovery job ID and project status before downloading.")
+
+file = result["file"]
+safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", project_id)
+output = Path(f"magic-hour-{safe_id}.png")
+if not project_id or output.name != file["filename"]:
+    raise SystemExit("The file does not match this image project.")
+
 image = base64.b64decode(file["content"], validate=True)
-Path(file["filename"]).write_bytes(image)
+with output.open("xb") as destination:
+    destination.write(image)
+print("Saved", output)
 ```
 
-The script runs in Windmill's editor; this full-result API download is a separate
-supported output-recovery step, not a guaranteed native PNG button.
-
-If a download expires or fails, run recovery again with the same ID. Do not run
-creation to recover a file. Never attach these scripts to automatic retry or
-restart logic around the paid request.
+If Python reports `FileExistsError`, open the saved PNG or use a fresh directory.
+For a failed or expired media download, run only the recovery script with the original
+Magic Hour ID. Leave automatic retries off for the paid creation script.
 
 ## Verified behavior
 

@@ -1,14 +1,17 @@
 ---
 title: Face Swap Photo API
 sidebarTitle: Face Swap Photo
-description: Replace faces in photos with realistic precision and natural blending.
+description: Choose the source portrait and target photo, estimate a Face Swap in Python or Node.js, then save the image or resume an existing project.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Face Swap Photo lets you replace faces in static images with realistic precision and natural blending. The API swaps faces between two photos while preserving facial expressions, lighting conditions, and image quality for seamless results.
+Put the face from a **source portrait** into a **target photo**. The target supplies the scene,
+body and pose. The [basic example](#basic-face-swap) replaces every detected face in that photo.
+To change only one person in a group, [select the faces first](#multiple-faces).
+In ChatGPT, [preview the faces and choose a replacement portrait](/integration/mcp-files#swap-one-face-in-a-group-with-mcp).
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -30,15 +33,16 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ## How It Works
 
-1. **Provide a source face** - Upload an image containing the face you want to use
-2. **Provide a target image** - Upload the image where you want to swap the face
-3. **API processes the swap** - AI detects faces, aligns features, and blends seamlessly
-4. **Download the result** - Retrieve your face-swapped image
+1. Set `assets.source_file_path` to the replacement portrait and `assets.target_file_path` to
+   the photo you want to edit. Each accepts a [direct URL](/integration/inputs-and-outputs#url-requirements)
+   or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
+2. Check the cost, then submit the swap. Keep the returned image project ID.
+3. Download the result and inspect every face in the photo, including people you meant to leave unchanged.
 
 ## Use Cases
 
 - **Entertainment content** - Create fun social media content and memes
-- **Privacy protection** - Replace faces to anonymize individuals in photos
+- **Privacy-sensitive edits** - Check for identifying details in clothing, tattoos and surroundings. A face swap alone cannot guarantee anonymity.
 - **Creative projects** - Character replacement in digital art and design
 - **Marketing** - Personalized ad experiences with customer faces
 - **Photo editing apps** - Build face swap features into your application
@@ -74,79 +78,158 @@ asynchronously, and duration varies with the input, selected settings, and queue
 
 ## Multiple faces
 
-`assets.face_swap_mode` defaults to `all-faces`, which uses `source_file_path` to replace every detected target face. For selective swaps, use `individual-faces` and provide up to 5 `face_mappings` with `original_face` and `new_face`. Obtain `original_face` paths from [face detection](/api-reference/files/get-face-detection-details).
+Use the default `all-faces` mode only when everyone in the target photo should receive the
+same face. To change one person, [preview the faces and build the matching `assets` object](/get-started/select-faces)
+before submitting a swap.
+
+1. [Detect faces](/api-reference/files/face-detection) on the **target photo**. Use the returned
+   task ID to [get detection details](/api-reference/files/get-face-detection-details).
+2. When `status` is `complete`, use each `faces[].url` to preview the person. Keep the
+   `path` from that same entry. Array order can change.
+3. Keep `target_file_path`, set `face_swap_mode` to `individual-faces` and replace
+   `source_file_path` with `face_mappings`. Include one to five pairs. Each `original_face`
+   is a selected `path` and each `new_face` is a replacement portrait.
+
+In Node.js, use `targetFilePath`, `faceSwapMode` and `faceMappings`. Each pair uses
+`originalFace` and `newFace`. Omit `sourceFilePath` when using mappings.
+
+If you change the target, detect faces again. If the person you want is missing, choose a
+clearer target before submitting a swap.
 
 ## Code Examples
 
 ### Basic Face Swap
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). Save one file as
+`swap-photo.py` or `swap-photo.mjs`. Run without arguments to check the price without submitting either image.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+assets = {
+    "source_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+    "target_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg",
+}
 
-result = client.v1.face_swap_photo.generate(
-    assets={
-        "source_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-        "target_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg"
-    },
-    name="My Face Swap",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
 
-if result.status == "complete":
-    print(f"✅ Face swap complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+
+def save(project_id):
+    print(f"Project ID: {project_id}", flush=True)
+    result = client.v1.image_projects.check_result(
+        id=project_id,
+        wait_for_completion=True,
+        download_outputs=True,
+        download_directory=".",
+        max_wait_seconds=600,
+    )
+    if result.status != "complete" or not result.downloaded_paths:
+        raise SystemExit(f"Project {project_id}: {result.status}. No image saved. {result.error or ''}")
+    for path in result.downloaded_paths:
+        print(f"Saved: {path}")
+    print(f"Project credits: {result.credits_charged}")
+
+
+args = sys.argv[1:]
+if not args:
+    quote = client.v1.estimate.image.list(tool="face-swap-photo")
+    print(f"Estimated credits: {quote.estimated_credits}")
+elif args == ["create"]:
+    project = client.v1.face_swap_photo.create(assets=assets, name="My Face Swap")
+    save(project.id)
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    save(args[1].strip())
 else:
-    print(f"❌ Job failed with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.code}: {result.error.message}")
+    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const assets = {
+  sourceFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+  targetFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg",
+};
 
-const result = await client.v1.faceSwapPhoto.generate(
-  {
-    assets: {
-      sourceFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-      targetFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/lebron.jpg",
-    },
-    name: "My Face Swap",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
+
+async function save(projectId) {
+  console.log(`Project ID: ${projectId}`);
+  const result = await client.v1.imageProjects.checkResult(
+    { id: projectId },
+    {
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
+    }
+  );
+  for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+  if (result.downloadErrors?.length) {
+    throw new Error(`Check the output directory and resume project ${projectId}.`);
   }
-);
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error(`Project ${projectId}: ${result.status}. No image saved. ${result.error?.message ?? ""}`);
+  }
+  console.log(`Project credits: ${result.creditsCharged}`);
+}
 
-console.log(`Status: ${result.status}`);
-console.log(`Downloaded to: ${result.downloadedPaths}`);
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  const quote = await client.v1.estimate.image.list({ tool: "face-swap-photo" });
+  console.log(`Estimated credits: ${quote.estimatedCredits}`);
+} else if (args.length === 1 && args[0] === "create") {
+  const project = await client.v1.faceSwapPhoto.create({ assets, name: "My Face Swap" });
+  await save(project.id);
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  await save(args[1].trim());
+} else {
+  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
+}
 ```
 
 </CodeGroup>
 
+| Action | Python | Node.js |
+| --- | --- | --- |
+| Estimate only | `python swap-photo.py` | `node swap-photo.mjs` |
+| Create a new image for 10 credits | `python swap-photo.py create` | `node swap-photo.mjs create` |
+| Download an existing image | `python swap-photo.py resume PROJECT_ID` | `node swap-photo.mjs resume PROJECT_ID` |
+
+With the quickstart's virtual environment, replace `python` with `.venv/bin/python` on
+macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+Save the ID printed before polling. The script polls for up to ten minutes and saves
+files in the current directory. If it stops, replace `PROJECT_ID` with the printed
+[image project ID](/api-reference/image-projects/get-image-details). The `resume` command
+skips creation, even if you changed the photos.
+
 ## Pricing
 
-Face Swap Photo uses a flat credit cost per image:
+The example omits `resolution`. That keeps your account's default size limit and costs
+**10 credits**. To choose a size, set `resolution` at the top level of the request.
 
-| Output            | Credits    |
-| :---------------- | :--------- |
-| 1 face swap image | 10 credits |
+| `resolution` | Credits per photo |
+| --- | ---: |
+| `640px` or `1k` | 10 |
+| `2k` | 20 |
+| `4k` | 40 |
 
-<Info>
-  Credits are charged when the job is created. If the job fails, credits are refunded automatically.
-</Info>
+Every plan supports `640px`. For `1k` or higher, you need a paid subscription, a qualifying
+credit pack purchase or a successful Auto Reload. Pass the same resolution to the
+[live estimate](/api-reference/image-projects/estimate-image-credits) with `tool=face-swap-photo`.
+The quote checks the price only. The API charges at creation and refunds failed jobs.
+The SDK mock server returns sample amounts.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
@@ -168,9 +251,17 @@ For complete API details including all parameters and response formats:
 
 ## Error Handling
 
-Request failures return a `code` and `message`; for example, `invalid_request` indicates invalid parameters and `insufficient_credits` means the account needs more credits. See the [API reference](/api-reference/image-projects/face-swap-photo) for request error responses.
+| What you see | Next step |
+| --- | --- |
+| The request returns `invalid_request` or `insufficient_credits` | Check the [request fields](/api-reference/image-projects/face-swap-photo) or [available credits](/api-reference/account/get-account-details) before submitting again. |
+| The project reports `no_source_face` | Check the replacement portrait. Use one clear, unobstructed face. With mappings, inspect each `new_face`. |
+| The project reports `invalid_image_path` | Check that both links still return the image files without a login. For private files, use uploaded paths. |
+| You have a detection ID but no image project ID | Check [detection details](/api-reference/files/get-face-detection-details). Detection and the paid image job have separate IDs. |
+| The create request timed out without an ID | Check [My Library](https://magichour.ai/my-library) before creating another image. For automated retries, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) before submission. |
 
-A render failure appears as `status: "error"` in [image project details](/api-reference/image-projects/get-image-details), with `error.code` and `error.message`. For example, `no_source_face` means the API could not detect a face in the source. Inspect the returned message before retrying.
+For a failed render, read `error.code` and `error.message` on the
+[image project](/api-reference/image-projects/get-image-details). A canceled project can
+have no error details.
 
 ## Related Guides and Tools
 

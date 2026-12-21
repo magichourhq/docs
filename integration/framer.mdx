@@ -1,9 +1,10 @@
 ---
 title: Framer plugin
-description: Generate a short video with Magic Hour and add it as a native Framer video component.
+description: Create a video from an image or text in Framer, compare credit costs and resume an existing render before adding it to your design.
 ---
 
-Select an image or start from a creative brief, generate a short LTX 2.5 video, preview it, and add it to your Framer project. Image inputs keep their source aspect ratio. The inserted video plays muted and loops; seamless visual looping is not guaranteed.
+Turn a photo or text brief into a muted, looping Video component. The plugin keeps your
+original image in place. Already started a render? [Resume it by ID](#resume-a-framer-video).
 
 <Card
   title="Open Magic Hour Video in Framer"
@@ -13,10 +14,64 @@ Select an image or start from a creative brief, generate a short LTX 2.5 video, 
   Choose Open Plugin in the Framer Marketplace to generate video in your project.
 </Card>
 
-The API key stays in session memory. Generating uploads only the chosen image and prompt to Magic Hour and consumes API credits. **Add video to design** copies the completed MP4 into Framer as a native file asset and adds a Video component. It keeps the source image.
+## Create a video in Framer
 
-Accepted project IDs are saved before polling. **Stop waiting** leaves the server job running; **Resume generation** retrieves the saved ID without another paid generation. Insertion refreshes the download URL so a temporary media link is not the lasting result.
+1. Open a project you can edit. Get your key from [API Keys](https://magichour.ai/developer?tab=api-keys)
+   and paste it into **Magic Hour API key**. The key stays in session memory.
+2. Choose a starting point and fill in **Motion or creative brief**.
+
+   - **From a photo.** Select one image and click **Use selected image**, or upload a PNG,
+     JPEG or WebP up to 20 MB. Describe the motion. For example, `Move slowly toward the product. Keep the label still and readable.`
+     The clip keeps the image’s aspect ratio.
+   - **From text.** Leave the image out or click **Remove image**. Describe the scene and motion.
+     Choose **Landscape** (16:9), **Square** (1:1) or **Portrait** (9:16) under **Aspect ratio**.
+
+3. Choose **Duration** and **Resolution**. [Check the credit cost](#framer-video-credit-costs).
+   Review the consent box for sending the brief and any selected image to Magic Hour.
+4. If you agree, check the box and choose **Generate video**. Save the **Video project ID**
+   in case you need to resume later.
+
+## Framer video credit costs
+
+The plugin uses [LTX 2.5](/api-reference/models#video-credit-costs) at the same price for
+images and text. The initial settings are **5 seconds at 480p**, or **120 credits**.
+
+| Duration | 480p | 720p |
+| --- | --- | --- |
+| 1 second | 24 credits | 48 credits |
+| 3 seconds | 72 credits | 144 credits |
+| 5 seconds | 120 credits | 240 credits |
+| 10 seconds | 240 credits | 480 credits |
+
+For a short motion check, select **1 second** at **480p** for **24 credits**.
+On Free, use **480p** unless you’ve unlocked [Creator-level access](/billing/resolution-limits).
+
+## Add the video to your design
+
+Preview the result. Watch the transition from the last frame back to the first if the video
+will loop. Framer repeats playback automatically, but the cut can still be visible.
+
+Choose **Add video to design**. The plugin gets a fresh download URL, copies the MP4 into Framer
+and inserts a Video component at the clip’s aspect ratio.
+
+If the plugin can't confirm the insertion, check the canvas before trying again.
+If you need to reopen the video, use the original project ID.
+
+## Resume a Framer video
+
+**Stop waiting** leaves the render running. The plugin saves the accepted project ID for
+your Framer user and project in the current browser session. Reopen the plugin there and
+enter your Magic Hour key again if prompted.
+
+Expand **Resume an existing generation**. Check the saved **Video project ID** or paste the ID
+you kept. Select **Resume generation** to retrieve that video without paying for a second render.
+If you lost the ID, [find the video](/integration/project-errors#find-a-missing-video-id).
+
+**New generation** clears the saved ID in the plugin. Keep a copy of the ID before
+choosing it. You only spend credits again when you submit another generation.
 
 ## Build from source
 
-Use the [development plugin source](https://github.com/magichourhq/docs/tree/main/examples/design-video/framer) to build the example with Framer Vite tooling. The [validation record](/integration/design-video-integrations-validation) records live Magic Hour generation, browser preview, and simulated editor upload and insertion for the development build.
+Follow the [Framer plugin setup instructions](https://github.com/magichourhq/magic-hour-framer)
+to run the plugin locally or build `plugin.zip`. The [validation record](/integration/design-video-integrations-validation)
+covers the original development build and a later check of recovery and insertion in Framer.

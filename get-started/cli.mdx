@@ -1,0 +1,94 @@
+---
+title: Magic Hour CLI
+description: Preview a video request without a key, estimate credits, and download an image, video or audio project by ID from your terminal.
+---
+
+[Install `mh`](https://github.com/magichourhq/magic-hour-cli#install) on macOS, Linux or Windows.
+Run `mh --version` to check the installation.
+
+Already have a project ID from an assistant, the API or a previous command?
+[Check your account](#check-your-account) and [download the project](#download-a-project-by-id).
+Running `generate` again creates another paid job.
+
+## Preview a video without an API key
+
+Use `--dry-run` to see what the CLI would send. You can run this example without a photo.
+
+```sh wrap
+mh video generate --image bottle.png --prompt "Slow camera push. Keep the label still." --model ltx-2.5 --resolution 480p --duration 1 --audio=false --dry-run
+```
+
+Look for `/v1/image-to-video`, `"end_seconds": 1` and `"audio": false` in the JSON.
+The preview checks flags locally. It doesn't open the file, upload it, check plan access
+or start a render. Without `--image`, the CLI selects text to video.
+
+## Check your account
+
+Run `mh login` and approve the request in your browser. If you already have an
+[API key](https://magichour.ai/developer?tab=api-keys), use `mh login --interactive` to
+enter it at a hidden prompt. Then run `mh whoami` to check the account, tier and credits.
+
+**Seeing the wrong account?** A `MAGIC_HOUR_API_KEY` environment variable takes precedence
+over a saved login. Check which key your terminal or secret manager supplies without printing it.
+`mh logout` removes the saved key. It leaves the environment variable and the key itself active.
+
+## Estimate credits in the CLI
+
+Sign in first. The estimate uses your account but doesn't spend credits or require a photo.
+Use `--end-seconds` for the estimate and `--duration` for generation.
+
+```sh wrap
+mh video estimate --tool image-to-video --model ltx-2.5 --resolution 480p --end-seconds 1 --audio=false --format json
+```
+
+The one-second example returns `estimated_credits` of **24**. Check the current estimate
+and [model requirements](/tools/video/image-to-video) before generating.
+
+For images and audio, use the corresponding estimate command.
+
+```sh wrap
+mh image estimate --tool ai-image-generator --model z-image-turbo --resolution 640px --count 1
+mh audio estimate --tool ai-voice-generator --character-count 120
+```
+
+## Create a video and save its ID
+
+**This step spends credits.** Run it once with a real photo you have permission to use.
+Replace `bottle.png` with its path. You can stop after the estimate if you only need a price.
+
+```sh wrap
+mh video generate --image bottle.png --prompt "Slow camera push. Keep the label still." --model ltx-2.5 --resolution 480p --duration 1 --audio=false --no-wait --format json
+```
+
+Save the returned `id` now. With `--no-wait`, the CLI exits after submission.
+Without it, the CLI waits and downloads the result by default. Closing the terminal
+doesn't cancel an accepted render. If you missed the response,
+[find the video ID](/integration/project-errors#find-a-missing-video-id) before trying again.
+
+## Download a project by ID
+
+Use the same Magic Hour account that created the project. Replace `PROJECT_ID` with
+the ID from the original command or [copy it from My Library](/integration/project-errors#find-a-project-id-in-my-library).
+For a video, check status, wait if needed, then save the completed file.
+
+```sh
+mh video get PROJECT_ID
+mh video wait PROJECT_ID
+mh video download PROJECT_ID
+```
+
+For another media type, use the matching commands. These read the existing project.
+`wait` checks for completion. Only `download` saves files to your current directory.
+
+| Project | Wait for completion | Save the result |
+| --- | --- | --- |
+| Image | `mh image wait PROJECT_ID` | `mh image download PROJECT_ID` |
+| Audio | `mh audio wait PROJECT_ID` | `mh audio download PROJECT_ID` |
+
+If the wait times out, check the same ID again. For `error` or `canceled`,
+[inspect the project](/integration/project-errors#look-up-a-project) before deciding whether to resubmit.
+
+**Output already exists?** The CLI saves files as `mh-PROJECT_ID-1.ext`,
+`mh-PROJECT_ID-2.ext` and so on. It won't overwrite files. Create an empty folder named
+`recovered` and run the download again with `--output recovered`. Use an existing
+directory for a project with multiple files.

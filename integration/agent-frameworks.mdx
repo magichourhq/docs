@@ -1,0 +1,105 @@
+---
+title: Choose an agent framework
+sidebarTitle: Choose a framework
+description: Find a Magic Hour example in Python, TypeScript, JavaScript, Java or Go. Check access, estimate costs or recover a project before spending credits.
+---
+
+With a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys), you can
+[check access without a project ID](#try-an-integration-without-a-project-id),
+[recover a saved image](#recover-an-existing-image) or
+[generate an image and animate it](#generate-an-image-and-animate-it).
+Keep your key on the server.
+
+Choose your language to find a framework example.
+[Python](#python) · [TypeScript or JavaScript](#typescript-or-javascript) · [Java](#java) · [Go](#go)
+
+If you're building an app without an agent, [start with the Python or Node.js SDK](/integration/first-integration).
+If you want to use an assistant directly, [connect a client](/integration/model-context-protocol#connect-a-client).
+
+## Try an integration without a project ID
+
+These examples let you check MCP access or estimate a job without spending generation credits.
+
+| Goal | First step |
+| --- | --- |
+| Check MCP access from Python | Run `python magic_hour.py account` with [BeeAI](/integration/beeai#check-your-magic-hour-api-key-with-beeai-framework) or [mcp-agent](/integration/mcp-agent#check-your-magic-hour-api-key-with-mcp-agent). |
+| Check MCP access from Node.js | Run `node run.mjs --check` in the [LangChain example](/integration/langchain#install-and-check-your-key). |
+| Check MCP access from Java | Run the [LangChain4j account command](/integration/langchain4j#verify-access). |
+| Price an image from Python | Run [Strands Agents](/integration/strands-agents) in a fresh directory with no saved project ID. Press Enter at the quote to stop. |
+| Price an image and its animation | Run [the Vercel AI SDK estimate](/integration/vercel-ai-sdk#estimate-both-projects) for both jobs. Stop before the generation step. |
+
+Discovering tools alone doesn't verify access. The MCP account checks above call `get_account_info`.
+An [estimate](/billing/estimate-credits) gives you a price. Check your balance and model access separately.
+
+## Recover an existing image
+
+Use an **image project ID** from the same account, even if you created it in a different integration.
+If you've lost the ID, [copy it from My Library](/integration/project-errors#find-a-project-id-in-my-library)
+before creating another image.
+For video, [check the video ID](/api-reference/video-projects/get-video-details) or
+[find a missing one](/integration/project-errors#find-a-missing-video-id).
+If an MCP example gives you a link without an inline preview, [check the size limit](/integration/model-context-protocol#why-did-mcp-return-a-link-instead-of-a-preview)
+or [save the file directly](/integration/inputs-and-outputs#streaming-downloads).
+
+### Python
+
+Set `MAGIC_HOUR_IMAGE_PROJECT_ID` to the saved ID. These Python examples read the project
+through MCP without calling a language model.
+
+- [OpenAI Agents SDK](/integration/openai-agents-sdk), [Google ADK](/integration/google-adk) or
+  [Microsoft Agent Framework](/integration/microsoft-agent-framework)
+- [CrewAI](/integration/crewai), [DSPy](/integration/dspy), [LlamaIndex](/integration/llamaindex),
+  [PydanticAI](/integration/pydantic-ai), [smolagents](/integration/smolagents) or
+  [Strands Agents](/integration/strands-agents)
+
+If you're using a command-line example, skip creation and run the retrieval command.
+
+- [BeeAI Framework](/integration/beeai#retrieve-and-download) and [mcp-agent](/integration/mcp-agent#retrieve-and-download)
+  take the ID directly. Run `python magic_hour.py get PROJECT_ID` to check status.
+  BeeAI checks once when downloading. The mcp-agent example waits up to 30 seconds
+  and saves one inline image of 8 MiB or less.
+- [Fast Agent](/integration/fast-agent#recover-and-download), [Mirascope](/integration/mirascope#retrieve-and-download-the-same-project)
+  and [PraisonAI](/integration/praisonai#retrieve-and-download-the-same-project) accept `get --id` with a saved ID.
+
+If your pipeline saved `output/bird/project.json`, [recover the Haystack project](/integration/haystack#recover-the-image).
+For LiteLLM, [use the original image ID](/integration/litellm#recover-the-same-project).
+
+### TypeScript or JavaScript
+
+These TypeScript and JavaScript integrations use `MAGIC_HOUR_IMAGE_PROJECT_ID` to recover an
+image through MCP in Node.js. Each guide separates checking status from saving the file.
+
+| Framework | Node.js for the example |
+| --- | --- |
+| [Genkit](/integration/genkit) | 22 or later |
+| [Mastra](/integration/mastra) | 22.13 or later |
+| [VoltAgent](/integration/voltagent) | 24 or later |
+
+### Java
+
+Choose a Java MCP client for your task. Both examples use Maven and JDK 17 or
+later. Neither calls a language model or creates a new image.
+
+- **No image ID yet.** [Verify your key with LangChain4j](/integration/langchain4j#verify-access).
+- **Check an existing image.** [Spring AI](/integration/spring-ai) reads
+  `MAGIC_HOUR_IMAGE_PROJECT_ID` and prints the project's status.
+- **Save an image from Java.** [LangChain4j](/integration/langchain4j#retrieve-and-download-a-saved-image)
+  takes the image ID as an argument to `get` or `download`.
+
+### Go
+
+Pass the image ID to the [Eino example](/integration/eino) to read its status through MCP. For the file itself,
+[download the completed output](/integration/inputs-and-outputs#streaming-downloads).
+
+## Generate an image and animate it
+
+The [Vercel AI SDK example](/integration/vercel-ai-sdk#generate-the-image-and-video) passes the finished
+image to a second job. Each job spends credits and has its own project ID.
+If the process stops, [recover the image or video by ID](/integration/vercel-ai-sdk#recover-a-project-without-generating-again).
+
+If you automate retries, [save a separate request key for each generation](/integration/model-context-protocol#recover-a-timed-out-mcp-request).
+Reusing the image's key for the video can return the image project again.
+
+For a LangGraph workflow, [use LangChain](/integration/langchain) with `--mode animate` and an existing
+image. [Resume an interrupted run](/integration/langchain#recover-an-asynchronous-job) with its saved
+`project.json` file.

@@ -1,13 +1,27 @@
 ---
 title: Webflow extension
-description: Generate an animated GIF with Magic Hour and add it to your Webflow site as a native image asset.
+description: Add a finished GIF to Webflow, check file size and visibility, or use the development extension to generate and recover a GIF by project ID.
 ---
 
-Create an animated GIF from a short creative brief, preview it, and add it to your Webflow page. The extension uses Webflow's native Assets and Image APIs; it does not add custom scripts to your published site.
+## Add a GIF to Webflow without the extension
+
+1. Download your GIF from [My Library](https://magichour.ai/my-library) or
+   [create a GIF in your browser](https://magichour.ai/products/ai-gif-generator?utm_source=docs&utm_medium=referral&utm_campaign=tools)
+   and save it.
+2. Check that the `.gif` file is **4 MB or smaller**. [Webflow assets are public](https://help.webflow.com/hc/en-us/articles/33961281837843-Asset-privacy)
+   even on an unpublished page. Choose a filename you can share and remove private
+   details before uploading.
+3. [Drag the GIF onto the Webflow canvas](https://help.webflow.com/hc/en-us/articles/33961269934227-Assets-panel).
+   Webflow adds the file to **Assets** and creates an Image element.
+   To reuse it, drag the existing asset onto another page.
+
+Already started a GIF in the extension? [Resume it by project ID](#resume-without-generating-again).
+
+## Set up the development extension
 
 <Note>
-  Native Webflow Designer generation, recovery, resizing, and insertion have been validated.
-  Marketplace submission remains pending.
+  The development extension creates GIFs inside Webflow. Generation, recovery, resizing and
+  insertion have been verified in Webflow Designer. Marketplace submission is pending.
 </Note>
 
 <Card
@@ -21,28 +35,55 @@ Create an animated GIF from a short creative brief, preview it, and add it to yo
 
 ## Generate and add a GIF
 
-1. Open the extension in the Webflow Designer and select an element after which to add the GIF.
-2. Enter your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) and a creative brief of up to 500 characters.
-3. Review the external-processing and API-credit disclosure, agree, then choose **Generate GIF**.
-4. Preview the completed GIF. Choose **Add GIF to Webflow** to upload it into Webflow Assets and insert a native Image after your selection. Existing content stays in place.
+1. Open Webflow Designer in **Design mode** on the main branch and primary locale.
+   You need permission to manage assets and edit images.
+2. Select an element inside the page. The extension inserts a new Image **after** the
+   selected element. Selecting the page Body won't work.
+3. Enter your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys)
+   and a prompt of 1 to 500 characters. Review the processing and credit terms.
+4. If you agree, check the box and choose **Generate GIF · 50 credits**.
+   Copy the **image project ID** when it appears. Preview the animation.
 
-The extension is free; generation uses your Magic Hour API credits. The AI GIF Generator currently charges 50 credits per generation. Check [API pricing](/billing/overview) for current plan and credit requirements.
-
-Only your entered prompt is sent to Magic Hour. The extension does not scan or export site content. Your API key and prompt stay in the current extension's memory; they are not written to browser or shared project storage. Generated media stays in the preview until you explicitly add it to Webflow. The key is never attached to Webflow asset-upload requests. See [Magic Hour's privacy policy](https://magichour.ai/privacy-policy).
+The extension is free. Each [GIF generation](/tools/image/gif-generator#pricing)
+spends 50 Magic Hour credits. The prompt goes to Magic Hour. The extension doesn't
+scan your site or export the selected element.
 
 <Warning>
-  Webflow assets are publicly accessible, including before the page is published. Add only content
-  you intend to make public. GIF files must fit Webflow's 4 MB image-asset limit. Oversized
-  animations are resized locally before preview and upload, preserving frames, timing, and looping.
-  The original stays in Magic Hour; resizing does not submit another generation.
+  [Webflow assets are public](https://help.webflow.com/hc/en-us/articles/33961281837843-Asset-privacy)
+  even before you publish the page. **Add GIF to Webflow** sends a file named
+  `magic-hour-PROJECT_ID.gif` to Webflow. That filename includes your Magic Hour
+  image project ID. Only add a GIF you're ready to share.
 </Warning>
+
+Check the current selection, then choose **Add GIF to Webflow**. The extension copies
+the GIF into Webflow Assets and inserts a native Image. The original element stays intact.
+Your site uses the Webflow copy without a custom script or an expiring Magic Hour URL.
 
 ## Resume without generating again
 
-The accepted project ID appears before polling. **Stop waiting** stops local waiting while the Magic Hour job continues. Keep the project ID: closing the extension clears its memory. Enter the same ID under **Resume an existing GIF** to retrieve the existing job without another generation charge.
+**Stop waiting** leaves the Magic Hour job running. Closing or refreshing the extension
+clears the local key, prompt and project ID.
 
-Paid generation requests are never automatically retried. If submission is interrupted before an ID is returned, check your Magic Hour account history before trying again. An upload or insertion error does not require a new generation. If an insertion response is lost, check the page before adding again to avoid a duplicate.
+1. Enter a key for the same Magic Hour account.
+2. Open **Resume an existing GIF** and paste the ID into **Magic Hour image project ID**.
+3. Select **Resume · no new charge**. The preview shows the original charge.
+   Use an image project that produced a GIF. This extension can't insert MP4 or WebM output.
 
-The finished GIF is copied into Webflow storage when you add it. Your published asset does not depend on an expiring Magic Hour download URL. Native MP4 asset upload is not part of this extension.
+The extension never retries a paid request automatically. If submission stopped before
+you saw an ID, check [My Library](https://magichour.ai/my-library) before retrying.
+**New generation** clears the current result and requires consent again.
+
+## If Webflow can't add the GIF
+
+- For **GIFs over 4 MB**, the extension resizes the copy locally to fit Webflow's image
+  limit. It tries 512, 384 and 256 pixels on the longest side as needed. If resizing fails,
+  [download the original from Magic Hour](/tools/image/gif-generator#resume-a-download).
+- If you see **no confirmation after adding**, check the canvas and Assets panel before
+  trying again. Another insertion can create a duplicate.
+- If Webflow created **an empty Image** but couldn't attach the GIF, keep the same
+  site and session open. Try **Add GIF to Webflow** again. It can reuse the uploaded
+  asset and the Image awaiting attachment without generating a new GIF.
+
+The API key stays out of Webflow asset uploads. See [Magic Hour's privacy policy](https://magichour.ai/privacy-policy).
 
 Need help? Contact [support@magichour.ai](mailto:support@magichour.ai).

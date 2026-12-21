@@ -64,25 +64,26 @@ with MCPClient(
     if (
         not isinstance(project, dict)
         or project.get("id") != project_id
-        or project.get("status") != "complete"
+        or not isinstance(project.get("status"), str)
     ):
-        raise RuntimeError("Saved image project is not complete; keep its ID and inspect its status.")
-    print("Saved image project is complete.")
+        raise RuntimeError("Expected the saved image project ID and a status.")
+    print("Image project status:", project["status"])
 ```
 
 Discovery is public, so it does not establish authorization. The account payload check verifies
 API access without printing private fields. This adapter unwraps structured content; validate the
 expected payload rather than treating any returned value as success.
 
-The project read reuses your accepted ID without another creation or generation charge. If a job
-is still queued or rendering, keep the same ID and retrieve it again later. Completed project
-metadata contains temporary download URLs; preserve them exactly, including query parameters.
+## Download the image by ID
+
+import SavedImageDownload from "/snippets/code-groups/saved-image-download.mdx";
+
+<SavedImageDownload />
 
 ## Scope
 
 The context provides named callable smolagents tools that can be supplied to your normal agent.
-This recipe covers direct tool-client access and completed-project metadata recovery. Model-driven
-tool selection, new generation, inline rendering, and binary downloads are not demonstrated here.
+The Python example reads project metadata. The CLI handles downloads separately.
 
 Generation sends authorized prompts and media to Magic Hour and spends credits. Save every
 accepted project ID before waiting, then resume that job instead of repeating creation. See
@@ -90,7 +91,7 @@ accepted project ID before waiting, then resume that job instead of repeating cr
 handling, our [privacy policy](https://magichour.ai/privacy-policy), and the
 [released MCPClient source](https://github.com/huggingface/smolagents/blob/v1.26.0/src/smolagents/mcp_client.py).
 
-Native validation discovered 48 callable tools, verified the account payload, and retrieved an
+In October 2026, smolagents discovered 48 tools, verified the account payload and retrieved an
 existing completed image project with the exact saved ID. Context cleanup finished with no
 remaining task threads. No model, new generation, or additional credits were used. Inline media
 and binary downloads remain unverified.

@@ -29,7 +29,9 @@ Run `npm run dev` to serve the compiled public assets on port 1337. Rebuild afte
 5. Preview the completed GIF. Oversized output is resized locally to at most 512 px on its longest side, preserving animation, timing, and looping. It tries 384 px and 256 px only if needed to fit 4 MB; the original remains in Magic Hour and no new generation is submitted. **Add GIF to Webflow** uploads the bytes as an `image/gif` File, creates a native site Asset, inserts a new Image after your current selection, and sets its asset. Webflow Assets are publicly accessible and discoverable, even before the page is published.
 6. **Resume** retrieves an existing Magic Hour image project without another paid generation. Paste the copied ID after reopening. **New generation** clears the current result and requires fresh consent.
 
-The API key, prompt, and recovery ID are kept only in extension memory and are never copied to Webflow. GIF bytes are kept in memory until you explicitly add the GIF to Webflow. They are never saved in browser storage, site metadata, or analytics. Closing or refreshing the extension loses this local state. Magic Hour stores the submitted project in your account; Webflow stores the copied GIF only after Add. No Webflow token is sent to Magic Hour.
+Closing or refreshing the extension clears the local API key, prompt and recovery ID. Magic Hour keeps the submitted project on your account. The extension sends the prompt to Magic Hour and keeps the preview in memory until you choose **Add GIF to Webflow**.
+
+When you add a GIF, the extension calls `webflow.createAsset` with a file named `magic-hour-PROJECT_ID.gif`. Webflow receives the project ID in the filename. The asset upload does not include your API key or prompt. [Webflow assets are publicly accessible](https://help.webflow.com/hc/en-us/articles/33961281837843-Asset-privacy) even before you publish the page. No Webflow token is sent to Magic Hour.
 
 ## API and limits
 

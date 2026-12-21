@@ -4,7 +4,7 @@ Production module definitions for the Magic Hour custom app. Each module directo
 
 ## Use the verified Make app
 
-In the Make scenario editor, search for **Magic Hour** and add a generation action. Connect your Magic Hour API key when Make prompts you, then follow [Create and retrieve a generation](#create-and-retrieve-a-generation). Find the verified app in the [Make integrations directory](https://www.make.com/integrations/magic-hour).
+In the Make scenario editor, search for [Magic Hour](https://www.make.com/integrations/magic-hour). [Estimate a clip before spending credits](https://docs.magichour.ai/integration/make#check-the-price-first) or [create and retrieve a generation](#create-and-retrieve-a-generation).
 
 ## Configure a private app in the Make Apps Editor
 
@@ -30,12 +30,12 @@ After changing these definitions, re-run the native scenarios for every module, 
 2. For media inputs, provide a direct public HTTPS file URL or a Magic Hour uploaded file_path. A Google Drive sharing-page URL is not a direct downloadable media URL. Use files you have permission to process.
 3. Run the creation action once and retain its Generation ID. Its response confirms creation, not completion.
 4. After a delay, run Get generation status with the same ID and the correct image/video/audio format. For queued or rendering jobs, retain the ID and check again on a later scheduled run. Set a finite attempt limit; do not repeat the creation action to poll.
-5. Route complete jobs to HTTP Get a file using a Downloads URL, then save the file to Google Drive or another destination. Route error and canceled jobs to a failure handler. Download URLs expire at the returned ISO 8601 timestamp.
-6. Read Credits charged from the final details response for the actual charge. Frame-based creation estimates can settle to the rendered frame count.
+5. For a complete job, map the full Download URL from Downloads into [HTTP → Download a file](https://apps.make.com/http) with No authentication, then save the file to Google Drive or another destination. If the URL expires, run Get generation status again with the same ID. Route error and canceled jobs to a failure handler.
+6. Read Credits charged from the final details response for the actual charge.
 
 Creation and status retrieval are separate so a wait timeout does not hide an accepted, chargeable job. Persist the returned ID before waiting, and resume that ID instead of submitting another generation.
 
-The public API has no project-list endpoint, so this version provides no global polling completion trigger. Signed webhooks are a separate workflow requiring registration and verified raw-body signatures.
+If you lose a video ID, [list recent videos in Make](https://docs.magichour.ai/integration/make#find-a-missing-video-id) with `GET /v1/video-projects`. The app has no account-wide completion trigger. [Signed webhooks](https://docs.magichour.ai/integration/webhook/overview) require registration and signature verification.
 
 ## Use files from Google Drive or attachments
 

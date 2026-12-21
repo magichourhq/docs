@@ -1,0 +1,250 @@
+---
+title: Fix a failed image, video or audio project
+sidebarTitle: Project errors
+description: Find an image, audio or video project ID in My Library, check its status and fix file, face, speech and content errors.
+---
+
+If you have a project ID, **look up that ID first**. A timeout or a missing file doesn't tell
+you whether the generation failed. A second submission can spend more credits.
+
+Lost the ID? [Find it in My Library](#find-a-project-id-in-my-library) or
+[list recent videos](#find-a-missing-video-id). With an ID, you can
+[reopen the project in MCP](/integration/model-context-protocol#reopen-an-existing-mcp-project).
+
+| What you received | Next step |
+| --- | --- |
+| The API rejected a request with HTTP 400, 401, 402 or 422 | Check the response `code` and `message` when present. [Fix the request](/get-started/quick-start#http-error-codes) before resubmitting. |
+| The create request timed out or returned a server error without an ID | Check the original [API header](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) or [MCP tool argument](/integration/model-context-protocol#recover-a-timed-out-mcp-request). If you have no key or 24 hours have passed, [find the video ID](#find-a-missing-video-id) or [check My Library](#find-a-project-id-in-my-library) first. |
+| A project ID, even if the SDK stopped waiting | [Read the project](#look-up-a-project). The GET can succeed with HTTP 200 while the project's own `status` is `error`. |
+| A [verified webhook](/integration/webhook/secure-handler) | Use `payload.id` to look up the project. For an errored event, check `payload.error.code`. [Webhook delivery retries](/integration/webhook/create-handler#retry-behavior) resend the notification. |
+
+## Look up a project
+
+Use the [API key](/get-started/authentication#environment-variables) for the account that created
+the project. In Bash with cURL 7.76 or later and jq, enter the project type and the `id`
+returned when you submitted it. The command makes one GET request and prints the number
+of files without printing signed download URLs.
+
+```bash Bash
+(
+  set -o pipefail
+  read -r -p "Project type (image, video or audio): " kind
+  case "$kind" in
+    image|video|audio) ;;
+    *) echo "Choose image, video or audio." >&2; exit 1 ;;
+  esac
+  read -r -p "Project ID: " id
+  curl -sS --fail-with-body --max-time 30 --globoff \
+    "https://api.magichour.ai/v1/${kind}-projects/${id:?Enter the project ID}" \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" |
+    jq 'if .id and .status then
+          {id, status, enabled, credits_charged, file_count: (.downloads | length)}
+          + (if .status == "error" then {error} else {} end)
+        else
+          {code, message}
+        end'
+)
+```
+
+The command calculates `file_count` locally and shows `error` only for failed projects.
+Check `status` first. The [mock server](/integration/development-and-testing#mock-server-recommended-for-development)
+can include a sample error even when its status is `complete`.
+
+See the full response for
+[images](/api-reference/image-projects/get-image-details),
+[videos](/api-reference/video-projects/get-video-details) or
+[audio](/api-reference/audio-projects/get-audio-details).
+
+| Project status | What to do |
+| --- | --- |
+| `draft` | Check whether the project was submitted for processing. |
+| `queued` or `rendering` | Keep the ID. Wait for a webhook or [poll with backoff](/integration/adding-api-to-your-app#option-2-polling-good-for-simple-use-cases). To stop the job, [check cancellation options](/integration/adding-api-to-your-app#job-cancellation). |
+| `complete` | [Download by ID](/integration/inputs-and-outputs#streaming-downloads). If a link expired, [get a fresh link](/integration/inputs-and-outputs#getting-fresh-download-urls). |
+| `error` | Stop polling. Use `error.code` below and read `error.message` for details. Check `credits_charged` on this project for the updated amount. |
+| `canceled` | Stop polling. Cancellation can have no error details and sends no cancellation webhook. |
+
+If a completed project has no files, check `enabled`. A deleted project has `enabled: false`.
+For an active project, check the same ID again. If there are still no files,
+[contact support](#when-to-contact-support).
+
+## Find a project ID in My Library
+
+If you lost an image, audio or video project ID, check the original account before
+submitting another job.
+
+1. Open [My Library](https://magichour.ai/my-library) with the account that created the
+   project. Choose **Images**, **Audio** or **Videos**. If the project is missing,
+   clear any search, status, tool or folder filters.
+2. Open the matching project. While its details are open, look in the address bar
+   for `imageId=`, `audioId=` or `videoId=`.
+3. Copy the value after the equals sign, stopping at the next `&` or the end of the
+   address. For example, in `?imageId=PROJECT_ID`, copy only `PROJECT_ID`.
+
+Use that ID to [check the project](#look-up-a-project) or
+[download the file from your terminal](/get-started/cli#download-a-project-by-id).
+The Library address opens a page. It isn't a [direct media URL](/integration/inputs-and-outputs#input-files).
+
+If the project doesn't appear, look for `id` in the original creation response or
+`payload.id` in a [verified webhook](/integration/webhook/secure-handler).
+A missing result alone doesn't mean the request failed.
+
+## Find a missing video ID
+
+If you lost the create response, [list your recent videos](/api-reference/video-projects/list-video-projects)
+before submitting again. This read-only request costs no generation credits. Use the
+[API key](/get-started/authentication#environment-variables) for the account that submitted the job.
+
+The list starts with the newest videos and excludes deleted ones. Leave the status filter
+off while you search. A job that timed out in your app may still be queued or rendering.
+
+Choose one example. In Bash or Zsh with cURL 7.76+, press **Enter** at the first prompt. For an
+[installed SDK](/get-started/quick-start#install-the-sdk), save the script as
+`videos.py` or `videos.mjs` and run `python videos.py` or `node videos.mjs`.
+Use the [Python interpreter from your project](/get-started/quick-start#run-python-examples-from-other-guides).
+
+<CodeGroup>
+
+```bash cURL
+(
+  printf 'Cursor (Enter for the first page): ' >&2
+  read -r cursor || exit 1
+  query=(--data-urlencode "limit=20")
+  if [[ -n "$cursor" ]]; then
+    query+=(--data-urlencode "cursor=$cursor")
+  fi
+  curl -sS --fail-with-body --max-time 30 --get \
+    'https://api.magichour.ai/v1/video-projects' \
+    -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
+    "${query[@]}"
+)
+```
+
+```python Python
+import os
+import sys
+from magic_hour import Client
+
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+
+client = Client(token=token)
+options = {"cursor": sys.argv[1]} if len(sys.argv) > 1 else {}
+page = client.v1.video_projects.list(limit=20, **options)
+print(page.model_dump_json(by_alias=True, indent=2))
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+
+const client = new Client({ token });
+const page = await client.v1.videoProjects.list({ limit: 20, cursor: process.argv[2] });
+console.log(JSON.stringify(page, null, 2));
+```
+
+</CodeGroup>
+
+1. **Match the submission.** Compare `created_at` (`createdAt` in Node.js), `type` and
+   `name` against your request. A name can be empty or shared by several jobs. Don't
+   assume the first item belongs to your request.
+2. **Check older videos.** If `next_cursor` (`nextCursor` in Node.js) has a value, pass it
+   unchanged at the cURL prompt or as the last argument in `python videos.py CURSOR` or
+   `node videos.mjs CURSOR`. Stop at `null`. Use the cursor only for pagination.
+3. **Use the matching `id`.** [Check the project](#look-up-a-project) or
+   [save its MP4](/get-started/starter-recipes#recover-a-result-without-generating-again).
+   The list itself contains no download links.
+
+If several jobs match or you can't find the video, [check My Library](#find-a-project-id-in-my-library)
+and any [verified webhook](/integration/webhook/secure-handler) for the original request.
+Stop automatic retries while the outcome is uncertain.
+
+## Files and links
+
+For a **path** error, check whether Magic Hour can fetch the file. For a **file** error,
+check whether the media can be read. Re-encoding an MP3 won't fix a URL that opens
+a sign-in page.
+
+| `error.code` | What to change |
+| --- | --- |
+| `invalid_image_path`, `invalid_video_path`, `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) without a browser login. For an upload, use the returned `file_path` after the upload finishes. |
+| `invalid_image_file` | Open the image locally. Export it again as JPEG or PNG and upload the new file. |
+| `invalid_video_file` | Check playback through the requested end time. Re-export as MP4 and upload the new file. |
+| `invalid_audio_file` | For [Voice Cloner](/tools/audio/voice-cloner#fix-a-recording-error), listen for clear speech in the first 30 seconds. If decoding fails, export a new MP3 and upload it, even if the original plays locally. |
+| `empty_file`, `upload_failed` | Confirm that the local file has data and the [upload](/integration/inputs-and-outputs#upload-process) finished successfully. |
+| `invalid_youtube_url` | [Switch to an audio or video file](#replace-a-youtube-source) if Magic Hour couldn't fetch the YouTube source. |
+
+### Replace a YouTube source
+
+A link can play in your browser and still fail when Magic Hour tries to fetch it. If you
+keep using YouTube, use a public video without age or region restrictions. If you have
+permission to use the original file, you can supply it directly.
+
+1. [Look up the project](#look-up-a-project). If it's still `queued` or `rendering`, keep
+   tracking that ID. If it failed, check which input the tool needs below.
+2. [Upload the file](/integration/inputs-and-outputs#upload-process) and copy its `file_path`
+   after the upload finishes. You can also use a [direct file URL](/integration/inputs-and-outputs#url-requirements).
+   A watch page won't work as a file URL.
+3. Remove `assets.youtube_url`. In the REST request, change the fields for your tool.
+
+| Tool | What to put in `assets` |
+| --- | --- |
+| [Animation](/api-reference/video-projects/animation) | Set `audio_source` to `"file"` and put the soundtrack in `audio_file_path`. Keep `image_file_path` if you supplied a starting image. |
+| [Face Swap Video](/api-reference/video-projects/face-swap-video) | Set `video_source` to `"file"` and put the clip in `video_file_path`. Keep the replacement portrait. For selected faces, [run detection on this file](/get-started/select-faces#detect-faces-on-the-target) and update `face_mappings`. |
+| [Lip Sync](/api-reference/video-projects/lip-sync) | Set `video_source` to `"file"` and put the clip in `video_file_path`. Keep `audio_file_path` for the separate replacement speech. |
+| [Video to Video](/api-reference/video-projects/video-to-video) | Set `video_source` to `"file"` and put the clip in `video_file_path`. For [v3](/tools/video/video-to-video#version-3-inputs), keep `initial_image_path` and check the new clip's dimensions and frame rate. |
+
+For a silent Animation, set `assets.audio_source` to `"none"` and omit `assets.audio_file_path`.
+Set `style.prompt_type` to `"custom"` and supply `style.prompt`. The `use_lyrics` and
+`ai_choose` options require audio.
+
+Check that the requested time range fits the new file. Submitting the corrected request
+starts a new project and can spend credits. If you use
+[idempotency keys](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys),
+use a new key for the changed input.
+
+## Faces and subjects
+
+| `error.code` | What to change |
+| --- | --- |
+| `no_source_face`, `too_many_faces` | Choose a clear portrait of one person. For a group target, [select the person to replace](/get-started/select-faces). |
+| `no_face_at_start` | Start the clip on a frame where the face is visible. |
+| `speaker_selection_required`, `no_face_at_point`, `face_tracking_failed` | Pick the intended speaker on a frame where the whole face is visible. |
+| `no_character_detected`, `character_tracking_failed` | Choose a clear reference and a shot where the person stays visible. |
+| `no_character_at_points` | [Map the click to the source frame](/tools/video/character-replace#choose-a-point-on-the-speaker). Check the original timestamp and place the point on the intended person. |
+| `no_model_detected`, `no_outfit_detected` | Check the person and outfit images in [Clothes Changer](/tools/image/clothes-changer). Make sure each subject is visible in the correct input. |
+
+## Speech and audio
+
+| `error.code` | What to change |
+| --- | --- |
+| `voice_reference_no_speech` | Use a [permitted recording](/tools/audio/voice-cloner#voice-sample-requirements) with clear speech from the start. Trim silence or music before the speaker begins. |
+| `no_speech_detected`, `video_translate_no_speech` | Listen to the selected time range. Trim it to include audible speech. |
+| `video_translate_missing_audio` | Use a video with an audio track. |
+| `audio_too_short`, `audio_too_long` | Check the tool's duration limits. Choose a longer recording or trim the selection to fit. |
+| `speech_too_long` | Shorten the script or choose a longer supported duration. Estimate again before increasing the length. |
+| `unsupported_speech_edit` | Check what the [video model](/tools/video/video-editor#models-and-limits) can edit. For a new voiceover, [sync the video to prepared audio](/tools/video/lip-sync). |
+
+## Prompts, settings and content
+
+| `error.code` | What to change |
+| --- | --- |
+| `nsfw` | Stop automatic retries. Review the message and [content rules](https://magichour.ai/terms-of-service). Use permitted material. If the decision looks wrong, keep the ID for support. |
+| `invalid_input`, `invalid_prompt` | Check the selected model's required inputs and allowed settings. Describe the intended result clearly. |
+| `reference_too_many_images`, `reference_too_many_videos`, `reference_too_many_audios` | Reduce the indicated reference count to fit the model's limit. |
+| `reference_too_many_total` | Check the combined number of references across all media types. |
+| `invalid_font` | Choose a supported subtitle font and style. Try Regular if the selected weight is unavailable. |
+| `video_edit_remove_too_long` | Shorten the clip or choose a lower supported resolution for the removal. |
+
+If you decide to run a corrected request, check its price and use a fresh
+[request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys). Reusing
+the failed project's key within 24 hours can return the old ID.
+
+## When to contact support
+
+For `unknown_error`, `provider_failed`, a missing error code or an error you can't explain,
+keep the project ID and [contact support](mailto:support@magichour.ai). Include the tool,
+approximate time with time zone, status, error code and what you already checked.
+Keep API keys, authorization headers, signed URLs and private media out of the report.

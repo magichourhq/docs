@@ -1,0 +1,79 @@
+---
+title: Magic Hour in n8n
+sidebarTitle: n8n
+description: Install Magic Hour in n8n, animate one product photo, download the MP4 and resume a timed-out video by project ID.
+---
+
+The [verified Magic Hour node](https://n8n.io/integrations/magic-hour/) can turn a product photo
+into a video and pass the result to your next node. If a video is already running,
+[check its project ID](#check-an-existing-project-in-n8n) before running the workflow again.
+
+## Install Magic Hour in n8n
+
+- **n8n Cloud.** An [instance owner or admin](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/)
+  can open **+** on the canvas, search for **Magic Hour**, choose the verified node and
+  select **Install**. Everyone on the instance can then use it.
+- **Self-hosted n8n.** Install [`@magichourhq/n8n-nodes-magichour`](https://www.npmjs.com/package/@magichourhq/n8n-nodes-magichour)
+  under **Settings → Community Nodes**. If you use an older package, follow the [migration guide](https://github.com/magichourhq/n8n-nodes-magichour#installation).
+
+Create a **Magic Hour API** credential with your [API key](https://magichour.ai/developer?tab=api-keys).
+Select the credential on the Magic Hour node. Keep the key out of the workflow JSON.
+
+## Animate one product photo
+
+[Download the image-to-video workflow](https://raw.githubusercontent.com/magichourhq/n8n-nodes-magichour/0.3.4/workflows/image-to-video.example.json)
+for node version `0.3.4`. In n8n 3, use [Import JSON](https://docs.n8n.io/workflows/export-import/)
+to open the downloaded file. Select your credential before running it.
+
+The workflow fetches a product photo, animates it and downloads the MP4. **Running the
+generation step spends credits for each input item.** Start with one photo.
+
+The sample requests five seconds at 720p with the default model. That requires
+[Creator-level access](/billing/resolution-limits) and currently costs **300 credits**.
+The [default model can change](/api-reference/models#video-models).
+
+For a **24-credit** clip on Free, change the Magic Hour node before running the workflow.
+
+- Choose **Video → Image to Video** and set **Duration (Seconds)** to `1`.
+- Under **Options**, set **Model** to `ltx-2.5` and **Resolution** to `480p`.
+- Leave **Wait for Completion** on. [Check pricing](/api-reference/models#video-credit-costs) before processing multiple photos.
+
+Run the workflow once. In the Magic Hour node's output, save `projectId` and check
+`creditsCharged`. With a completed video, the last node returns the MP4 as binary data.
+
+To use your own photo, set **Image Source** to **From Previous Node** and **Image Field Name**
+to the binary field holding the photo, usually `data`. For a [direct image URL](/integration/inputs-and-outputs#input-files),
+choose **By URL** and enter it in **Image URL**.
+
+## Download a video in n8n
+
+Choose the URL based on the step immediately before your [HTTP Request node](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/).
+Switch **URL** to expression mode.
+
+| Previous step | When the file is ready | URL expression |
+| --- | --- | --- |
+| **Image to Video** with **Wait for Completion** on | `status` is `succeeded` | `{{ $json.outputUrl }}` |
+| **Project → Get Status** | `status` is `complete` and `downloads` has a file | `{{ $json.downloads[0].url }}` |
+
+Set **Method** to **GET**, **Authentication** to **None** and **Response Format** to **File**.
+Set **Put Output in Field** to `data`. Pass this binary field to your storage node.
+Keep the full signed URL private. If it expires, check the project again for a fresh URL.
+
+## Check an existing project in n8n
+
+When **Wait for Completion** is off, `outputUrl` is `null`. Save `projectId` from the creation
+result. If the wait reaches **Timeout (Seconds)**, copy the project ID from the error.
+The sample waits up to 900 seconds. The render can continue after n8n stops waiting.
+
+1. In a separate Magic Hour node, choose **Project → Get Status**. Use the same credential.
+2. Set **Project Type** to **Video** and **Project ID** to the saved ID. Run the lookup on its own.
+3. For `queued` or `rendering`, wait and check the same ID again. For `complete`,
+   [download the file](#download-a-video-in-n8n). For `error` or `canceled`, stop and
+   [check the project](/integration/project-errors#look-up-a-project).
+
+If a workflow continues after an error, look for `projectId` even on a `failed` item.
+Check that ID before running the creation step again. If the response never reached n8n,
+[find the video by submission time](/integration/project-errors#find-a-missing-video-id).
+
+For a saved image, choose **Image** as the project type or use the
+[example that checks an existing image with an AI agent](https://github.com/magichourhq/docs/tree/main/examples/n8n#workflows-for-the-official-node).

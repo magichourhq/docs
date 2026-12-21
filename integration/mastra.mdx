@@ -3,8 +3,8 @@ title: Mastra
 description: Connect Mastra to Magic Hour MCP and recover a saved image project without another generation.
 ---
 
-Use Mastra's native `MCPClient` to discover Magic Hour tools, verify API access, and retrieve a
-completed image project by its saved ID. This walkthrough needs no model or provider API key
+Use Mastra's native `MCPClient` to discover Magic Hour tools, verify API access, and check an
+image project's status by its saved ID. This walkthrough needs no model or provider API key
 and submits no new generation.
 
 ## Install and configure
@@ -74,7 +74,7 @@ try {
 
   const project = await imageTool.execute(
     { id: projectId },
-    { abortSignal: AbortSignal.timeout(15000) },
+    { abortSignal: AbortSignal.timeout(15000) }
   );
   if (
     !project ||
@@ -82,11 +82,11 @@ try {
     project.error ||
     project.isError ||
     project.id !== projectId ||
-    project.status !== "complete"
+    typeof project.status !== "string"
   ) {
-    throw new Error("Saved image project is not complete; keep its ID and inspect its status.");
+    throw new Error("Expected the saved image project ID and a status.");
   }
-  console.log("Saved image project is complete.");
+  console.log("Image project status:", project.status);
 } finally {
   await mcp.disconnect();
 }
@@ -97,9 +97,11 @@ access without printing private fields. Mastra namespaces tools as `serverName_t
 the `magic_hour` server key produces `magic_hour_get_account_info`. Check required tools as
 well as discovery errors, since individual tools can be absent.
 
-The project read reuses the accepted ID without another creation or generation charge. If a job
-is still queued or rendering, keep the same ID and retrieve it again later. Completed project
-metadata contains temporary download URLs; preserve them exactly, including query parameters.
+## Download the image by ID
+
+import SavedImageDownload from "/snippets/code-groups/saved-image-download.mdx";
+
+<SavedImageDownload />
 
 ## Use tools in your agent
 
@@ -114,7 +116,6 @@ accepted project ID before waiting, then resume that job instead of repeating cr
 [Magic Hour MCP](/integration/model-context-protocol) for uploads, generation, and exact download
 handling, and our [privacy policy](https://magichour.ai/privacy-policy).
 
-Native validation discovered 48 tools with no discovery errors, verified the account payload,
+In October 2026, Mastra discovered 48 tools without errors, verified the account payload
 and retrieved the existing completed image project with its exact saved ID. The client
 disconnected afterward. No new generation, model call, or media download was performed.
-Inline rendering and binary downloads are not demonstrated here.

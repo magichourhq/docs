@@ -1,11 +1,13 @@
 ---
 title: "Spring AI"
-description: "Connect Spring AI ToolCallbacks to Magic Hour MCP and recover a saved image project's status."
+description: "Check an existing Magic Hour image from a Java backend with Spring AI ToolCallbacks. Confirm access and read the status without generating another image."
 ---
 
-Use Spring AI's native MCP adapter from a Java backend to discover Magic Hour tools,
-verify API access, and retrieve an existing image project. This walkthrough calls no
-model and needs no model-provider API key.
+Use Spring AI's native MCP adapter to verify API access and check an existing image.
+This Java example runs both checks, so you need a Magic Hour API key and an image
+project ID. It doesn't call a language model.
+
+If you only have a key, use the [LangChain4j account check](/integration/langchain4j#verify-access).
 
 ## Install and configure
 
@@ -32,8 +34,9 @@ Requires JDK 17+ and Maven. Create `pom.xml` in your application directory:
 </project>
 ```
 
-Provide `MAGIC_HOUR_API_KEY` through your server's secret manager. Set
-`MAGIC_HOUR_IMAGE_PROJECT_ID` to an image project ID saved from an accepted generation.
+Provide a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) through your
+server's secret manager as `MAGIC_HOUR_API_KEY`. Set `MAGIC_HOUR_IMAGE_PROJECT_ID` to
+[an image project ID from the same account](/integration/project-errors#find-a-project-id-in-my-library).
 Keep the key, account details, and temporary download URLs private.
 
 ## Discover tools and recover saved project status
@@ -122,8 +125,13 @@ Spring AI's callback returns a JSON array of content blocks. The example reads t
 block's JSON object and prints authorization success and project status without printing
 private account values or download URLs. A tool error propagates as an exception.
 
-If a request fails, keep the accepted project ID and check it again. A failed status read
-does not establish that generation failed. Do not automatically submit another paid job.
+Look for `Saved project status: complete`. The program checks status once and leaves
+the file on Magic Hour. [Download the image by ID](/get-started/cli#download-a-project-by-id)
+or use [LangChain4j to save it in Java](/integration/langchain4j#retrieve-and-download-a-saved-image).
+
+For `queued` or `rendering`, run the same check later. For `error` or `canceled`,
+[inspect the project](/integration/project-errors#look-up-a-project). A failed read
+doesn't establish that generation failed. Keep the original ID.
 
 ## Verified scope
 

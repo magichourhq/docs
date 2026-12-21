@@ -6,7 +6,7 @@ Visit https://docs.magichour.ai to see the full documentation.
 
 ## Create better media with a coding agent
 
-Install the [Magic Hour agent skills](https://github.com/magichourhq/skills) for tested image, video, and audio workflows. They use the existing Magic Hour MCP or API and add guidance for prompting, sequencing, output review, and safe recovery.
+[Choose a plugin for your assistant](https://docs.magichour.ai/integration/agent-plugins) or install the [Magic Hour agent skills](https://github.com/magichourhq/skills) for tested image, video and audio workflows. The skills use your existing Magic Hour MCP or API connection.
 
 ## Local Development
 

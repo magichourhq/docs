@@ -6,8 +6,13 @@ description: Generate images with Magic Hour through LiteLLM's SDK and authentic
 Magic Hour's first-party CustomLLM adapter connects LiteLLM 1.106.3 to image generation. It supports one square Z-Image Turbo image per call, with `640px`, `1k`, or `2k` resolution. Resolution is the maximum longest edge, not a promise of exact dimensions.
 
 <Note>
-  Install the Magic Hour adapter from [PyPI](https://pypi.org/project/magic-hour-litellm/). The adapter registers Magic Hour as a custom provider.
+  Install the Magic Hour adapter from [PyPI](https://pypi.org/project/magic-hour-litellm/). The
+  adapter registers Magic Hour as a custom provider.
 </Note>
+
+Already have an image project ID? [Retrieve the result](#recover-the-same-project) through
+the SDK or [use the proxy](#use-the-openai-compatible-proxy). To make a new image,
+[check its cost](#estimate-a-new-image) before submitting.
 
 ## Install and configure
 
@@ -21,13 +26,76 @@ This guide uses [Magic Hour LiteLLM 0.1.2](https://pypi.org/project/magic-hour-l
 
 Create a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys), then supply `MAGIC_HOUR_API_KEY` through your server's environment or secret manager. No OpenAI API key is required. Keep credentials out of browser code, source control, and logs.
 
-## Create an image through the SDK
+## Recover the same project
 
-This call submits a paid generation. Prompts are sent to Magic Hour; see our [privacy policy](https://magichour.ai/privacy-policy).
+Set `MAGIC_HOUR_IMAGE_PROJECT_ID` to the ID returned by the original request. If you lost it,
+check [My Library](https://magichour.ai/my-library) first. The adapter treats an omitted ID
+as a request to create an image. Both recovery examples require the variable to be set.
 
 ```python
 import os
 from magic_hour_litellm import image_generation
+
+recovered = image_generation(
+    model="magichour/z-image-turbo",
+    prompt="Recovery of an existing image project",  # Required locally on resume.
+    magic_hour_project_id=os.environ["MAGIC_HOUR_IMAGE_PROJECT_ID"],
+    api_key=os.environ["MAGIC_HOUR_API_KEY"],
+    num_retries=0,
+    timeout=600,
+)
+download_url = recovered.data[0].url
+```
+
+The adapter polls `GET /v1/image-projects/{id}` until the project finishes or the wait
+times out. It checks that the returned ID matches the requested one. To save the file
+locally, follow the [streaming download steps](/integration/inputs-and-outputs#streaming-downloads)
+and run `python save.py image "$MAGIC_HOUR_IMAGE_PROJECT_ID"` in the same environment.
+
+Keep signed download URLs unchanged and private, and use them before expiry. Retrieve the same project again when a temporary download link expires. Ordinary SDK/proxy logs can contain prompts or output URLs, so do not publish raw logs.
+
+Do not automatically retry a failed create, add fallback models, or restart the create example after a timeout. Those actions can submit another paid job; there is no public create-idempotency guarantee for this adapter.
+
+## Estimate a new image
+
+The [image estimate endpoint](/api-reference/image-projects/estimate-image-credits) prices
+the same model, image count, and resolution as the SDK example below. The adapter installs
+`httpx` as a dependency. This request spends no credits and creates no project.
+
+```python
+import os
+import httpx
+
+quote = httpx.get(
+    "https://api.magichour.ai/v1/estimate/image",
+    headers={"Authorization": f"Bearer {os.environ['MAGIC_HOUR_API_KEY']}"},
+    params={
+        "tool": "ai-image-generator",
+        "model": "z-image-turbo",
+        "image_count": 1,
+        "resolution": "640px",
+    },
+    timeout=30,
+)
+quote.raise_for_status()
+print("Estimated credits:", quote.json()["estimated_credits"])
+```
+
+Check the estimate before running the next example. It does not reserve credits or verify
+your balance. If you change `magic_hour_resolution` in the SDK, change `resolution` in the
+estimate and request a new quote.
+
+## Create an image through the SDK
+
+Run this in a private terminal. Press Enter to stop or type `CREATE` to spend credits
+on one new image. Magic Hour receives the prompt. See our [privacy policy](https://magichour.ai/privacy-policy).
+
+```python
+import os
+from magic_hour_litellm import image_generation
+
+if input("Type CREATE to generate one image or press Enter to stop: ").strip() != "CREATE":
+    raise SystemExit("No image requested.")
 
 result = image_generation(
     model="magichour/z-image-turbo",
@@ -42,37 +110,15 @@ result = image_generation(
 )
 metadata = result.data[0].provider_specific_fields
 project_id = metadata["project_id"]
+print("Save this project ID:", project_id)
 download_url = result.data[0].url
 ```
 
 Use the adapter's `image_generation` or asynchronous `aimage_generation` entrypoint. Bare `litellm.image_generation` calls without the adapter's validated options fail before making an API call. Unsupported counts, sizes, response formats, and other options are rejected rather than silently ignored.
 
-The adapter submits at most one creation request per invocation, then polls that same project. Save `project_id` when it reaches your application. `metadata` also contains `expires_at` and the latest `credits_charged` when returned by Magic Hour. Charges depend on the current operation and account; LiteLLM's token usage is not a measure of Magic Hour credit cost.
+The adapter submits at most one creation request per invocation, then polls that same project. Keep the printed ID private and use it as `MAGIC_HOUR_IMAGE_PROJECT_ID` for recovery. `metadata` also contains `expires_at` and the latest `credits_charged` when returned by Magic Hour. Charges depend on the current operation and account; LiteLLM's token usage is not a measure of Magic Hour credit cost.
 
-The timeout limits the polling budget; it does not cancel the job or guarantee hard wall-clock cancellation of an in-flight request. After acceptance, handled request errors retain the project ID. A hard process crash can prevent that ID from reaching your application. If acceptance is unknown, inspect your Magic Hour projects before submitting again.
-
-## Recover the same project
-
-Set the existing ID to retrieve its status without another creation request:
-
-```python
-import os
-from magic_hour_litellm import image_generation
-
-recovered = image_generation(
-    model="magichour/z-image-turbo",
-    prompt="Recovery of an existing image project",  # Required; not sent on resume.
-    magic_hour_project_id="<accepted-project-id>",
-    api_key=os.environ["MAGIC_HOUR_API_KEY"],
-    num_retries=0,
-    timeout=600,
-)
-download_url = recovered.data[0].url
-```
-
-Recovery uses `GET /v1/image-projects/{id}` and performs no POST. Keep signed download URLs unchanged and private, and use them before expiry. Retrieve the same project again when a temporary download link expires. Ordinary SDK/proxy logs can contain prompts or output URLs, so do not publish raw logs.
-
-Do not automatically retry a failed create, add fallback models, or restart the create example after a timeout. Those actions can submit another paid job; there is no public create-idempotency guarantee for this adapter.
+The timeout limits the polling budget; it does not cancel the job or guarantee hard wall-clock cancellation of an in-flight request. After acceptance, handled request errors retain the project ID. A hard process crash can prevent that ID from reaching your application. If acceptance is unknown, check [My Library](https://magichour.ai/my-library) before submitting again.
 
 ## Use the OpenAI-compatible proxy
 
@@ -113,37 +159,41 @@ Start the authenticated proxy on loopback:
 litellm --config proxy.yaml --host 127.0.0.1 --port 4000
 ```
 
-The following normal OpenAI client request recovers an existing project. Replace the placeholder with the ID from your SDK result:
+Set `MAGIC_HOUR_IMAGE_PROJECT_ID` on the client and use the same private
+`LITELLM_MASTER_KEY` you configured on the proxy. The OpenAI client sends a request to the
+local proxy. The adapter only reads the existing project from Magic Hour.
 
 ```python
 import os
 from openai import OpenAI
 
-client = OpenAI(
+with OpenAI(
     base_url="http://127.0.0.1:4000/v1",
     api_key=os.environ["LITELLM_MASTER_KEY"],
     max_retries=0,
     timeout=650,
-)
-recovered = client.images.generate(
-    model="magic-hour-image",
-    prompt="Recovery of an existing image project",
-    n=1,
-    size="auto",
-    response_format="url",
-    extra_body={
-        "magic_hour_resolution": "640px",
-        "magic_hour_project_id": "<accepted-project-id>",
-    },
-)
-client.close()
+) as client:
+    recovered = client.images.generate(
+        model="magic-hour-image",
+        prompt="Recovery of an existing image project",
+        n=1,
+        size="auto",
+        response_format="url",
+        extra_body={
+            "magic_hour_resolution": "640px",
+            "magic_hour_project_id": os.environ["MAGIC_HOUR_IMAGE_PROJECT_ID"],
+        },
+    )
+    download_url = recovered.data[0].url
 ```
 
 The supplied hook preserves and validates image options before LiteLLM's CustomLLM dispatch. Keep it enabled. See the [source guide](https://github.com/magichourhq/magic-hour-litellm) before changing the model alias or proxy configuration.
 
 ## Verified scope
 
-Version 0.1.1 installed from PyPI with LiteLLM 1.106.3. The SDK and proxy both reached the adapter’s missing-key check without sending a generation request.
+With version 0.1.2 from PyPI and LiteLLM 1.106.3, the SDK reached the missing-key check.
+The proxy returned HTTP 401 for an unauthenticated model list request and for an image
+request without a provider key. These checks created no images.
 
 With version 0.1.0, native SDK validation created one usable 640×640 PNG and charged 5 credits. The built adapter was also installed and run through the stock authenticated LiteLLM proxy and normal OpenAI client: unauthenticated requests were rejected with 401, and the client recovered the same completed project with credit metadata and a fresh HTTPS output URL. The proxy check requested no new generation. Twelve mocked tests passed separately.
 

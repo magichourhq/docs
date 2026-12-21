@@ -4,6 +4,8 @@ A first-party custom component that exposes Magic Hour's hosted image, video, an
 
 ## Use in Langflow
 
+Already have an image project? Start with the [importable editor example](#importable-editor-example) to check its status without generating another image.
+
 Tested with `lfx==1.12.7` (Langflow's component runtime). Recheck compatibility before using other versions.
 
 1. In a Langflow flow, add a **Custom Component**, open its code editor, replace the scaffold with [magic_hour.py](magic_hour.py), and save.
@@ -18,21 +20,34 @@ The API key is a `SecretStrInput`. Runtime authentication headers participate in
 
 ## Runnable example
 
-Requires Python 3.10–3.14 and a Magic Hour API key.
+Use Python 3.10–3.14. Set `MAGIC_HOUR_API_KEY` in your environment using a key for the account that owns the project. Keep it out of the source and command history.
 
 ```sh
 cd examples/langflow
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-# Set MAGIC_HOUR_API_KEY in your environment without committing it.
+.venv/bin/python example.py --help
+```
+
+**Keep a copy of earlier results first.** Both commands below write `magic-hour-project.json` in the current directory before checking project status. Resuming replaces that file with the supplied ID, even if the lookup fails. The default output path is `magic-hour.png`. Choose an unused filename with `--output` to keep a previous image.
+
+### Download an existing image
+
+Replace `YOUR_PROJECT_ID` with the image project's ID. This command waits for completion and saves the first download without another generation charge.
+
+```sh
+.venv/bin/python example.py --resume YOUR_PROJECT_ID --output recovered.png
+```
+
+### Generate one image
+
+```sh
 .venv/bin/python example.py --generate
 ```
 
-The example uses the component's real Tool Mode discovery, submits one small image generation, saves the ID to `magic-hour-project.json`, polls through the discovered MCP retrieval tool, and downloads the PNG. It handles MCP `CallToolResult` objects as well as JSON text. Resume an interrupted wait without a second paid generation:
+This command makes **one paid request** for a square image with `flux-2-klein` at `640px`. [Check the price](https://docs.magichour.ai/integration/langflow#connect-a-langflow-agent-to-magic-hour) before running it. The example saves `projectId` and `creditsCharged` when the request is accepted.
 
-```sh
-.venv/bin/python example.py --resume YOUR_PROJECT_ID
-```
+If waiting or downloading fails, copy `projectId` from the saved file and run `--resume` with that ID. Repeating `--generate` starts another paid request. If the request was interrupted before you received an ID, check [My Library](https://magichour.ai/my-library) before trying again.
 
 ## Verification
 
@@ -45,4 +60,6 @@ The automated compatibility tests instantiate the actual lfx component and check
 
 ## Importable editor example
 
-Import `retrieve-image.flow.json` into Langflow, create a credential global variable named `MAGIC_HOUR_API_KEY`, select it in the component, and enter an existing image project ID. Run the component and inspect its Response output. This flow performs retrieval only, so importing or running it does not submit a generation. It embeds component source and has no dependency on the temporary custom-component directory used during validation.
+Download [retrieve-image.flow.json](retrieve-image.flow.json) and [import it into Langflow](https://docs.magichour.ai/integration/langflow#retrieve-an-existing-image-in-langflow). It embeds the component source. You can run it without installing the Python example or an agent model.
+
+Select the `MAGIC_HOUR_API_KEY` credential, check that **Tool** is `get_image_project` and enter your own image project ID in **Id**. Run once and inspect **Response**. [This completed lookup](publishing/editor-output.png) shows the returned ID and status. The flow retrieves a project without generating another image.

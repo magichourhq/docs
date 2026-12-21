@@ -1,14 +1,19 @@
 ---
 title: Face Swap Video API
 sidebarTitle: Face Swap Video
-description: Replace faces in videos with frame-by-frame precision and temporal consistency.
+description: Choose who to replace, estimate the price by duration and resolution, and save your video in Python or Node.js.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Face Swap Video replaces faces in videos with frame-by-frame precision and temporal consistency. The API swaps faces throughout video sequences while maintaining natural expressions, head movements, and lighting for realistic results.
+[Estimate a two-second swap](#basic-face-swap) before spending credits, or
+[resume a download](#resume-a-download) by video project ID. By default, the same portrait
+replaces every detected face. For a group scene, [choose specific people](#two-people-two-replacement-portraits).
+
+In ChatGPT, [swap every face with one portrait](/integration/mcp-files#match-a-video-to-an-audio-track-or-a-face)
+or [choose one person using the detected faces](/integration/mcp-files#swap-one-face-in-a-group-with-mcp).
 
 Use this for face-only identity changes while retaining the source body, clothing, scene and
 performance. Use [Character Replace](/tools/video/character-replace) for whole-character recasting
@@ -40,11 +45,12 @@ to detect `canceled` status.
 
 ## How It Works
 
-1. **Provide a source face** - Upload an image containing the face you want to use
-2. **Provide a target video** - Upload the video where you want to swap the face
-3. **Set start/end times** - Define which portion of the video to process
-4. **API processes frame-by-frame** - AI swaps the face consistently across all frames
-5. **Download the result** - Retrieve your face-swapped video
+1. Put the replacement portrait in `assets.image_file_path`. For the target clip, use
+   `video_source: "file"` and set `video_file_path` to a [direct URL](/integration/inputs-and-outputs#url-requirements)
+   or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
+2. Set `start_seconds` and `end_seconds` to positions in the source video. Check the
+   [estimated credits](#pricing) for that interval.
+3. Submit the clip once. Use the returned video project ID to track the job and download its files.
 
 ## Use Cases
 
@@ -78,28 +84,35 @@ to detect `canceled` status.
 
 ### Multiple faces and versions
 
-The default `assets.face_swap_mode="all-faces"` uses one `image_file_path` to replace every detected face. To target particular people, use `individual-faces` with up to five `face_mappings`, obtained using the [face detection API](/api-reference/files/get-face-detection-details).
+With `assets.face_swap_mode` set to `all-faces` (the default), one `image_file_path`
+supplies the replacement face for everyone. To select people, use `individual-faces` and
+provide one to five entries in `face_mappings`. [Preview the detected faces and build a
+mapping](/get-started/select-faces) before submitting a clip.
 
 `style.version="default"` follows the recommended version over time. Set `v1` or `v2` when you need a specific version. Deprecated `width` and `height` fields do not control output resolution.
 
 <Note>
-  Face Swap Video uses the [subscription-tier longest-edge limits](/billing/resolution-limits), not
-  the web app's resolution presets. Credit packs remove the Free-tier watermark but do not change
-  these subscription-tier resolution limits.
+  The API uses `480p` unless you set `resolution`. For `720p`, `1080p` or `4k`, you need a paid
+  subscription, a qualifying credit pack purchase or a successful Auto Reload. The source limits
+  the output size. These purchases also remove the watermark.
 </Note>
 
 ### Two people, two replacement portraits
 
 Run [face detection](/api-reference/files/face-detection) on the target video, then retrieve its
 [details](/api-reference/files/get-face-detection-details) until `status="complete"`. Preview
-`faces[].url` to choose the two people and retain each matching `faces[].path`; do not assume the
-array order identifies a particular person.
+`faces[].url` to choose the two people and retain each matching `faces[].path`. Use
+the preview to identify each person, since the array order can change.
 
-Pass those detected paths as `original_face` and a different uploaded portrait path as each
-`new_face`. For the Python example below, set `assets` as follows, then pass `assets=assets` to
-`client.v1.face_swap.generate`. To try the first 10 seconds of a 1080p clip, use `start_seconds=0`
-and `end_seconds=10` on a plan that supports the source dimensions. Compare `credits_charged` in
-the create and completed responses. Play the export to check the source audio.
+Replace the `assets` block in the [Python example](#basic-face-swap) with the block below.
+Set the variables to your detected face paths and uploaded portraits. Each `original_face`
+is a path from detection. Each `new_face` is a replacement portrait. Omit `image_file_path`
+in this mode.
+
+To try the first 10 seconds of a 1080p clip, set `start_seconds = 0` and `end_seconds = 10`.
+For 1080p output, set `resolution` to `1080p` in both the [estimate](#pricing) and create requests.
+Check the price before running `create`. After downloading, watch both people and
+listen to the audio through the full clip.
 
 ```python
 assets = {
@@ -117,6 +130,9 @@ Here, `target_video_path` is the video you inspected. The two `*_detected_face_p
 selected `faces[].path` values from that video's detection result; the two `*_portrait_path`
 variables are replacement images uploaded with the [file upload API](/api-reference/files/generate-asset-upload-urls).
 
+In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
+`faceSwapMode: "individual-faces"` and `faceMappings` containing `originalFace` and `newFace` pairs.
+
 ### Video Segment Selection
 
 | Factor     | Recommendation                              |
@@ -130,90 +146,184 @@ variables are replacement images uploaded with the [file upload API](/api-refere
 
 ### Basic Face Swap
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). Save one example as
+`swap-video.py` or `swap-video.mjs`. Run it without arguments to check the price.
+The sample covers seconds 0 to 2 and costs **50 credits** at the default 480p.
+
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+assets = {
+    "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+    "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+    "video_source": "file",
+}
+start_seconds = 0
+end_seconds = 2
 
-result = client.v1.face_swap.generate(
-    assets={
-        "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-        "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-        "video_source": "file"
-    },
-    start_seconds=0,
-    end_seconds=2,
-    name="Tom Cruise Face Swap",
-    wait_for_completion=True,
-    download_outputs=True,
-    download_directory="."
-)
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
 
-if result.status == "complete":
-    print(f"✅ Face swap complete!")
-    print(f"Downloaded to: {result.downloaded_paths}")
-    print(f"Credits charged: {result.credits_charged}")
+
+def save(project_id):
+    print(f"Project ID: {project_id}", flush=True)
+    result = client.v1.video_projects.check_result(
+        id=project_id,
+        wait_for_completion=True,
+        download_outputs=True,
+        download_directory=".",
+        max_wait_seconds=600,
+    )
+    if result.status != "complete" or not result.downloaded_paths:
+        raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
+    for path in result.downloaded_paths:
+        print(f"Saved: {path}")
+    print(f"Project credits: {result.credits_charged}")
+
+
+args = sys.argv[1:]
+if not args:
+    quote = client.v1.estimate.video.list(
+        tool="face-swap", start_seconds=start_seconds, end_seconds=end_seconds
+    )
+    print(f"Estimated credits: {quote.estimated_credits}")
+elif args == ["create"]:
+    project = client.v1.face_swap.create(
+        assets=assets,
+        start_seconds=start_seconds,
+        end_seconds=end_seconds,
+        name="Tom Cruise Face Swap",
+    )
+    save(project.id)
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    save(args[1].strip())
 else:
-    print(f"Job ended with status: {result.status}")
-    if result.error:
-        print(f"Error: {result.error.message}")
+    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const assets = {
+  imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
+  videoFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+  videoSource: "file",
+};
+const startSeconds = 0;
+const endSeconds = 2;
 
-const result = await client.v1.faceSwap.generate(
-  {
-    assets: {
-      imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-      videoFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-      videoSource: "file",
-    },
-    startSeconds: 0,
-    endSeconds: 2,
-    name: "Tom Cruise Face Swap",
-  },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
+
+async function save(projectId) {
+  console.log(`Project ID: ${projectId}`);
+  const result = await client.v1.videoProjects.checkResult(
+    { id: projectId },
+    {
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
+    }
+  );
+  for (const path of result.downloadedPaths ?? []) console.log(`Saved: ${path}`);
+  if (result.downloadErrors?.length) {
+    throw new Error(`Check the output directory and resume project ${projectId}.`);
   }
-);
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
+  }
+  console.log(`Project credits: ${result.creditsCharged}`);
+}
 
-if (result.status === "complete") {
-  console.log(`✅ Face swap complete!`);
-  console.log(`Downloaded to: ${result.downloadedPaths}`);
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  const quote = await client.v1.estimate.video.list({
+    tool: "face-swap", startSeconds, endSeconds,
+  });
+  console.log(`Estimated credits: ${quote.estimatedCredits}`);
+} else if (args.length === 1 && args[0] === "create") {
+  const project = await client.v1.faceSwap.create({
+    assets,
+    startSeconds,
+    endSeconds,
+    name: "Tom Cruise Face Swap",
+  });
+  await save(project.id);
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  await save(args[1].trim());
 } else {
-  console.error(`Job ended with status: ${result.status}`);
-  if (result.error) console.error(result.error.message);
+  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
 }
 ```
 
 </CodeGroup>
 
+| Action | Python | Node.js |
+| --- | --- | --- |
+| Estimate only | `python swap-video.py` | `node swap-video.mjs` |
+| Submit the selected clip | `python swap-video.py create` | `node swap-video.mjs create` |
+| Retrieve an existing clip | `python swap-video.py resume PROJECT_ID` | `node swap-video.mjs resume PROJECT_ID` |
+
+With the quickstart's virtual environment, replace `python` with `.venv/bin/python`
+on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
+
+### Resume a download
+
+Save the video project ID printed before polling starts. The script polls for up to ten minutes
+and writes files to the current directory. If it stops, replace `PROJECT_ID` with that ID.
+The `resume` command checks the existing clip and retrieves available files. A face detection
+task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
+
+If you never received a video ID, check [My Library](https://magichour.ai/my-library)
+before using `create` again. For automatic retries, [set an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before you submit the clip.
+
 ## Pricing
 
-Face Swap Video uses credits based on video duration and frame rate — credits are only charged for the frames that actually render:
+The API rounds the selected duration up to a whole second and charges for the
+[resolution you request](/api-reference/models#duration-based-endpoints). Frame rate does
+not change the price.
 
-| Factor     | Impact                      |
-| :--------- | :-------------------------- |
-| Duration   | More seconds = more credits |
-| Frame rate | Higher FPS = more credits   |
-| Resolution | Affects quality, not cost   |
+| `resolution` | Credits per started second | 10 seconds |
+| --- | ---: | ---: |
+| `480p` (default) | 25 | 250 |
+| `720p` | 30 | 300 |
+| `1080p` | 35 | 350 |
+| `4k` | 40 | 400 |
 
-For example, a 10-second output rendered at 24 fps uses 240 credits. See [the credit cost table](/api-reference/models#duration-based-endpoints) for the rate.
+[Estimate video credits](/api-reference/video-projects/estimate-video-credits) with
+`tool=face-swap` and the same `start_seconds`, `end_seconds` and `resolution` you plan to submit.
+For example, seconds 2.3 to 8.5 cover 6.2 seconds. At 480p, that costs **7 × 25 = 175 credits**.
+A quote doesn't check your files, plan or balance.
 
-The create response returns an estimated `credits_charged`; the final amount can change after rendering based on the actual output frame rate. Check the completed job's `credits_charged` for the exact cost.
+Save the project ID and the upfront `credits_charged`. You can check the charge again in
+[Get Video Details](/api-reference/video-projects/get-video-details).
+
+The [SDK mock server](/integration/development-and-testing#mock-server-recommended-for-development)
+returns a sample video and credit amounts. Its clip can differ in length and content from
+your input. Use the live estimate endpoint to price your clip.
 
 ## Error Handling
 
-When a render fails, the video project returns `status="error"` with an `error` object containing `code` and `message`. For example, `no_source_face` means the source needs a detectable face. Check `result.error.message` for guidance; canceled jobs can have no error object. Request failures are reported separately as HTTP errors. See [Get Video Details](/api-reference/video-projects/get-video-details).
+If a request fails before you get an ID, inspect the HTTP status and response body.
+For an accepted project with `status="error"`, read `error.code` and `error.message`.
+A canceled job can have no error details.
+
+| Code | What to check |
+| --- | --- |
+| `no_source_face` | Use a clear, unobstructed replacement portrait. For selected people, check the `new_face` images. |
+| `invalid_video_path` | Confirm the URL returns the file directly and stays available while Magic Hour fetches it. For private files, use the uploaded path. |
+| `invalid_video_file` | Check that the clip plays through the selected end time and uses a [supported format](/integration/inputs-and-outputs#supported-file-formats). |
+| `invalid_youtube_url` | [Replace the YouTube source with a video file](/integration/project-errors#replace-a-youtube-source). If you select faces, run detection again on that file. |
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample

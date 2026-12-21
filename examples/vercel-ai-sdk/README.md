@@ -1,10 +1,18 @@
 # Magic Hour provider for Vercel AI SDK
 
-Image generation, text-to-video, and image-to-video through Magic Hour's public API. Implements the AI SDK v7 / provider v4 image and experimental video interfaces. No separate service is required.
-
 ## Install
 
-Install the prebuilt [version 0.1.1 archive](https://github.com/magichourhq/docs/releases/tag/ai-sdk-provider-v0.1.1). It uses the company-owned package name `@magichourhq/ai-sdk-provider`; npm publication remains pending.
+For new projects, install the [published provider](https://www.npmjs.com/package/@magichourhq/ai-sdk-provider) with Node.js 22 or newer.
+
+```sh
+npm install @magichourhq/ai-sdk-provider ai@7
+```
+
+Follow the [Vercel AI SDK guide](https://docs.magichour.ai/integration/vercel-ai-sdk) to estimate credits, create an image and animate it. To recover an accepted project, use its saved ID. The [provider repository](https://github.com/magichourhq/ai-sdk-provider) lists the current models and options.
+
+## Reproduce the 0.1.1 example
+
+This directory preserves the earlier implementation. The instructions, supported models and validation below apply to [version 0.1.1](https://github.com/magichourhq/docs/releases/tag/ai-sdk-provider-v0.1.1). Its generation example spends credits on both the image and video.
 
 ```sh
 npm install https://github.com/magichourhq/docs/releases/download/ai-sdk-provider-v0.1.1/magichourhq-ai-sdk-provider-0.1.1.tgz ai@7.0.148
@@ -53,7 +61,7 @@ const { video } = await generateVideo({
 
 For text-to-video, pass a string prompt instead of `{image,text}`. Input images may be binary data, base64, or HTTPS URL strings. Binary images are uploaded with the public file API; the returned asset path is sent to generation. `imageModel` also works with `createProviderRegistry`.
 
-## Supported scope
+### Supported scope
 
 - Image models: `default`, `flux-2-klein`, `z-image-turbo`, `qwen-image-2.1`.
 - Video models: `default`, `ltx-2.5`, `minimax-h3`, `wan-2.2`.
@@ -65,7 +73,7 @@ For text-to-video, pass a string prompt instead of `{image,text}`. Input images 
 
 `default` follows Magic Hour's current recommendation and may change its cost and behavior. Choose an explicit model and resolution when those need to remain predictable. The example's live image cost 5 credits; its one-second LTX video cost 24 credits on the tested account. Consult current [API pricing](https://docs.magichour.ai/pricing) before larger runs.
 
-## Async jobs and errors
+### Async jobs and errors
 
 `doGenerate` submits once, polls the matching image/video project collection, and downloads bytes before returning. The default wait timeout is ten minutes; configure `timeoutMs` and `pollIntervalMs` on `createMagicHour`. An abort stops waiting and downloading; it does not cancel an accepted server-side generation.
 
@@ -75,7 +83,7 @@ Use the existing public `GET /v1/image-projects/{id}` or `GET /v1/video-projects
 
 Image metadata is available at `providerMetadata.magichour.images[0]` (`projectId`, `creditsCharged`); video metadata is at `providerMetadata.magichour`. These are Magic Hour credits, not token usage.
 
-## Checks and example
+### Checks and example
 
 ```sh
 npm run check
@@ -86,4 +94,4 @@ npm run example
 npm run example -- --video
 ```
 
-The test suite uses actual AI SDK entrypoints with controlled HTTP. Live image generation and a real binary-upload image-to-video run also passed. See [validation](../../integration/creative-integrations-validation.md). npm publication and a community-provider directory submission remain outstanding.
+The test suite uses actual AI SDK entrypoints with controlled HTTP. Live image generation and a real binary-upload image-to-video run also passed. See [validation](../../integration/creative-integrations-validation.md).

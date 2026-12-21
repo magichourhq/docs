@@ -1,24 +1,17 @@
 ---
 title: BeeAI Framework
-description: Create a Magic Hour image once, save its project ID, and recover it through BeeAI Framework.
+description: Check your Magic Hour API key in Python, download an image by project ID or create one image with BeeAI Framework.
 ---
 
-Connect BeeAI Framework to [Magic Hour MCP](/integration/model-context-protocol) for image generation
-and recovery. This command-line example uses the framework's native tool calls without a
-language model or another provider key.
-
-<Note>
-Verified October 24, 2026 with BeeAI Framework 0.1.85 / MCP 1.30.0: 48 discovered tools, an
-authenticated account check, one accepted image creation, same-ID status retrieval, and
-download from the exact returned HTTPS image URL produced a usable 640×640 PNG. Full image decode
-passed. This verification used native tool calls without a language model.
-</Note>
+Use BeeAI Framework with [Magic Hour MCP](/integration/model-context-protocol) in Python
+without a language model. After setup, [download an existing image](#retrieve-and-download)
+or [create a new one](#create-one-image). Only creation spends generation credits.
 
 ## Install and configure
 
-Requires Python 3.11–3.13. Copy [magic_hour.py](https://github.com/magichourhq/docs/blob/main/examples/beeai/magic_hour.py)
-and [requirements.txt](https://github.com/magichourhq/docs/blob/main/examples/beeai/requirements.txt)
-into an empty directory, then run:
+Download [magic_hour.py](https://raw.githubusercontent.com/magichourhq/docs/main/examples/beeai/magic_hour.py)
+and [requirements.txt](https://raw.githubusercontent.com/magichourhq/docs/main/examples/beeai/requirements.txt)
+into an empty directory. Use Python 3.11 to 3.13. The commands below use Python 3.12.
 
 ```bash
 python3.12 -m venv .venv
@@ -26,17 +19,41 @@ python3.12 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Provide your [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) through your
-secret manager as `MAGIC_HOUR_API_KEY`. The MCP endpoint is fixed to
-`https://mcp.magichour.ai/`; the example disables logging and OpenTelemetry and does not
-print account fields, credentials, prompts, or signed download URLs.
+## Check your Magic Hour API key with BeeAI Framework
+
+Set `MAGIC_HOUR_API_KEY` through your secret manager using a
+[Magic Hour API key](https://magichour.ai/developer?tab=api-keys).
+To recover an image, use the account that created it.
 
 ```bash
 python magic_hour.py account
 ```
 
-The authorization command prints only its status, discovered tool count, and action count.
-Public tool discovery alone does not prove the API key works.
+The example calls `get_account_info` through `https://mcp.magichour.ai/`.
+Look for `"status": "authorized"`. A tool count alone doesn't verify access.
+The script disables logging and OpenTelemetry and omits credentials, account details,
+prompts and signed URLs from its output.
+
+## Retrieve and download
+
+Already have an image project ID? Skip `create`. Replace `PROJECT_ID` with the ID from
+the original response or [copy the value of `imageId` from My Library](/integration/project-errors#find-a-project-id-in-my-library).
+You can use an image from another integration without an `image-project.txt` file.
+
+```bash
+python magic_hour.py get PROJECT_ID
+```
+
+`get` prints the ID and current status once. If the image is still rendering, run `get` again later.
+For `error` or `canceled`, [inspect the project](/integration/project-errors#look-up-a-project).
+
+```bash
+python magic_hour.py download PROJECT_ID --output magic-hour-image.png
+```
+
+`download` reads the project once and saves the first image when the status is `complete`.
+It won't overwrite an existing file. To save all the images in a project,
+[use the Magic Hour CLI](/get-started/cli#download-a-project-by-id) with the same ID.
 
 ## Create one image
 
@@ -49,28 +66,14 @@ python magic_hour.py create \
   --id-file image-project.txt
 ```
 
-The example calls the native generation tool once and writes the accepted project ID to
-`image-project.txt` before returning. It does not poll or automatically repeat creation.
-The exclusive ID file prevents accidentally submitting the same command twice.
+The script reserves `image-project.txt` before submitting. It won't submit another
+request with the same filename. After acceptance, it prints the ID and saves it
+without waiting for the image. Use that ID in [`get` and `download`](#retrieve-and-download).
 
-If the response is interrupted, the file retains an unknown-outcome marker. Check your
-Magic Hour projects before submitting another creation. A timeout does not prove the job failed.
-If saving the accepted ID fails, the ID is still printed so you can preserve it.
-
-## Retrieve and download
-
-Use the saved ID for all subsequent reads:
-
-```bash
-python magic_hour.py get "$(cat image-project.txt)"
-python magic_hour.py download "$(cat image-project.txt)" --output magic-hour-image.png
-```
-
-`get` prints the ID and current status. `download` reads the saved job once and saves its first returned image when the status is `complete`. It does not poll; run it again later if the job is still queued or rendering.
-
-These commands reuse the same project. An unfinished job or failed download never triggers
-a new generation. Keep the saved ID and retry recovery after the job completes.
-An existing output file is not overwritten.
+**If the file says `Creation outcome unknown`**, keep the file. Don't pass the warning to
+`get`. Check the terminal for an accepted ID or [find the image in My Library](/integration/project-errors#find-a-project-id-in-my-library).
+This example sends no `Idempotency-Key`. Running `create` with a different filename
+can start a second paid job.
 
 ## Use in your application
 
@@ -87,3 +90,10 @@ approval before paid creation. The native tool recipe does not establish model-d
 See the [framework source](https://github.com/i-am-bee/beeai-framework/blob/main/python/beeai_framework/tools/mcp/mcp.py) and our
 [privacy policy](https://magichour.ai/privacy-policy). Tool errors are reported without
 printing private provider responses.
+
+<Note>
+Verified October 24, 2026 with BeeAI Framework 0.1.85 / MCP 1.30.0: 48 discovered tools, an
+authenticated account check, one accepted image creation, same-ID status retrieval, and
+download from the exact returned HTTPS image URL produced a usable 640×640 PNG. Full image decode
+passed. This verification used native tool calls without a language model.
+</Note>

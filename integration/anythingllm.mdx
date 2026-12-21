@@ -1,39 +1,36 @@
 ---
 title: AnythingLLM
-description: Connect self-hosted AnythingLLM to Magic Hour MCP and retrieve a saved image project's status.
+description: Set up Magic Hour MCP in self-hosted AnythingLLM, limit the tools available to your agent and check an image by project ID.
 ---
 
-Connect AnythingLLM's native MCP client to Magic Hour, then use `@agent` to retrieve
-an image project you already created. This setup enables only the read-only image
-retrieval tool. It does not require another generation or a new model-provider key
-when you use your own local Ollama model.
+Use `@agent` to check an existing image without paying for a second generation.
+This guide uses a local Ollama model and one Magic Hour tool, `get_image_project`.
+Start by [checking the tool list](#discover-and-restrict-the-tools) before adding your key.
 
 ## Before you start
 
-Use a protected [self-hosted AnythingLLM instance](https://docs.anythingllm.com/installation-docker/local-docker) with administrator access, a
-[Magic Hour API key](https://magichour.ai/developer?tab=api-keys), and an existing
-image project owned by that account. These instructions cover self-hosted
-AnythingLLM 1.18.0.
+Use a protected [self-hosted AnythingLLM instance](https://docs.anythingllm.com/installation-docker/local-docker)
+with administrator access. You'll need a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys)
+and an [image project ID from the same account](/integration/project-errors#find-a-project-id-in-my-library).
+The MCP configuration and tool selection affect the whole instance. Use a dedicated
+instance if changing them would affect other users or workspaces.
 
-Have a tool-capable model installed and reachable from AnythingLLM. This flow was
-verified with Ollama 0.40.10 and `qwen2.5:7b-instruct-q4_K_M` at a 4096-token context:
-one native agent run retrieved an existing completed image project. No new Magic
-Hour generation was needed. Other models may choose or format tool calls differently.
+Choose a model that supports tool calls and is reachable from AnythingLLM. You can
+use your own Ollama model without a separate model-provider key.
 
 <Warning>
   AnythingLLM stores MCP headers as plaintext in its instance-wide configuration
-  file. Administrators and anyone who can read that file can access the API key;
-  other enabled Magic Hour tools could spend credits. Use a dedicated key, restrict
-  the file to the application owner with permissions `0600`, protect the instance,
-  and keep configuration exports, logs and screenshots private. Do not put the key
-  in a chat prompt.
+  file. Anyone who can read it can access the API key. Some Magic Hour tools can
+  spend credits or delete projects. Use a dedicated key. Restrict the file to the
+  application owner with permissions `0600`. Keep the key out of chat and protect
+  configuration exports, logs and screenshots.
 </Warning>
 
 ## Discover and restrict the tools
 
-1. In the instance's storage directory, open or create
-   `plugins/anythingllm_mcp_servers.json`. Merge this entry into any existing
-   `mcpServers` object; preserve other servers:
+1. Open or create `plugins/anythingllm_mcp_servers.json` in the instance's storage
+   directory. For an existing configuration, add only the `magic-hour` entry inside
+   `mcpServers`. Keep your other servers.
 
    ```json
    {
@@ -47,15 +44,14 @@ Hour generation was needed. Other models may choose or format tool calls differe
    }
    ```
 
-   The full path is `<STORAGE_DIR>/plugins/anythingllm_mcp_servers.json`. The
-   standard Docker storage path is
-   `/app/server/storage/plugins/anythingllm_mcp_servers.json`; edit the corresponding
-   file in the host storage mount.
+   With the standard Docker setup, the path inside the container is
+   `/app/server/storage/plugins/anythingllm_mcp_servers.json`. Edit the file in the
+   corresponding storage mount on the host.
 2. Open **Settings → Agent Skills**. In the MCP section, click **Refresh** and
    confirm the server restart. Select **Magic Hour**. Public discovery returns
-   tools without an API key; it does not prove account access.
+   tools without an API key. A successful project lookup verifies account access.
 3. Turn off every Magic Hour tool except `get_image_project`.
-   The verified inventory had 48 tools, leaving **1/48 tools enabled**.
+   Look for **one tool enabled**. The total can change.
 4. Turn off **RAG & long-term memory**, **View & summarize documents**,
    **Scrape websites**, and **Web Search**, then click **Save**. Keep other agent
    skills, imported skills, flows and clarifying questions disabled for this
@@ -63,12 +59,19 @@ Hour generation was needed. Other models may choose or format tool calls differe
 5. Reload the page and refresh the MCP server once more. Confirm that only the
    image retrieval tool remains enabled and the four core skills remain off.
 
-Tool selection and MCP configuration apply across the instance. Use a dedicated
-instance if changing these settings would affect other users or workspaces.
+<Warning>
+  AnythingLLM saves the names of tools you turned **off**. A newly added tool can be
+  enabled by default. Recheck the list after a server refresh or update and before
+  using the agent. If you need a fixed list of allowed tools, see the
+  [Goose recipe](/integration/goose#add-the-read-only-recipe).
+</Warning>
 
 ## Add the API key
 
-Replace the empty `headers` object with:
+Reopen the file after saving the tool settings. Replace only the empty `headers`
+value under `magic-hour` with the object below. Keep `anythingllm.suppressedTools`
+in the same server entry. Pasting the whole original example over it would remove
+your tool restrictions.
 
 ```json
 {
@@ -76,13 +79,12 @@ Replace the empty `headers` object with:
 }
 ```
 
-Replace the placeholder with your actual key in the protected configuration file.
-AnythingLLM reads this as a literal header: `${MAGIC_HOUR_API_KEY}` is not expanded
-from an environment variable. Keep the `Bearer ` prefix and never commit the file.
+Replace `YOUR_MAGIC_HOUR_API_KEY` with your key in the protected file. Keep the
+`Bearer ` prefix and the space. AnythingLLM sends a literal header, so
+`${MAGIC_HOUR_API_KEY}` won't load a key from your environment. Never commit this file.
 
-Refresh the MCP server through the same native UI, then check that the one-tool
-selection is still saved. A connected server or successful discovery alone does
-not verify the API key; the authenticated project request does.
+Return to **Settings → Agent Skills** and refresh the MCP server. Confirm that
+`get_image_project` is still the only enabled Magic Hour tool.
 
 ## Configure the model and workspace
 
@@ -92,29 +94,38 @@ not verify the API key; the authenticated project request does.
    Ollama service's reachable address on your configured network.
 2. Create a workspace. In its **Agent Configuration**, select **Ollama** and the
    same model. Allow the normal settings save to finish.
-3. Send one message in that workspace, replacing `YOUR_PROJECT_ID` with your own
-   saved image project ID:
+3. Replace `YOUR_PROJECT_ID` with your image project ID and send this message in
+   the workspace.
 
-   ```text
+   ```text wrap
    @agent Use only magic-hour-get_image_project with id YOUR_PROJECT_ID. Return only a JSON object with the returned id and status. Do not call other tools or include download URLs.
    ```
 
-The request retrieves a status snapshot; it does not poll, create a replacement
-job or download an image. If the project is still processing, check the same ID
-again later. Your model's inference may have costs even though this Magic Hour
-operation creates no new generation.
+The request checks status once. If the project is still processing, check the same ID
+again later. Your model provider may charge for inference. Magic Hour doesn't
+charge for a new generation when you look up an existing project.
 
 ## Check the result
 
-Look for the native tool invocation and its completion before relying on the
-agent's answer. Confirm that the returned ID matches your saved project and inspect
-its status. A model-written `complete` without an actual successful tool invocation
-is not evidence that Magic Hour was contacted.
+Look for a successful `magic-hour-get_image_project` call. Match the returned ID to
+your project before trusting the status. The chat request doesn't save the file.
+If the result is `complete`, use the [Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+with the same account. Run `mh image download YOUR_PROJECT_ID` with the ID you checked.
 
-For an authorization error, check the literal bearer header and that the project
-belongs to the key's account. After editing the configuration, refresh the native
-MCP server and recheck the saved tool selection. Do not enable creation or deletion
-tools to troubleshoot a read-only retrieval.
+- **Missing tool.** Use the full server URL `https://mcp.magichour.ai/`. The
+  [core profile](/integration/mcp-tools#use-a-smaller-tool-list) omits `get_image_project`.
+  Refresh the server and recheck that only this tool is enabled.
+- **Authorization error.** Check the bearer header and confirm the image project belongs
+  to the key's account. Leave creation and deletion tools off.
+- **No tool call.** Check that the workspace uses your tool-capable model and that
+  the message starts with `@agent`. A text reply alone can't verify project status.
 
-Project results may contain temporary signed download URLs. Keep raw tool results
-and instance logs private; do not share them with the configuration file or key.
+Project results may contain temporary signed download URLs. Keep raw tool results,
+instance logs and the configuration file private.
+
+## Verified behavior
+
+In AnythingLLM 1.18.0 with Ollama 0.40.10 and `qwen2.5:7b-instruct-q4_K_M` at a
+4096-token context, one native agent run retrieved a completed image project.
+One of the 48 tools available at the time was enabled. No new image was generated.
+Other models may choose or format calls differently.

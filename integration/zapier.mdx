@@ -1,0 +1,58 @@
+---
+title: Magic Hour in Zapier
+sidebarTitle: Zapier
+description: Save a Magic Hour video as a file in Zapier, check a running project by ID and choose when an image action should wait.
+---
+
+Use [Magic Hour in Zapier](https://zapier.com/apps/magic-hour-api/integrations) to turn a product
+photo into a video and save the file in another app. Already have a project ID?
+[Check the existing video](#recover-a-video-in-zapier) without paying for another generation.
+
+## Save a video file in Zapier
+
+In a Classic Zap, choose a trigger that supplies one photo. Add a **Magic Hour** action and
+connect your account when prompted. [Testing an action](https://help.zapier.com/hc/en-us/articles/18811411817741-Test-Classic-Zap-steps)
+runs it against the connected app. Testing a generation can spend Magic Hour credits.
+
+1. Choose **Image-To-Video (Start Only)**. Map **Image File Path** to a [direct image URL](/integration/inputs-and-outputs#input-files)
+   or a completed upload’s `file_path`. A link that opens a preview page won't work.
+2. Set **Length In Seconds**. You can describe the movement in **Motion Prompt**.
+   If your action offers **Model** `ltx-2.5` and **Resolution** `480p`, select them and turn
+   **Generate Audio** off. One second costs **24 credits** and five seconds cost **120 credits**
+   with those settings. [Check the price](/api-reference/models#video-credit-costs) if you use another
+   model. Leave **Advanced Request Body JSON** empty so it doesn't override your fields.
+3. Save the project ID from **Image-To-Video (Start Only)**. This action starts the render.
+   Add [Delay by Zapier → Delay For](https://help.zapier.com/hc/en-us/articles/8496288754829-Add-delays-to-Classic-Zaps)
+   and set a delay of at least one minute. A fixed delay doesn't check the render status.
+4. Add **Magic Hour → Get Completed Video Project**. Map **Video Project ID** to the ID from
+   **Image-To-Video (Start Only)**. Use the returned file in your storage action, such as
+   [Google Drive → Upload File](https://zapier.com/apps/google-drive/integrations).
+
+For a text prompt, start with **Text-To-Video (Start Only)**. Enter **Video Prompt** and
+**Length In Seconds**, then use its project ID in the same delay and download steps.
+
+## Recover a video in Zapier
+
+Open the [Zap run details](https://help.zapier.com/hc/en-us/articles/20512774106125-View-specific-Classic-Zap-run-details).
+In the **Start Only** step, find the project ID under **Data Out**.
+If the response was lost, [look up the video](/integration/project-errors#find-a-missing-video-id).
+
+Use **Magic Hour → Get Video Project** with that **Video Project ID** to read its status.
+Run just the lookup so the creation step doesn't submit a second paid job.
+**Get Video Project** returns status and download links. **Get Completed Video Project**
+returns a finished file you can pass to another app.
+
+| Status | Next step |
+| --- | --- |
+| `queued` or `rendering` | Wait and check the same ID again. |
+| `complete` | Run **Get Completed Video Project** with that ID to get the file. Use it again if a previous download URL expired. |
+| `error` or `canceled` | Stop checking. [Review the project](/integration/project-errors#look-up-a-project) before creating a replacement. |
+
+## Choose an image action
+
+**AI Image Generator** waits for a file. Set **Prompt** and **Image Count**.
+**Max Wait Time** is limited to 25 seconds. Save the returned file directly.
+
+For a longer render, choose **AI Image Generator (Start Only)**. Save the image project ID
+and use **Get Image Project** to check status. When complete, pass the same ID to
+**Get Completed Image Project** to retrieve the file.

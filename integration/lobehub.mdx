@@ -1,6 +1,6 @@
 ---
 title: LobeHub
-description: Connect LobeHub to Magic Hour's hosted MCP server with native Streamable HTTP and API Key authentication.
+description: Connect LobeHub to Magic Hour over Streamable HTTP. Check your API key or open an existing image project without enabling paid creation tools.
 ---
 
 Connect Magic Hour through LobeHub's native custom connectors. No bridge, proxy,
@@ -29,31 +29,46 @@ Use the native **API Key** field rather than adding an `Authorization` custom
 header. LobeHub stores the Bearer credential in its encrypted connector storage.
 Keep the key out of prompts, screenshots, and shared configuration.
 
-<Note>
-  Discovery can succeed without authentication. A successful **Test Connection** or a list of tools
-  does not prove that your key is valid. An authenticated tool request is needed to verify access to
-  your Magic Hour account.
-</Note>
+**Test Connection** can list tools even if the key is invalid. Check access with
+[an existing image](#start-with-an-existing-image) or [an account read](#check-your-key-without-an-image-id).
 
 ## Start with an existing image
 
-To begin without creating paid work, open the connector's tool permissions. Set
-all tools to **Disabled**, then set only
-`get_image_project` to **Auto**. Reopen the settings to confirm that
-this permission is saved.
+1. In the Magic Hour connector's tool permissions, choose **Disable all** in **each**
+   group. That action applies only to the group you opened.
+2. Under **Read-only tools**, set just `get_image_project` to **Auto**.
+3. Reopen the connector and confirm every other tool is **Disabled**. Repeat this
+   check after refreshing the tool list or changing the server URL.
+
+Avoid **Reset permissions** for a read-only setup. It sets every tool to **Auto**,
+including tools that can spend credits or delete projects.
 
 With a tool-capable chat model configured in LobeHub, enable the Magic Hour
-connector for your conversation. Use the ID of an image project that already
-belongs to your Magic Hour account:
+connector for your conversation. Replace `YOUR_IMAGE_PROJECT_ID` with an
+[image project ID from the same account](/integration/project-errors#find-a-project-id-in-my-library).
 
 ```text
 Use get_image_project to check image project YOUR_IMAGE_PROJECT_ID.
 Report its ID and status. Do not create or delete any project.
 ```
 
-The project ID is returned when an image is created. Keep that ID when recovering
-from a timeout; do not submit another paid creation to check the first project's
-status.
+Compare the returned ID with the `id` from the original image creation response.
+If the job is still running, check that ID again. When it finishes, use the
+[Magic Hour CLI](/get-started/cli#download-a-project-by-id) to save it from the same
+account. Run `mh image download YOUR_IMAGE_PROJECT_ID` with the ID you checked.
+
+### Check your key without an image ID
+
+Follow the same permission steps, setting only `get_account_info` to **Auto**.
+Ask the agent to call it and report whether access succeeded. This reads your account
+without creating media or spending credits. Keep the account details private.
+
+### If get_image_project is missing
+
+Check the server URL. The [core profile](/integration/mcp-tools#use-a-smaller-tool-list)
+omits `get_image_project`. Use `https://mcp.magichour.ai/` without `?profile=core`,
+refresh the tools and check permissions again. Look for the tool by name.
+The number of tools can change.
 
 <Note>
   Disabled permissions block calls, but LobeHub 2.2.20 still includes those tools' schemas in model
@@ -63,14 +78,12 @@ status.
 
 ## Verified behavior
 
-The native connector discovered 48 Magic Hour tools. Normal UI permission changes
-and reload confirmed 47 Disabled tools and only the saved-image read set to Auto.
+In the LobeHub 2.2.20 check, only `get_image_project` was set to **Auto**.
+Every other tool stayed **Disabled** after a reload.
 The ordinary **Edit → API Key → Update** flow saved the credential, and one
 same-session native LobeHub connector API request retrieved an existing completed
 image project. The response returned HTTP 200, the requested ID, and `complete`
 status. No generation or additional credits were used.
 
 This validation covered native credential settings and authenticated connector API
-execution. Model-driven chat and generation were not exercised. Keep normal login
-and connector permissions enabled; allow additional tools only when you intend to
-use them and, for creation calls, spend API credits.
+execution. Model-driven chat and generation were not exercised.

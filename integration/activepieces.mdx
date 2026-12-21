@@ -1,0 +1,62 @@
+---
+title: Magic Hour for Activepieces
+sidebarTitle: Activepieces
+description: Install the Magic Hour piece from npm, check your account and retrieve an image, video or audio project by ID.
+---
+
+If **Magic Hour** already appears in your flow builder, [check your connection](#check-your-connection).
+If you have a project ID, skip creation and [run Get Project](#get-a-project-in-activepieces).
+Neither step spends generation credits.
+
+## Install the Magic Hour piece from npm
+
+The [Magic Hour piece](https://github.com/magichourhq/activepieces-magic-hour#install) is available
+through npm. You need a platform administrator and an instance that allows installing npm packages.
+
+1. In **Platform Admin**, open **Catalogue → Pieces → Install Piece**.
+2. Choose **NPM Registry**. Enter `@magichourhq/piece-magic-hour` as the package name
+   and `0.1.5` as the version for [this release](https://github.com/magichourhq/activepieces-magic-hour/releases/tag/v0.1.5).
+3. After installation, reopen the flow builder and search for **Magic Hour**.
+
+If you can't see the piece or the install option, have your administrator
+[check piece availability](https://www.activepieces.com/docs/admin-guide/guides/manage-pieces)
+for your platform and project.
+
+## Check your connection
+
+Add **Magic Hour → Get Account**. Create a connection with your
+[Magic Hour API key](https://magichour.ai/developer?tab=api-keys) in **API Key**.
+Run this step alone. Check the account and credit balance before using a paid action.
+Keep the key and account output private.
+
+## Get a project in Activepieces
+
+Add **Magic Hour → Get Project**. Set **Project ID** to the `id` from the original
+Magic Hour step. You can also paste a saved ID from the same account.
+
+| Original job | Project Type |
+| --- | --- |
+| **Create Image**, **Edit Image** or **Face Swap Photo** | Image |
+| **Create Video From Image**, **Create Video From Text** or **Create Talking Photo** | Video |
+| An audio project from the Magic Hour API | Audio |
+
+Check the returned `status` even when the step succeeds.
+
+- For `queued` or `rendering`, wait and repeat **Get Project** with the same ID.
+- For `complete`, save the files from the `url` fields in `downloads`. Keep those links
+  private. If one expires, [get a fresh link](/integration/inputs-and-outputs#getting-fresh-download-urls)
+  while the file is available.
+- For `error` or `canceled`, [inspect the project](/integration/project-errors#look-up-a-project)
+  before starting over.
+
+## Create one image in Activepieces
+
+**Running Create Image spends credits**, including when you test the step.
+For a [5-credit image](/api-reference/models#image-models), set **Model** to **Flux 2 Klein**,
+**Image Count** to `1`, **Aspect Ratio** to **Square** and **Resolution** to **640px**.
+For **Prompt**, try `A folded yellow raincoat on a dark wooden bench in soft daylight`.
+
+Leave **Auto Retry On Failure** off for this step. Run it once, save the returned `id` and
+[check that image](#get-a-project-in-activepieces) with **Get Project**.
+If the step timed out before returning an ID, check [My Library](https://magichour.ai/my-library)
+before running it again.

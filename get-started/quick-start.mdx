@@ -30,7 +30,11 @@ description: "Generate and download your first Magic Hour image in the browser, 
   </Card>
 </CardGroup>
 
-Prefer your terminal? [Use the CLI](#generate-from-your-terminal) to generate and download an image without writing SDK code.
+Prefer your terminal? [Preview an image request](#generate-from-your-terminal) without a key
+or [estimate a video with the CLI](/get-started/cli#estimate-credits-in-the-cli).
+
+Already have a project ID? [Resume the SDK or cURL example](#resume-an-existing-project)
+or [download your image with the CLI](#resume-a-cli-image) without starting a new generation.
 
 Before generating, check [model credit costs](/api-reference/models), your
 [credit balance](/api-reference/account/get-account-details), and [API billing options](/billing/overview).
@@ -42,9 +46,9 @@ Before generating, check [model credit costs](/api-reference/models), your
 3. **Generate your first output** - Make an API call and download the result
 
 <Note>
-  **Credit Cost:** Pick the example that matches your goal. The image tab costs about 5 credits; the
-  face swap video tab costs about 200 credits for the sample clip. New accounts may receive starter
-  credits and account-specific rewards; check your balance in the web app.
+  The image example costs 5 credits. The face swap video example costs
+  175 credits at 480p. To check your key and balance without generating media, use
+  [Get Account Details](/api-reference/account/get-account-details).
 </Note>
 
 **Want to generate a video first?** Create a free API key below, then use the
@@ -136,7 +140,7 @@ cargo new magic-hour-quickstart
 cd magic-hour-quickstart
 
 # Install the runtime and download dependencies used by the examples below
-cargo add tokio@1 --features macros,rt-multi-thread
+cargo add tokio@1 --features macros,rt-multi-thread,time
 cargo add reqwest@0.12 --features blocking
 ```
 
@@ -146,8 +150,9 @@ cargo add reqwest@0.12 --features blocking
 
 import SdkInstallation from "/snippets/code-groups/sdk-installation.mdx";
 
-If you already have a Python virtual environment, use its Python to install the SDK and run
-`main.py`. Otherwise, create `.venv` in your project folder.
+The Python SDK requires Python 3.10 or later. If you already use a virtual environment,
+install the SDK and run `main.py` with its Python. Otherwise, create `.venv` in your project
+folder with the commands below.
 
 <SdkInstallation />
 
@@ -161,27 +166,36 @@ On Ubuntu/Debian, run `sudo apt-get install pkg-config libssl-dev`. See the
   sample responses instantly.
 </Tip>
 
+### Run Python examples from other guides
+
+Creating `.venv` doesn't change what the `python` command runs. From the folder that
+contains `.venv`, replace the first word in commands like `python image.py` or
+`python -m pip install requests`. Keep the filename and any arguments.
+
+| Terminal | Replace `python` with | Check the installation without an API call |
+| --- | --- | --- |
+| macOS or Linux | `.venv/bin/python` | `.venv/bin/python -m pip show magic_hour` |
+| Windows PowerShell | `.\.venv\Scripts\python.exe` | `.\.venv\Scripts\python.exe -m pip show magic_hour` |
+
+If you see `python: command not found` or `ModuleNotFoundError: No module named 'magic_hour'`,
+run the check above. Look for the SDK version and a `Location` inside your project's `.venv`.
+If the package is missing, [install the SDK](#install-the-sdk) with that same Python.
+
 ## 3. Generate your first output
 
-**What we're doing:** Submit a generation job, wait for Magic Hour to render it, then download the
-result. Choose the example that matches what you want to build:
+Choose one example. With `MAGIC_HOUR_PROJECT_ID` unset, the first run creates a project
+and spends credits. Save the ID as soon as it appears in your terminal.
 
-| Example             | Best for                  | Typical cost                     | Typical wait |
-| :------------------ | :------------------------ | :------------------------------- | :----------- |
-| **Generate image**  | Cheapest first success    | 5 credits                        | 5-30 seconds |
-| **Face swap video** | Our most popular API path | ~200 credits for the sample clip | 2-5 minutes  |
+| Example | What you get | Credit estimate | Typical wait |
+| --- | --- | --- | --- |
+| Generate image | One widescreen image from a prompt | 5 credits | 5–30 seconds |
+| Face swap video | A 6.2-second clip from the sample video | 175 credits | 2–5 minutes |
 
-Use the [AI Image Generator reference](/api-reference/image-projects/ai-image-generator) to check
-exact request fields. To get a finished image, follow these three steps:
-
-1. **Request accepted:** Creating an image returns a project ID and `credits_charged`. This is not
-   a completed image yet.
-2. **Queued or rendering:** [Check the image project's status](/api-reference/image-projects/get-image-details)
-   until it is `complete`, `error`, or `canceled`. The Python and Node.js examples use the SDK
-   to check the project and download the result. The other examples show how to pause between status checks.
-3. **Result ready:** On `complete`, use the returned download URL (or the SDK's downloaded file)
-   and check the charged credits. `error` and `canceled` are terminal states, not download-ready
-   results.
+Each example checks the [image](/api-reference/image-projects/get-image-details) or
+[video](/api-reference/video-projects/get-video-details) project until it finishes or the
+wait times out. On `complete`, check the saved file and the final `credits_charged`.
+On `error` or `canceled`, stop and inspect the project. If the wait or download fails,
+[resume with the saved ID](#resume-an-existing-project).
 
 ### Copy the code and run it
 
@@ -220,11 +234,15 @@ See the [image generation guide](/tools/image/image-generator) for prompt exampl
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if not project_id:
+if project_id == "":
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
+if project_id is None:
     project = client.v1.ai_image_generator.create(
         image_count=1,
         model="z-image-turbo",
@@ -263,7 +281,10 @@ const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
   let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-  if (!projectId) {
+  if (projectId === "") {
+    throw new Error("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.");
+  }
+  if (projectId === undefined) {
     const project = await client.v1.aiImageGenerator.create({
       imageCount: 1,
       model: "z-image-turbo",
@@ -327,8 +348,11 @@ func main() {
 		sdk.WithBearerAuth(os.Getenv("MAGIC_HOUR_API_KEY")),
 		sdk.WithHTTPClient(&http.Client{Timeout: 30 * time.Second}),
 	)
-	projectID := os.Getenv("MAGIC_HOUR_PROJECT_ID")
-	if projectID == "" {
+	projectID, resume := os.LookupEnv("MAGIC_HOUR_PROJECT_ID")
+	if resume && projectID == "" {
+		log.Fatal("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
+	}
+	if !resume {
 		createRes, err := client.V1.AiImageGenerator.Create(ai_image_generator.CreateRequest{
 			ImageCount:  1,
 			Model: nullable.NewValue(types.V1AiImageGeneratorCreateBodyModelEnumZImageTurbo),
@@ -403,51 +427,66 @@ func main() {
 ```
 
 ```rust Rust SDK
-use magic_hour;
-use reqwest;
+use tokio::time::{sleep, timeout, timeout_at, Duration, Instant};
 
 #[tokio::main]
 async fn main() {
     // Use environment variable for security
     let api_key = std::env::var("MAGIC_HOUR_API_KEY")
         .expect("MAGIC_HOUR_API_KEY environment variable not set");
-    let http_client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .expect("Build HTTP client");
     let mut client = magic_hour::Client::default()
-        .with_client(http_client)
         .with_bearer_auth(&api_key);
 
-    let create_res = client
-        .v1()
-        .ai_image_generator()
-        .create(magic_hour::resources::v1::ai_image_generator::CreateRequest {
-            image_count: 1,
-            model: Some(magic_hour::models::V1AiImageGeneratorCreateBodyModelEnum::ZImageTurbo),
-            aspect_ratio: Some(magic_hour::models::V1AiImageGeneratorCreateBodyAspectRatioEnum::Enum169),
-            resolution: Some(magic_hour::models::V1AiImageGeneratorCreateBodyResolutionEnum::Enum640px),
-            style: magic_hour::models::V1AiImageGeneratorCreateBodyStyle {
-                prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'".to_string(),
-                ..Default::default()
-            },
-            ..Default::default()
-        })
-        .await
-        .unwrap();
-    let project_id = create_res.id;
-    let credits_charged = create_res.credits_charged;
-    println!("queued image with id {project_id}, spent {credits_charged} credits");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(180);
-    while std::time::Instant::now() < deadline {
-        let res = client
-            .v1()
-            .image_projects()
-            .get(magic_hour::resources::v1::image_projects::GetRequest {
-                id: project_id.clone(),
-            })
+    let project_id = match std::env::var("MAGIC_HOUR_PROJECT_ID") {
+        Ok(id) if !id.is_empty() => {
+            println!("Checking project {id}");
+            id
+        }
+        Err(std::env::VarError::NotPresent) => {
+            let create_res = timeout(
+                Duration::from_secs(30),
+                client
+                    .v1()
+                    .ai_image_generator()
+                    .create(magic_hour::resources::v1::ai_image_generator::CreateRequest {
+                        image_count: 1,
+                        model: Some(magic_hour::models::V1AiImageGeneratorCreateBodyModelEnum::ZImageTurbo),
+                        aspect_ratio: Some(magic_hour::models::V1AiImageGeneratorCreateBodyAspectRatioEnum::Enum169),
+                        resolution: Some(magic_hour::models::V1AiImageGeneratorCreateBodyResolutionEnum::Enum640px),
+                        style: magic_hour::models::V1AiImageGeneratorCreateBodyStyle {
+                            prompt: "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'".to_string(),
+                            ..Default::default()
+                        },
+                        ..Default::default()
+                    }),
+            )
             .await
-            .unwrap();
+            .expect("Creation timed out. Check My Library before submitting again.")
+            .expect("Creation request failed. Check My Library before submitting again.");
+            let project_id = create_res.id;
+            let credits_charged = create_res.credits_charged;
+            println!("queued image with id {project_id}, spent {credits_charged} credits");
+            project_id
+        }
+        _ => {
+            eprintln!("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.");
+            std::process::exit(1);
+        }
+    };
+    let deadline = Instant::now() + Duration::from_secs(180);
+    while Instant::now() < deadline {
+        let res = timeout_at(
+            deadline.min(Instant::now() + Duration::from_secs(30)),
+            client
+                .v1()
+                .image_projects()
+                .get(magic_hour::resources::v1::image_projects::GetRequest {
+                    id: project_id.clone(),
+                }),
+        )
+        .await
+        .expect("Status check timed out. Resume with the saved project ID.")
+        .expect("Could not read project status");
         match res.status {
             magic_hour::models::V1ImageProjectsGetResponseStatusEnum::Complete => {
                 println!("render complete!");
@@ -457,7 +496,9 @@ async fn main() {
                     .url.clone();
 
                 tokio::task::block_in_place(move || {
-                    let mut response = reqwest::blocking::get(url).unwrap();
+                    let mut response = reqwest::blocking::get(url)
+                        .map_err(reqwest::Error::without_url)
+                        .expect("Download failed. Resume with the saved project ID.");
                     let output_path = "output.png";
                     if response.status().is_success() {
                         let partial_path = format!("{output_path}.{}.part", std::process::id());
@@ -488,7 +529,7 @@ async fn main() {
             }
             _ => {
                 println!("render in progress: {}", res.status);
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                sleep(Duration::from_secs(1)).await;
             }
         }
     }
@@ -515,8 +556,7 @@ STATUS_URL="https://api.magichour.ai/v1/image-projects"
 API_KEY="$MAGIC_HOUR_API_KEY"
 OUTPUT_PATH="output.png"
 
-project_id="${MAGIC_HOUR_PROJECT_ID:-}"
-if [ -z "$project_id" ]; then
+if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
     create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
       --request POST \
       --header "Content-Type: application/json" \
@@ -539,6 +579,7 @@ if [ -z "$project_id" ]; then
 
     echo "queued image with id $project_id, spent $credits_charged credits"
 else
+    project_id="${MAGIC_HOUR_PROJECT_ID:?Set this to a saved ID or unset it to start a new project.}"
     echo "Checking project $project_id"
 fi
 
@@ -589,11 +630,12 @@ file downloaded successfully to output.png
 
 </Tab>
 
-<Tab title="Face swap video (~200 credits)">
+<Tab title="Face swap video (175 credits)">
 
-Swap a face into a video clip. This is our most popular API path. The sample uses a 6.2-second
-segment (`start_seconds` to `end_seconds`). Video pricing is duration-based, so longer clips cost
-more.
+The sample uses seconds 2.3 to 8.5. [Face Swap Video](/tools/video/face-swap-video#pricing)
+rounds 6.2 seconds up to 7 and charges 25 credits per second at the default 480p.
+The [video estimate](/api-reference/video-projects/estimate-video-credits) is **175 credits**
+regardless of the source frame rate.
 
 <CodeGroup>
 
@@ -601,11 +643,15 @@ more.
 from magic_hour import Client
 import os
 
-# Use environment variable for security
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
+client = Client(token=token)
 
 project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if not project_id:
+if project_id == "":
+    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
+if project_id is None:
     project = client.v1.face_swap.create(
         name="Swap Tom Cruise into Iron Man scene",
         assets={
@@ -645,7 +691,10 @@ const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
 
 async function main() {
   let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-  if (!projectId) {
+  if (projectId === "") {
+    throw new Error("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.");
+  }
+  if (projectId === undefined) {
     const project = await client.v1.faceSwap.create({
       name: "Swap Tom Cruise into Iron Man scene",
       assets: {
@@ -710,8 +759,11 @@ func main() {
 		sdk.WithBearerAuth(os.Getenv("MAGIC_HOUR_API_KEY")),
 		sdk.WithHTTPClient(&http.Client{Timeout: 30 * time.Second}),
 	)
-	projectID := os.Getenv("MAGIC_HOUR_PROJECT_ID")
-	if projectID == "" {
+	projectID, resume := os.LookupEnv("MAGIC_HOUR_PROJECT_ID")
+	if resume && projectID == "" {
+		log.Fatal("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
+	}
+	if !resume {
 		createRes, err := client.V1.FaceSwap.Create(face_swap.CreateRequest{
 			Name: nullable.NewValue("Swap Tom Cruise into Iron Man scene"),
 			Assets: types.V1FaceSwapCreateBodyAssets{
@@ -727,7 +779,7 @@ func main() {
 		}
 
 		projectID = createRes.Id
-		fmt.Printf("queued video with id %s, spent %d estimated credits. The final charge is available after rendering.\n", createRes.Id, createRes.CreditsCharged)
+		fmt.Printf("queued video with id %s, spent %d credits.\n", createRes.Id, createRes.CreditsCharged)
 	} else {
 		fmt.Printf("Checking project %s\n", projectID)
 	}
@@ -786,57 +838,72 @@ func main() {
 ```
 
 ```rust Rust SDK
-use magic_hour;
-use reqwest;
+use tokio::time::{sleep, timeout, timeout_at, Duration, Instant};
 
 #[tokio::main]
 async fn main() {
     // Use environment variable for security
     let api_key = std::env::var("MAGIC_HOUR_API_KEY")
         .expect("MAGIC_HOUR_API_KEY environment variable not set");
-    let http_client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .expect("Build HTTP client");
     let mut client = magic_hour::Client::default()
-        .with_client(http_client)
         .with_bearer_auth(&api_key);
 
-    let create_res = client
-        .v1()
-        .face_swap()
-        .create(magic_hour::resources::v1::face_swap::CreateRequest {
-            name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
-            assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
-                image_file_path: Some(
-                    "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
-                ),
-                video_file_path: Some(
-                    "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
-                ),
-                video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
-                ..Default::default()
-            },
-            start_seconds: 2.3,
-            end_seconds: 8.5,
-            ..Default::default()
-        })
-        .await
-        .unwrap();
-    let project_id = create_res.id;
-    let credits_charged = create_res.credits_charged;
-    println!("queued face swap video with id {project_id}, spent {credits_charged} estimated credits. The final charge is available after rendering.");
-
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(600);
-    while std::time::Instant::now() < deadline {
-        let res = client
-            .v1()
-            .video_projects()
-            .get(magic_hour::resources::v1::video_projects::GetRequest {
-                id: project_id.clone(),
-            })
+    let project_id = match std::env::var("MAGIC_HOUR_PROJECT_ID") {
+        Ok(id) if !id.is_empty() => {
+            println!("Checking project {id}");
+            id
+        }
+        Err(std::env::VarError::NotPresent) => {
+            let create_res = timeout(
+                Duration::from_secs(30),
+                client
+                    .v1()
+                    .face_swap()
+                    .create(magic_hour::resources::v1::face_swap::CreateRequest {
+                        name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
+                        assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
+                            image_file_path: Some(
+                                "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
+                            ),
+                            video_file_path: Some(
+                                "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
+                            ),
+                            video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
+                            ..Default::default()
+                        },
+                        start_seconds: 2.3,
+                        end_seconds: 8.5,
+                        ..Default::default()
+                    }),
+            )
             .await
-            .unwrap();
+            .expect("Creation timed out. Check My Library before submitting again.")
+            .expect("Creation request failed. Check My Library before submitting again.");
+            let project_id = create_res.id;
+            let credits_charged = create_res.credits_charged;
+            println!("queued face swap video with id {project_id}, spent {credits_charged} credits.");
+            project_id
+        }
+        _ => {
+            eprintln!("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.");
+            std::process::exit(1);
+        }
+    };
+
+    let deadline = Instant::now() + Duration::from_secs(600);
+    while Instant::now() < deadline {
+        let res = timeout_at(
+            deadline.min(Instant::now() + Duration::from_secs(30)),
+            client
+                .v1()
+                .video_projects()
+                .get(magic_hour::resources::v1::video_projects::GetRequest {
+                    id: project_id.clone(),
+                }),
+        )
+        .await
+        .expect("Status check timed out. Resume with the saved project ID.")
+        .expect("Could not read project status");
         match res.status {
             magic_hour::models::V1VideoProjectsGetResponseStatusEnum::Complete => {
                 println!(
@@ -849,7 +916,9 @@ async fn main() {
                     .url.clone();
 
                 tokio::task::block_in_place(move || {
-                    let mut response = reqwest::blocking::get(url).unwrap();
+                    let mut response = reqwest::blocking::get(url)
+                        .map_err(reqwest::Error::without_url)
+                        .expect("Download failed. Resume with the saved project ID.");
                     let output_path = "output.mp4";
                     if response.status().is_success() {
                         let partial_path = format!("{output_path}.{}.part", std::process::id());
@@ -880,7 +949,7 @@ async fn main() {
             }
             _ => {
                 println!("render in progress: {}", res.status);
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                sleep(Duration::from_secs(1)).await;
             }
         }
     }
@@ -907,8 +976,7 @@ STATUS_URL="https://api.magichour.ai/v1/video-projects"
 API_KEY="$MAGIC_HOUR_API_KEY"
 OUTPUT_PATH="output.mp4"
 
-project_id="${MAGIC_HOUR_PROJECT_ID:-}"
-if [ -z "$project_id" ]; then
+if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
     create_response=$(curl --fail-with-body -sS --max-time 30 "$URL" \
       --request POST \
       --header "Content-Type: application/json" \
@@ -930,8 +998,9 @@ if [ -z "$project_id" ]; then
     project_id=$(echo "$create_response" | jq -er '.id')
     credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
 
-    echo "queued face swap video with id $project_id, spent $credits_charged estimated credits. The final charge is available after rendering."
+    echo "queued face swap video with id $project_id, spent $credits_charged credits."
 else
+    project_id="${MAGIC_HOUR_PROJECT_ID:?Set this to a saved ID or unset it to start a new project.}"
     echo "Checking project $project_id"
 fi
 
@@ -968,11 +1037,10 @@ exit 1
 
 </CodeGroup>
 
-**Expected output for Python and Node.js:**
-
-```
-Saved outputs for project clx1234567890. This project used 186 credits. Files: ['./output.mp4']
-```
+Python and Node.js print the project ID, final credit charge and saved file path.
+Go, Rust and cURL save the clip as `output.mp4`. To check the final charge for any
+example, read `credits_charged` from [Get Video Details](/api-reference/video-projects/get-video-details)
+after the project is complete.
 
 </Tab>
 
@@ -1011,20 +1079,55 @@ bash generate.sh
 
 </CodeGroup>
 
-If a Python, Node.js, Go, or cURL example stops after printing a project ID, set
-`MAGIC_HOUR_PROJECT_ID` to that ID and run the same example again. It checks the existing project
-and downloads the result when it is ready. Clear the variable before starting a new project.
+### Resume an existing project
 
-For Rust, use the printed ID with [Get Image Details](/api-reference/image-projects/get-image-details)
-or [Get Video Details](/api-reference/video-projects/get-video-details). If the create request times
-out before it returns an ID, check your [library](https://magichour.ai/my-library). For production integrations,
-[use an idempotency key for safe retries](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-when you first submit the request.
+If the example stopped after printing a project ID, use the same account and the same
+example tab. Replace `PROJECT_ID` below with the saved ID, then rerun the original command
+in that terminal. This works for Python, Node.js, Go, Rust and cURL.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+export MAGIC_HOUR_PROJECT_ID="PROJECT_ID"
+```
+
+```powershell PowerShell
+$env:MAGIC_HOUR_PROJECT_ID = "PROJECT_ID"
+```
+
+```cmd Windows Command Prompt
+set "MAGIC_HOUR_PROJECT_ID=PROJECT_ID"
+```
+
+</CodeGroup>
+
+The example checks the existing ID and downloads the result when ready. Changing the
+prompt or inputs has no effect while that ID is set. Go, Rust and cURL write to
+`output.png` or `output.mp4`, so move any earlier file you want to keep first.
+
+To start a **new paid generation**, remove the variable with `unset MAGIC_HOUR_PROJECT_ID`
+in Bash or Zsh, `Remove-Item Env:MAGIC_HOUR_PROJECT_ID` in PowerShell, or
+`set "MAGIC_HOUR_PROJECT_ID="` in Command Prompt. The examples stop if they receive an
+empty value.
+
+If the first submission stopped **before you received an ID**, the project may still
+have been accepted. Check [My Library](https://magichour.ai/my-library) before submitting
+again. In a production app,
+[save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+before sending the first request so you can retry it safely.
 
 ## Generate from your terminal
 
-Install `mh` using the [CLI installation instructions](https://github.com/magichourhq/magic-hour-cli#install)
-for macOS, Linux, or Windows. Then sign in through your browser and check your account and credits:
+[Install the Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli#install)
+on macOS, Linux or Windows. First, preview the image request locally. You don't need a key
+or credits for this step.
+
+```sh wrap
+mh image generate --prompt "A mountain landscape at sunrise" --model z-image-turbo --resolution 640px --count 1 --dry-run
+```
+
+Check that the preview shows `/v1/ai-image-generator` and `"image_count": 1`.
+When you're ready to generate, sign in through your browser and check your account and credits.
 
 ```sh
 mh login
@@ -1032,44 +1135,49 @@ mh whoami
 ```
 
 <Warning>
-  Each generation creates a new project and uses credits. The command below requests one
-  `z-image-turbo` image at `640px`, currently 5 credits. Check your balance before running it.
-  Stopping the command does not cancel a submitted project.
+  `mh image generate` creates a new project even if you set `MAGIC_HOUR_PROJECT_ID`.
+  The command below costs 5 credits. Stopping it does not cancel a submitted project.
 </Warning>
 
-```sh
+Run the same command without `--dry-run` to create the image. To get its ID immediately,
+add `--no-wait` to the command below.
+
+```sh wrap
 mh image generate --prompt "A mountain landscape at sunrise" --model z-image-turbo --resolution 640px --count 1
 ```
 
-The CLI waits for completion, downloads the image into your current directory, and prints its
-path and project ID. No SDK project or manual polling loop is needed.
+By default the CLI waits for completion, downloads the image into your current directory
+and prints the file path and project ID.
 
-If waiting or downloading is interrupted, keep the project ID printed by the CLI. Recover the
-same project instead of running the generation command again:
+### Resume a CLI image
+
+If you have an image ID, replace `PROJECT_ID` below with that ID. These commands work
+after `--no-wait` or an interruption during the wait or download.
 
 ```sh
 mh image wait PROJECT_ID
 mh image download PROJECT_ID
 ```
 
-Replace `PROJECT_ID` with your existing image project ID. These commands do not create another
-generation. An errored or canceled project cannot be resumed this way. If creation times out
-before returning an ID, check Images in your [Library](https://magichour.ai/my-library) before retrying.
+These commands read the same project. An errored or canceled project cannot be resumed.
+If the submission stopped before you received an ID,
+[find the image project ID in My Library](/integration/project-errors#find-a-project-id-in-my-library)
+before retrying.
 
 If the download stopped after saving some files, create a new empty directory and run
 `mh image download PROJECT_ID --output RECOVERY_DIR` with that directory's path.
+For video and audio, see [Download a project by ID](/get-started/cli#download-a-project-by-id).
 
 ## Troubleshooting
 
 ### Common Issues
 
-**FileNotFoundError when using a custom `download_directory`**
+**Downloads to a custom folder**
 
-The SDK saves outputs into `download_directory` but does **not** create the folder for you. The default (`"."`) always works. If you point it at a folder that doesn't exist yet (e.g. `"outputs"`), create it first:
-
-```bash
-mkdir outputs
-```
+The current Python and Node.js SDKs create missing folders when they save outputs. Set
+`download_directory` in Python or `downloadDirectory` in Node.js to a path your process can write
+to. If an older Python SDK raises `FileNotFoundError`, upgrade it or create the folder before
+downloading.
 
 **Error: MAGIC_HOUR_API_KEY environment variable not set**
 
@@ -1079,7 +1187,8 @@ Authentication guide for platform-specific setup steps.
 
 ### HTTP Error Codes
 
-If you encounter HTTP errors, here's what they mean:
+If you have a project ID and received `status: "error"`, [check the project error code](/integration/project-errors).
+Use this table when the HTTP request itself failed.
 
 | Error Code | Meaning               | Solution                                                                                                                                   |
 | :--------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1093,7 +1202,7 @@ If you encounter HTTP errors, here's what they mean:
 For a `402`, use the response's structured `code` to choose the next step.
 
 - If you get `insufficient_credits`, check `credits_required`, `credits_available`, and
-  `credit_shortfall` when present. On Image-to-Video, `next_action.type` can be `check_balance`
+  `credit_shortfall` when present. For video, image, or audio creation, `next_action.type` can be `check_balance`
   while Auto Reload is processing. Wait for [Get account details](/api-reference/account/get-account-details)
   to show enough credits before resubmitting. If no refill is pending, follow the reported next
   action when present, [buy a credit pack](https://magichour.ai/pricing?ref=docs-quickstart-402#credit-pack),

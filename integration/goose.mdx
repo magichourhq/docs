@@ -40,7 +40,8 @@ a recipe. The permission rule below denies the built-in skill-loading tool for t
 ## Add the read-only recipe
 
 Save this as `magic-hour.yaml` in your working directory. Replace `YOUR_PROJECT_ID` with
-an existing image project ID; keep the API key out of the recipe and prompt.
+an [existing image project ID](/integration/project-errors#find-a-project-id-in-my-library).
+Keep the API key out of the recipe and prompt.
 
 ```yaml
 version: "1.0.0"
@@ -117,6 +118,10 @@ Check the native invocation of `magichour__get_image_project` and its successful
 tool result. Confirm that the returned ID matches your project and that the agent's final
 status matches the tool result. A model-written `complete` without a successful tool result
 does not prove that Magic Hour was contacted.
+
+Once the tool returns `complete`, use the [Magic Hour CLI](/get-started/cli#download-a-project-by-id)
+with the same account. Run `mh image download YOUR_PROJECT_ID` in your terminal with the
+ID you checked. You can leave the Goose recipe limited to the lookup tool.
 
 If authorization fails, check that the Goose process inherited `MAGIC_HOUR_API_KEY` and that
 the project belongs to that key's account. Successful public tool discovery alone does not
