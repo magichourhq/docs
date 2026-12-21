@@ -1,15 +1,16 @@
 ---
 title: LangChain4j
-description: Check Magic Hour API access and recover a saved image through LangChain4j's native Java MCP client.
+description: Use Java and LangChain4j to check a Magic Hour API key without a project ID, read image status or download the first image from an existing job.
 ---
 
-Connect LangChain4j's native `McpClient` to Magic Hour and download an image you already
-created. This Java example calls tools directly without a language model, provider API key,
-new generation, or additional Magic Hour generation credits.
+Start with [an account check](#verify-access) if you don't have a project ID.
+If you already created an image, [check its status and save it](#retrieve-and-download-a-saved-image).
+The Java example calls Magic Hour MCP directly without running a language model
+or spending generation credits.
 
 ## Install and configure
 
-Requires Java 17+ and Maven. Download
+Use JDK 17 or later and Maven. Download
 [pom.xml](https://raw.githubusercontent.com/magichourhq/docs/main/examples/langchain4j/pom.xml)
 and [MagicHour.java](https://raw.githubusercontent.com/magichourhq/docs/main/examples/langchain4j/src/main/java/MagicHour.java),
 preserving this layout:
@@ -20,9 +21,8 @@ langchain4j/
   src/main/java/MagicHour.java
 ```
 
-The example pins `langchain4j-mcp` to `1.22.0-beta32` and uses its native
-`DefaultMcpClient` and `StreamableHttpMcpTransport`. Jackson `2.22.1` parses the
-native tool result's JSON text; it matches the released SDK's own dependency version.
+The example uses LangChain4j's `DefaultMcpClient` and `StreamableHttpMcpTransport`.
+Use the versions pinned in `pom.xml`, including Jackson Databind for parsing tool results.
 
 Provide a [Magic Hour API key](https://magichour.ai/developer?tab=api-keys) through your
 server-side secret manager as `MAGIC_HOUR_API_KEY`. Keep the key, account data, saved
@@ -30,31 +30,41 @@ project IDs, and temporary download URLs private.
 
 ## Verify access
 
-From the example directory:
+From the directory containing `pom.xml`, run the account command. It needs
+`MAGIC_HOUR_API_KEY` but no image project ID.
 
 ```bash
 mvn -q compile exec:java -Dexec.args="account"
 ```
 
-Discovery is public. The account command checks actual API authorization and prints only
-an authorization flag and discovered tool count, without exposing account fields.
+Look for `"authenticated":true`. The command checks the key with `get_account_info`.
+The tool count can change. Discovery alone doesn't verify your key.
 
 ## Retrieve and download a saved image
 
-Use an image project ID returned by a previously accepted Magic Hour creation:
+Replace `YOUR_SAVED_IMAGE_PROJECT_ID` with the `id` from the creation response or
+[copy it from My Library](/integration/project-errors#find-a-project-id-in-my-library).
 
 ```bash
 mvn -q compile exec:java -Dexec.args="get YOUR_SAVED_IMAGE_PROJECT_ID"
+```
+
+Check the returned `id` and `status`. The credits shown belong to the original job.
+For `queued` or `rendering`, run `get` again later with the same ID.
+For `complete`, download the first image into the current directory.
+
+```bash
 mvn -q compile exec:java -Dexec.args="download YOUR_SAVED_IMAGE_PROJECT_ID recovered.png"
 ```
 
-The retrieval command reports the project's ID, status, and charged credits. Downloading
-requires `complete` status. If it is still queued or rendering, retry retrieval later with
-that same ID. Neither command creates a replacement project.
+The command prints `saved` and `bytes` after it writes the file. It keeps the signed
+URL intact and sends no API key to storage. If the request fails, it removes the
+temporary file. Run `download` again with the same ID to get a fresh link.
 
-The download command preserves the exact signed URL and its query string. Its separate
-storage request does not receive your Magic Hour authorization header. It writes through a
-temporary file, preserves an existing output, and removes its temporary file after failure.
+- **Output exists.** Choose another filename. The command leaves the existing file intact.
+- **Several images.** The Java example saves only `downloads[0]`. To save all available
+  outputs, [use the download scripts](/integration/inputs-and-outputs#streaming-downloads)
+  with the same project ID.
 
 ## Native client behavior
 

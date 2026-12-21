@@ -72,10 +72,14 @@ image through MCP in Node.js. Each guide separates checking status from saving t
 
 ### Java
 
-Both Java examples use Maven and Java 17 or later. For a status check through
-[Spring AI](/integration/spring-ai), set `MAGIC_HOUR_IMAGE_PROJECT_ID`.
-With [LangChain4j](/integration/langchain4j#retrieve-and-download-a-saved-image), pass the
-image ID to `get` or `download`.
+Choose a Java MCP client for your task. Both examples use Maven and JDK 17 or
+later. Neither calls a language model or creates a new image.
+
+- **No image ID yet.** [Verify your key with LangChain4j](/integration/langchain4j#verify-access).
+- **Check an existing image.** [Spring AI](/integration/spring-ai) reads
+  `MAGIC_HOUR_IMAGE_PROJECT_ID` and prints the project's status.
+- **Save an image from Java.** [LangChain4j](/integration/langchain4j#retrieve-and-download-a-saved-image)
+  takes the image ID as an argument to `get` or `download`.
 
 ### Go
 
