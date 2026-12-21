@@ -9,7 +9,7 @@ once, then ask for an image, video, music, or speech result in plain English. Th
 starts jobs, waits for renders, and returns the finished files.
 
 - **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude) or the [Cursor plugin](/integration/agent-plugins#cursor). You don’t need to create an API key.
-- **Use an API key** for [Claude Code](#claude-code), [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent) or [Manus](#manus).
+- **Use an API key** for [Claude Code](#claude-code), [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent), [Manus](#manus) or [another assistant](#connect-a-client).
 
 [Check your connection](#verify-api-access-before-generating) without spending credits. Then [make your first image](#try-a-first-request),
 [animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
@@ -54,8 +54,8 @@ Magic Hour web app.
 
 ## Before you connect
 
-For [ChatGPT](#chatgpt), [Claude](#claude) and the [Cursor marketplace plugin](/integration/agent-plugins#cursor),
-sign in to Magic Hour when prompted. For the bearer token setup in Claude Code, Codex CLI, Hermes Agent or Manus,
+For ChatGPT, Claude or the Cursor marketplace plugin, [skip to your client](#connect-a-client)
+and sign in when prompted. For the other setups,
 [get a Magic Hour API key](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp&utm_source=docs&utm_medium=referral&utm_campaign=mcp).
 Custom clients need to support remote Streamable HTTP MCP servers.
 
@@ -91,6 +91,21 @@ $env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
 Launch your client from this terminal. Set the variable again when you open a new shell.
 
 ## Connect a client
+
+Choose your assistant to see the setup steps. The API key format depends on the field.
+
+- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude) or the
+  [Cursor plugin](/integration/agent-plugins#cursor). You don't need to create an API key.
+- **Set `MAGIC_HOUR_API_KEY`** for [Claude Code](#claude-code), [Codex CLI](#codex-cli),
+  [Hermes Agent](#hermes-agent) or [Goose](/integration/goose).
+- **Enter just the key** in the **API Key** field in [Open WebUI](/integration/open-webui)
+  or [LobeHub](/integration/lobehub). The app adds the `Bearer ` prefix.
+- **Use `Bearer YOUR_MAGIC_HOUR_API_KEY`** for the `Authorization` header in
+  [Manus](#manus) or [AnythingLLM](/integration/anythingllm). Replace only the key.
+  AnythingLLM sends environment variable references in that header as literal text.
+
+Keep keys out of chat messages. If other people can use your connection, review
+who can run its tools and spend your credits before enabling generation.
 
 ### ChatGPT
 
@@ -220,9 +235,14 @@ media to Magic Hour and spends Magic Hour credits; only send inputs authorized f
 
 ## Verify API access before generating
 
-Use `get_account_info` to confirm API access, then check eligibility for the
-intended generation. A client can show `Connected`, list tools or receive `pong` with
-an invalid key. A successful account read confirms authorization.
+A client can show `Connected`, list tools or receive `pong` with an invalid key.
+Use one of these read-only checks before generating media.
+
+- **Account access.** Ask the assistant to call `get_account_info` and confirm
+  whether it succeeded. Check eligibility for the intended generation separately.
+- **Image lookup only.** If you've limited your assistant to `get_image_project`,
+  [look up an image you already own](#reopen-an-existing-mcp-project). Check that the
+  tool returned the matching ID and status. You can leave creation tools disabled.
 
 `Authentication required` means the bearer token is missing. An account `401` means
 authorization failed. Check the key and the environment that launched the agent before
@@ -463,7 +483,11 @@ silently change a user-selected model.
 
 ## Troubleshooting
 
-- **Tools do not appear:** Restart the client after adding the server, then call `get_account_info`.
+- **A tool is missing.** Check the server URL and refresh the tool list. The
+  [core profile](/integration/mcp-tools#use-a-smaller-tool-list) omits `get_image_project`
+  and credit estimates. Use `https://mcp.magichour.ai/` for the full list.
+  Check your client's filters and look for the tool name with its client prefix,
+  such as `magichour__get_image_project` in the [Goose recipe](/integration/goose#add-the-read-only-recipe).
 - **Too many tools for the context window.** [Try a smaller tool list](/integration/mcp-tools#use-a-smaller-tool-list)
   in clients that support the core profile.
 - **Authentication fails.** For Claude, ChatGPT or the Cursor marketplace plugin, reconnect,
