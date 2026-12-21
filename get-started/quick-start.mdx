@@ -30,7 +30,8 @@ description: "Generate and download your first Magic Hour image in the browser, 
   </Card>
 </CardGroup>
 
-Prefer your terminal? [Use the CLI](#generate-from-your-terminal) to generate and download an image without writing SDK code.
+Prefer your terminal? [Preview an image request](#generate-from-your-terminal) without a key
+or [estimate a video with the CLI](/get-started/cli#estimate-credits-in-the-cli).
 
 Already have a project ID? [Resume the SDK or cURL example](#resume-an-existing-project)
 or [download your image with the CLI](#resume-a-cli-image) without starting a new generation.
@@ -1117,8 +1118,16 @@ before sending the first request so you can retry it safely.
 
 ## Generate from your terminal
 
-Install `mh` using the [CLI installation instructions](https://github.com/magichourhq/magic-hour-cli#install)
-for macOS, Linux, or Windows. Sign in through your browser and check your account and credits.
+[Install the Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli#install)
+on macOS, Linux or Windows. First, preview the image request locally. You don't need a key
+or credits for this step.
+
+```sh wrap
+mh image generate --prompt "A mountain landscape at sunrise" --model z-image-turbo --resolution 640px --count 1 --dry-run
+```
+
+Check that the preview shows `/v1/ai-image-generator` and `"image_count": 1`.
+When you're ready to generate, sign in through your browser and check your account and credits.
 
 ```sh
 mh login
@@ -1130,10 +1139,10 @@ mh whoami
   The command below costs 5 credits. Stopping it does not cancel a submitted project.
 </Warning>
 
-To preview the request without calling the API, add `--dry-run` to the command. To submit
-the job and get its ID immediately, use `--no-wait` instead.
+Run the same command without `--dry-run` to create the image. To get its ID immediately,
+add `--no-wait` to the command below.
 
-```sh
+```sh wrap
 mh image generate --prompt "A mountain landscape at sunrise" --model z-image-turbo --resolution 640px --count 1
 ```
 
@@ -1156,6 +1165,7 @@ If the submission stopped before you received an ID, check Images in
 
 If the download stopped after saving some files, create a new empty directory and run
 `mh image download PROJECT_ID --output RECOVERY_DIR` with that directory's path.
+For video and audio, see [Download a project by ID](/get-started/cli#download-a-project-by-id).
 
 ## Troubleshooting
 
