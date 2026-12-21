@@ -1,14 +1,17 @@
 ---
 title: MCP tools and credit estimates
 sidebarTitle: MCP tools and credits
-description: Find the Magic Hour MCP creation tool and estimate inputs for a video, image or audio job. Check prices before you generate and retrieve the result by ID.
+description: Match Magic Hour MCP tools to credit estimates, check a shortfall in ChatGPT and recover a project by ID.
 ---
 
 [Connect the creation MCP](/integration/model-context-protocol#connect-a-client), then look up a
 [video](#video-mcp-tools), [image](#image-mcp-tools) or [audio](#audio-mcp-tools) tool.
-To reuse existing footage, [edit a finished video without spending credits](#edit-a-finished-video-without-spending-credits).
-If you've already submitted a job, [reopen it by ID](/integration/model-context-protocol#reopen-an-existing-mcp-project).
-Calling the creation tool again can spend credits a second time.
+
+- **Credit or plan error?** [Check the shortfall](#when-mcp-reports-insufficient-credits)
+  or [look up a plan limit](#why-can-a-request-fail-with-credits-left).
+- **Already have a project ID?** [Reopen it](/integration/model-context-protocol#reopen-an-existing-mcp-project).
+  Calling the creation tool again can spend credits a second time.
+- **Have finished clips?** [Edit a video without spending credits](#edit-a-finished-video-without-spending-credits).
 
 ## Plan a workflow without creating media
 
@@ -206,6 +209,58 @@ In `add_picture_to_video`, set `id` to the video project ID and `image_id` to th
 If the image project has multiple outputs, `output_index: 1` selects the first.
 Use `start_seconds` and `end_seconds` to limit when the logo appears. Omit both to
 show it throughout the video.
+
+## When MCP reports insufficient credits
+
+If a Magic Hour tool returns `insufficient_credits`, that request didn't start a job
+or spend generation credits. Keep the original files and settings.
+If you lost the response instead, [check whether the job started](/integration/model-context-protocol#recover-a-timed-out-mcp-request)
+before submitting again.
+
+1. Look for `error.credits_required` (the full cost) and `error.credit_shortfall`
+   (the amount missing). If the cost is missing, [estimate the same request](#estimate-a-job-before-creating-it).
+2. Call `get_account_info` on the connected account. Compare `credits` with the **full cost**.
+   If `auto_reload.status` is `auto_reload_pending`, wait and check again.
+   For `payment_failed` or `spending_limit_reached`, [check Auto Reload](/billing/overview#auto-reload).
+3. If the balance is still short, ask the assistant to price an alternative.
+   Approve any change to duration, model or resolution before generating.
+
+### Check your balance in ChatGPT
+
+On the Magic Hour card, **View plans** opens pricing. **Check balance** reads the connected
+account without buying credits or restarting your job. If you added credits, check the
+balance in the same chat. For a video, you can also ask the assistant directly.
+
+```text wrap
+Check whether my original request fits my balance and model access.
+If I'm short, price one shorter video with the same model and settings.
+Tell me the duration and cost. Don't buy credits or generate anything.
+```
+
+Once the account can run the request, tell the assistant when to submit it.
+
+### Credit pack checkout in other MCP clients
+
+If your client lists `create_credit_checkout`, it can return a link for a
+[one-time credit pack purchase](/billing/overview#credit-packs) on the connected account.
+ChatGPT doesn't offer this tool.
+
+Pass `credit_shortfall` from the refusal to suggest a quantity, or `pack_count` for a
+specific number of packs. If both are present, the tool uses `pack_count`. Use the returned
+`checkout_url` unchanged. Creating the link doesn't charge you. Review the quantity and
+total before completing checkout in your browser.
+
+### Why can a request fail with credits left?
+
+- `plan_upgrade_required` means a setting such as the model, resolution or duration
+  exceeds the account's access. Check the reported limit and [supported settings](/billing/resolution-limits).
+- `subscription_required` means the requested feature needs a subscription.
+  A credit pack doesn't start one.
+
+The `tier` field from `get_account_info` describes the subscription. It can still say `free` after a
+qualifying pack purchase or successful Auto Reload unlocks Creator-level models and
+resolutions on supported tools. Check the [specific model](/api-reference/models)
+and request settings before you retry.
 
 ## Use a smaller tool list
 
