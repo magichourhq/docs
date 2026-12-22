@@ -229,6 +229,24 @@ Use a lowercase extension without the dot.
 If the client can't send bytes, [upload with an SDK](/integration/inputs-and-outputs#sdk-upload-simplified)
 using the same account. The hosted server can't read a path on your computer.
 
+### Allow uploads from Claude
+
+Claude Cowork and Claude Code on the web can block sites that aren't on an allowed list. If an
+upload fails with `403` or `host_not_allowed`, allow `videos.magichour.ai`.
+
+- **[Claude Cowork](https://claude.com/docs/cowork/guide/network-access):** Open
+  **Settings → Capabilities** and turn on **Use the internet while making files**. Select **Manage**
+  next to **Allowed websites**, then **Add a website**.
+- **[Claude Code on the web](https://code.claude.com/docs/en/cloud-environments#network-access):**
+  Open the **⋯** menu after the session title and select **Edit environment**. Set
+  **Network access** to **Limited** and add the site to **Allowed domains**. Save your changes.
+
+Then ask Claude to try the upload again. On a Team or Enterprise plan, your admin may need to
+change this setting.
+
+If you can't change the setting, such as on Claude's Free plan, give Claude a
+[direct file URL](/integration/inputs-and-outputs#input-files) that ends in the file extension.
+
 ## Choose a voice for speech
 
 Use `voices_list` to preview preset voices. Use `list_saved_items` to find recordings
