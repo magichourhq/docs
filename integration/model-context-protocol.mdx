@@ -9,8 +9,8 @@ assistants create and edit media through Magic Hour's API-backed tools. Connect 
 once, then ask for an image, video, music, or speech result in plain English. The assistant selects tools,
 starts jobs, waits for renders, and returns the finished files.
 
-- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude) or the [Cursor plugin](/integration/agent-plugins#cursor). You don’t need to create an API key.
-- **Use an API key** for [Claude Code](#claude-code), [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent), [Manus](#manus) or [another assistant](#connect-a-client).
+- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code), [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent) or the [Cursor plugin](/integration/agent-plugins#cursor). You don’t need to create an API key.
+- **Use an API key** for [Manus](#manus), [another assistant](#connect-a-client) or a [terminal without a browser](#set-an-api-key-in-your-shell).
 
 [Check your connection](#verify-api-access-before-generating) without spending credits. Then [make your first image](#try-a-first-request),
 [animate a product photo](#animate-a-product-photo), [make the next shot](#make-the-next-shot),
@@ -56,8 +56,8 @@ Magic Hour web app.
 
 ## Before you connect
 
-For ChatGPT, Claude or the Cursor marketplace plugin, [skip to your client](#connect-a-client)
-and sign in when prompted. For the other setups,
+For ChatGPT, Claude, Claude Code, Codex CLI, Hermes Agent or the Cursor marketplace plugin,
+[skip to your client](#connect-a-client) and sign in when prompted. For the other setups,
 [get a Magic Hour API key](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp&utm_source=docs&utm_medium=referral&utm_campaign=mcp).
 Custom clients need to support remote Streamable HTTP MCP servers.
 
@@ -70,36 +70,15 @@ Each generation still uses credits. For prepaid Kling 3.0 use, compare the
 Creator, Pro and Business, with upfront payments and full-use cost assumptions. Keep your API key
 private and never commit it to source control.
 
-### Set an API key in your shell
-
-For Claude Code, Codex CLI or Hermes Agent, open a private terminal. If your secret manager
-already sets `MAGIC_HOUR_API_KEY`, [connect your client](#connect-a-client). Otherwise,
-run the command for your shell and enter your key at the prompt. Your input stays hidden.
-
-<CodeGroup>
-
-```bash Bash or Zsh wrap
-printf 'Magic Hour key: '
-read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
-```
-
-```powershell PowerShell wrap
-$key = Read-Host "Magic Hour API key" -AsSecureString
-$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
-```
-
-</CodeGroup>
-
-Launch your client from this terminal. Set the variable again when you open a new shell.
-
 ## Connect a client
 
 Choose your assistant to see the setup steps. The API key format depends on the field.
 
-- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude) or the
+- **Sign in with Magic Hour** in [ChatGPT](#chatgpt), [Claude](#claude), [Claude Code](#claude-code),
+  [Codex CLI](#codex-cli), [Hermes Agent](#hermes-agent) or the
   [Cursor plugin](/integration/agent-plugins#cursor). You don't need to create an API key.
-- **Set `MAGIC_HOUR_API_KEY`** for [Claude Code](#claude-code), [Codex CLI](#codex-cli),
-  [Hermes Agent](#hermes-agent) or [Goose](/integration/goose).
+- **Set `MAGIC_HOUR_API_KEY`** for [Goose](/integration/goose) or to
+  [use Claude Code, Codex CLI or Hermes Agent without a browser](#set-an-api-key-in-your-shell).
 - **Enter just the key** in the **API Key** field in [Open WebUI](/integration/open-webui)
   or [LobeHub](/integration/lobehub). The app adds the `Bearer ` prefix.
 - **Use `Bearer YOUR_MAGIC_HOUR_API_KEY`** for the `Authorization` header in
@@ -171,32 +150,37 @@ Magic Hour creates a **Claude connector** key automatically.
 
 ### Claude Code
 
-[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell). If you previously pasted a key into
-the user-level `magic-hour` entry, run `claude mcp remove --scope user magic-hour` before
-adding it again. [Rotate the key](/get-started/authentication#rotating-api-keys) if it was exposed.
-
-In Bash, Zsh or PowerShell, keep the single quotes and the variable name exactly as shown.
-Claude Code saves the variable reference and reads the key from its environment.
+Add the hosted server, then sign in.
 
 ```bash wrap
-claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header 'Authorization: Bearer ${MAGIC_HOUR_API_KEY}'
+claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/
+claude mcp login magic-hour
 ```
 
-Run `claude mcp list` and check for missing environment variables. Start Claude Code
-from the same shell and ask it to call `get_account_info` to [check access](#verify-api-access-before-generating) without generating media.
+Your browser opens Magic Hour. Check the email and [permissions](#review-mcp-connector-permissions),
+then approve the connection. Start Claude Code and ask it to call `get_account_info` to
+[check access](#verify-api-access-before-generating) without generating media.
+
+**Already connected with an API key?** Claude Code reports that `magic-hour` already exists.
+Run `claude mcp remove --scope user magic-hour`, then run both commands again.
+
+**Working over SSH?** Run `claude mcp login --no-browser magic-hour`. Open the link on your
+computer and paste the redirect URL back when prompted.
 
 ### Codex CLI
 
-[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell), then add the hosted server and
-check the saved configuration.
+Add the hosted server. Codex starts the sign-in for you.
 
 ```bash wrap
-codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var MAGIC_HOUR_API_KEY
-codex mcp get magic-hour
+codex mcp add magic-hour --url https://mcp.magichour.ai/
 ```
 
-Check that `bearer_token_env_var` is `MAGIC_HOUR_API_KEY`. Start Codex from the same
-shell and ask it to call `get_account_info` to [check access](#verify-api-access-before-generating) without generating media.
+Your browser opens Magic Hour. Check the email and [permissions](#review-mcp-connector-permissions),
+then approve the connection. Start Codex and ask it to call `get_account_info` to
+[check access](#verify-api-access-before-generating) without generating media.
+
+If you connected with an API key before, this command replaces that setup. If you closed
+the browser before approving, run `codex mcp login magic-hour`.
 
 ### Hermes Agent
 
@@ -204,25 +188,13 @@ Install [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-starte
 and configure its model provider separately. Connect Magic Hour as a custom MCP server; no
 additional Magic Hour server or plugin is needed.
 
-[Set `MAGIC_HOUR_API_KEY`](#set-an-api-key-in-your-shell) in the shell that will launch Hermes.
-Merge this entry into `mcp_servers` in `~/.hermes/config.yaml` (or your selected profile’s config).
-Keep the `${MAGIC_HOUR_API_KEY}` placeholder literal so the key stays out of the YAML:
-
-```yaml wrap
-mcp_servers:
-  magic_hour:
-    url: https://mcp.magichour.ai/
-    headers:
-      Authorization: "Bearer ${MAGIC_HOUR_API_KEY}"
-    timeout: 120
-```
-
-Check discovery, then start Hermes from the same shell:
-
 ```bash wrap
-hermes mcp test magic_hour
-hermes chat
+hermes mcp add magic_hour --url https://mcp.magichour.ai/ --auth oauth
 ```
+
+Hermes opens Magic Hour in your browser or prints a link. Check the email and
+[permissions](#review-mcp-connector-permissions), then approve the connection. Choose which tools
+to enable and run `hermes chat`.
 
 Ask Hermes: `Call mcp__magic_hour__get_account_info to confirm API access without generating media.`
 A returned credit balance confirms authorization; tool discovery alone does not.
@@ -248,9 +220,59 @@ your [Developer Hub](https://magichour.ai/developer?tab=api-keys) to remove its 
 Keep the key out of chat messages. Generation sends your prompt, settings, and explicitly selected
 media to Magic Hour and spends Magic Hour credits; only send inputs authorized for that purpose.
 
+### Set an API key in your shell
+
+Use a key for Claude Code, Codex CLI or Hermes Agent in CI or on a machine where you can't open
+a browser. [Get a Magic Hour API key](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp&utm_source=docs&utm_medium=referral&utm_campaign=mcp)
+and open a private terminal. If your secret manager already sets `MAGIC_HOUR_API_KEY`, skip to
+the command for your client. Otherwise, run the command for your shell and enter your key at the
+prompt. Your input stays hidden.
+
+<CodeGroup>
+
+```bash Bash or Zsh wrap
+printf 'Magic Hour key: '
+read -rs MAGIC_HOUR_API_KEY && export MAGIC_HOUR_API_KEY
+```
+
+```powershell PowerShell wrap
+$key = Read-Host "Magic Hour API key" -AsSecureString
+$env:MAGIC_HOUR_API_KEY = [System.Net.NetworkCredential]::new("", $key).Password
+```
+
+</CodeGroup>
+
+Add the server. Each client saves the variable name and reads the key from the shell that
+launches it. Keep the single quotes and the variable name exactly as shown.
+
+<CodeGroup>
+
+```bash Claude Code wrap
+claude mcp add --scope user --transport http magic-hour https://mcp.magichour.ai/ --header 'Authorization: Bearer ${MAGIC_HOUR_API_KEY}'
+```
+
+```bash Codex CLI wrap
+codex mcp add magic-hour --url https://mcp.magichour.ai/ --bearer-token-env-var MAGIC_HOUR_API_KEY
+```
+
+```yaml Hermes Agent wrap
+# ~/.hermes/config.yaml or your selected profile's config
+mcp_servers:
+  magic_hour:
+    url: https://mcp.magichour.ai/
+    headers:
+      Authorization: "Bearer ${MAGIC_HOUR_API_KEY}"
+    timeout: 120
+```
+
+</CodeGroup>
+
+Launch your client from the same shell. Set the variable again when you open a new one.
+If you pasted a key into a saved configuration, [rotate it](/get-started/authentication#rotating-api-keys).
+
 ## Review MCP connector permissions
 
-When you connect ChatGPT or Claude, check the Magic Hour account on the approval screen.
+When you sign in from an assistant, check the Magic Hour account on the approval screen.
 That account owns the projects and pays for generations. Connecting and checking access
 use no generation credits.
 
@@ -261,9 +283,12 @@ Your client may offer only some of those tools. For documentation alone, use the
 
 ### Revoke access for ChatGPT or Claude
 
+These steps also work for Claude Code, Codex CLI and Hermes Agent.
+
 1. Open [Developer Hub → API Keys](https://magichour.ai/developer?tab=api-keys&ref=docs-mcp-requirements&utm_source=docs&utm_medium=referral&utm_campaign=mcp)
    in the Magic Hour account you connected.
-2. Find **ChatGPT connector** or **Claude connector**. If several keys have the same name,
+2. Find **ChatGPT connector**, **Claude connector** or, for a terminal app,
+   **Local app connection**. If several keys have the same name,
    check [Created and Last used](/get-started/authentication#viewing-api-keys).
    Leave the key in place if you're unsure which connection uses it.
 3. Select the trash icon on the matching row, then **Delete key**. Deletion is permanent
@@ -645,11 +670,12 @@ silently change a user-selected model.
   such as `magichour__get_image_project` in the [Goose recipe](/integration/goose#add-the-read-only-recipe).
 - **Too many tools for the context window.** [Try a smaller tool list](/integration/mcp-tools#use-a-smaller-tool-list)
   in clients that support the core profile.
-- **Authentication fails.** For Claude, ChatGPT or the Cursor marketplace plugin, reconnect,
-  sign in to Magic Hour and review the access request. For bearer-token clients, confirm the key
+- **Authentication fails.** If you connected by signing in, reconnect, sign in to Magic Hour
+  and review the access request. For bearer-token clients, confirm the key
   is active and authentication uses `Authorization: Bearer YOUR_MAGIC_HOUR_API_KEY`. Then call `get_account_info`
   to verify API access.
-- **Codex cannot see the server:** Launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
+- **Codex cannot use the server:** Run `codex mcp login magic-hour`. If you set up an API key,
+  launch Codex from the shell where `MAGIC_HOUR_API_KEY` is set.
 - **A tool returned a 402 error.** [Check the refusal code](/integration/mcp-tools#when-mcp-reports-insufficient-credits)
   to tell a credit shortfall from a plan limit.
 - **You only received a project ID.** [Wait for that project](#reopen-an-existing-mcp-project).
