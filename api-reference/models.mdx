@@ -63,15 +63,43 @@ explicitly. Check the endpoint for supported durations and resolutions.
 
 <Note>
   With `model="default"`, Text-to-Video and Image-to-Video use `ltx-2.5` on Free before a qualifying
-  purchase. With Creator-level access or higher, `480p` requests use `seedance-1.5`. At other resolutions,
-  requests longer than 15 seconds use `ltx-2.5` and requests up to 15 seconds use `kling-3.0`.
-  Model limits and per-resolution credit costs apply. `wan-3.0`, `gemini-omni-1.2` and `kling-4.0`
-  require Creator-level access or higher. `gemini-omni-1.2` supports an end frame on Image-to-Video
-  clips up to 10 seconds. `kling-4.0` supports
-  up to 10 API references total, including at most one video. The API rejects `kling-2.5-audio`
-  because its replacement, Kling 2.6, does not support native audio. The deprecated `veo3.1-audio`
-  value maps to `veo3.1` with `audio: true`.
+  purchase. With Creator-level access or higher, `480p` requests use `seedance-1.5`. At other
+  resolutions, requests longer than 15 seconds use `ltx-2.5` and requests up to 15 seconds use
+  `kling-3.0`. Model limits and per-resolution credit costs apply. `wan-3.0`, `gemini-omni-1.2` and
+  `kling-4.0` require Creator-level access or higher. The API rejects `kling-2.5-audio` because its
+  replacement, Kling 2.6, does not support native audio. The deprecated `veo3.1-audio` value maps to
+  `veo3.1` with `audio: true`.
 </Note>
+
+### End frames and references
+
+[Image to video](/api-reference/video-projects/image-to-video) takes a starting image and, on most
+models, an end frame. [Text to video](/api-reference/video-projects/text-to-video) takes named
+`references` on the models below. One request can't combine references with a start or end frame.
+
+| Model               | End frame              | References                      | Limits within the total                |
+| :------------------ | :--------------------- | :------------------------------ | :------------------------------------- |
+| `ltx-2.5`           | Yes                    | No                              | —                                      |
+| `minimax-h3`        | Yes                    | Up to 10: images, videos, audio | 9 images, 3 videos, 3 audio files      |
+| `wan-2.2`           | No                     | No                              | —                                      |
+| `gemini-omni-1.2`   | Clips up to 10 seconds | Up to 10: images, videos        | 3 videos                               |
+| `wan-3.0`           | Yes                    | Up to 10: images, videos, audio | 5 videos, 5 audio files                |
+| `happywan`          | Yes                    | Up to 10: images, videos, audio | 1 video                                |
+| `kling-2.6`         | 1080p only             | No                              | —                                      |
+| `kling-4.5-preview` | Yes                    | No                              | —                                      |
+| `kling-4.0`         | Yes                    | Up to 10: images, videos        | 1 video                                |
+| `kling-3.0`         | Yes                    | Up to 10: images, videos        | 1 video, with up to 4 images beside it |
+| `veo3.1-lite`       | Clips up to 8 seconds  | No                              | —                                      |
+| `veo3.1`            | Clips up to 8 seconds  | Up to 3: images                 | `end_seconds` must be 8                |
+| `seedance-1.5`      | Yes                    | No                              | —                                      |
+| `seedance-2.0-mini` | No                     | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
+| `seedance-2.0-fast` | Yes                    | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
+| `seedance-2.0`      | Yes                    | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
+| `seedance-2.5`      | Yes                    | Up to 50: images, videos, audio | 30 images, 10 videos, 10 audio files   |
+
+On every model that takes audio references, add at least one image or video reference too. For clip
+lengths and prompt syntax, see
+[`references`](/api-reference/video-projects/text-to-video#body-references).
 
 ### Video credit costs
 
