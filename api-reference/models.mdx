@@ -75,27 +75,28 @@ explicitly. Check the endpoint for supported durations and resolutions.
 
 [Image to video](/api-reference/video-projects/image-to-video) takes a starting image and, on most
 models, an end frame. [Text to video](/api-reference/video-projects/text-to-video) takes named
-`references` on the models below. One request can't combine references with a start or end frame.
+`references` on the models below. A number beside a media type is its own limit within the total. One
+request can't combine references with a start or end frame.
 
-| Model               | End frame              | References                      | Limits within the total                |
-| :------------------ | :--------------------- | :------------------------------ | :------------------------------------- |
-| `ltx-2.5`           | Yes                    | No                              | —                                      |
-| `minimax-h3`        | Yes                    | Up to 10: images, videos, audio | 9 images, 3 videos, 3 audio files      |
-| `wan-2.2`           | No                     | No                              | —                                      |
-| `gemini-omni-1.2`   | Clips up to 10 seconds | Up to 10: images, videos        | 3 videos                               |
-| `wan-3.0`           | Yes                    | Up to 10: images, videos, audio | 5 videos, 5 audio files                |
-| `happywan`          | Yes                    | Up to 10: images, videos, audio | 1 video                                |
-| `kling-2.6`         | 1080p only             | No                              | —                                      |
-| `kling-4.5-preview` | Yes                    | No                              | —                                      |
-| `kling-4.0`         | Yes                    | Up to 10: images, videos        | 1 video                                |
-| `kling-3.0`         | Yes                    | Up to 7: images, videos         | 1 video, with up to 4 images beside it |
-| `veo3.1-lite`       | Clips up to 8 seconds  | No                              | —                                      |
-| `veo3.1`            | Clips up to 8 seconds  | Up to 3: images                 | `end_seconds` must be 8                |
-| `seedance-1.5`      | Yes                    | No                              | —                                      |
-| `seedance-2.0-mini` | No                     | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
-| `seedance-2.0-fast` | Yes                    | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
-| `seedance-2.0`      | Yes                    | Up to 10: images, videos, audio | 3 videos, 3 audio files                |
-| `seedance-2.5`      | Yes                    | Up to 50: images, videos, audio | 30 images, 10 videos, 10 audio files   |
+| Model               | End frame              | References                                            |
+| :------------------ | :--------------------- | :---------------------------------------------------- |
+| `ltx-2.5`           | Yes                    | No                                                    |
+| `minimax-h3`        | Yes                    | Up to 10: 9 images, 3 videos, 3 audio files           |
+| `wan-2.2`           | No                     | No                                                    |
+| `gemini-omni-1.2`   | Clips up to 10 seconds | Up to 10: images, 3 videos                            |
+| `wan-3.0`           | Yes                    | Up to 10: images, 5 videos, 5 audio files             |
+| `happywan`          | Yes                    | Up to 10: images, 1 video, audio                      |
+| `kling-2.6`         | 1080p only             | No                                                    |
+| `kling-4.5-preview` | Yes                    | No                                                    |
+| `kling-4.0`         | Yes                    | Up to 10: images, 1 video                             |
+| `kling-3.0`         | Yes                    | Up to 7: images, 1 video. Up to 4 images with a video |
+| `veo3.1-lite`       | Clips up to 8 seconds  | No                                                    |
+| `veo3.1`            | Clips up to 8 seconds  | Up to 3: images. `end_seconds` must be 8              |
+| `seedance-1.5`      | Yes                    | No                                                    |
+| `seedance-2.0-mini` | No                     | Up to 10: images, 3 videos, 3 audio files             |
+| `seedance-2.0-fast` | Yes                    | Up to 10: images, 3 videos, 3 audio files             |
+| `seedance-2.0`      | Yes                    | Up to 10: images, 3 videos, 3 audio files             |
+| `seedance-2.5`      | Yes                    | Up to 50: 30 images, 10 videos, 10 audio files        |
 
 On every model that takes audio references, add at least one image or video reference too. For clip
 lengths and prompt syntax, see
