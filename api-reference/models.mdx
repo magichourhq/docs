@@ -122,11 +122,11 @@ For Kling 3.0, compare the [Creator, Pro and Business annual subscription exampl
 | `gemini-omni-1.2`   |   30 |    — |   72 |   102 |  192 | Included                             |
 | `wan-3.0`           |    — |   48 |   96 |   180 |    — | Included                             |
 | `happywan`          |    — |   60 |  120 |   240 |    — | Included                             |
-| `kling-2.6`         |    — |    — |   36 |    48 |    — | Not supported                        |
-| `kling-4.5-preview` |    — |   16 |    — |    80 |    — | Included                             |
+| `kling-2.6`         |    — |    — |   52 |    76 |    — | Not supported                        |
+| `kling-4.5-preview` |    — |   28 |    — |    80 |    — | Included                             |
 | `kling-4.0`         |    — |    — |   80 |   120 |    — | Included                             |
-| `kling-3.0`         |    — |    — |   60 |    72 |  264 | +24 at 720p; +36 at 1080p; +24 at 4k |
-| `veo3.1-lite`       |    — |    — |   48 |    72 |    — | +24                                  |
+| `kling-3.0`         |    — |    — |   60 |    76 |  264 | +24 at 720p; +32 at 1080p; +24 at 4k |
+| `veo3.1-lite`       |    — |    — |   52 |    76 |    — | +20                                  |
 | `veo3.1`            |    — |    — |   96 |   120 |    — | +24                                  |
 | `seedance-1.5`      |    — |   30 |   60 |    90 |    — | 2× the base rate                     |
 | `seedance-2.0-mini` |    — |   48 |  120 |     — |    — | Included                             |
@@ -291,7 +291,7 @@ For a trimmed clip, use `end_seconds - start_seconds` to calculate the duration.
 | [Auto Subtitle Generator](/api-reference/video-projects/auto-subtitle-generator) | 0.2 credits/frame (6 per second at 30 fps)         |
 | [Character Replace](/api-reference/video-projects/character-replace)             | [Model-specific rates below](#character-replace)   |
 | [Face Swap Video](/api-reference/video-projects/face-swap-video)                 | 25/s at 480p, 30 at 720p, 35 at 1080p, 40 at 4k    |
-| [Lip Sync](/api-reference/video-projects/lip-sync)                               | Same as Face Swap Video, doubled on `pro`          |
+| [Lip Sync](/api-reference/video-projects/lip-sync)                               | [Rates by mode](/tools/video/lip-sync#pricing)     |
 | [AI Talking Photo](/api-reference/video-projects/ai-talking-photo)               | 24 credits/second prompted, 48 realistic at 24 fps |
 | [Video to Video](/api-reference/video-projects/video-to-video)                   | 48 credits/second at 24fps                         |
 
@@ -322,7 +322,7 @@ These rates include speech. Use the credits per output second below when you cal
 | Model       | 480p | 720p | 1080p |
 | :---------- | ---: | ---: | ----: |
 | `ltx-2.5`   |   48 |   96 |   144 |
-| `kling-3.0` |    - |   84 |   108 |
+| `kling-3.0` |    - |  100 |   148 |
 | `veo3.1`    |    - |  360 |     - |
 
 A dash means the model doesn't support that resolution for UGC ads.
@@ -334,9 +334,12 @@ Credits per output second depend on `model` and `resolution`.
 | Model         | 480p | 720p | 1080p |
 | :------------ | ---: | ---: | ----: |
 | `wan-animate` |   48 |   96 |     - |
-| `kling-3.0`   |    - |   60 |    72 |
-| `kling-4.0`   |    - |   96 |   144 |
+| `kling-3.0`   |    - |  108 |   148 |
+| `kling-4.0`   |    - |  100 |   148 |
 | `minimax-h3`  |   48 |   96 |   144 |
+
+These are the `replace` rates. In `animate` mode, `kling-3.0` costs 100 credits per second at 720p.
+The other rates are the same in both modes.
 
 A dash means that resolution is unsupported for that model in Character Replace. See the
 [Character Replace guide](/tools/video/character-replace#modes-and-resolution) for mode-specific
@@ -362,8 +365,11 @@ duration limits and subject selection.
 Always send `tool` and `end_seconds` to [`GET /v1/estimate/video`](/api-reference/video-projects/estimate-video-credits).
 Some tools require extra fields for a quote.
 
-- For `ai-ugc-ad` and `character-replace`, include both `model` and `resolution`.
+- For `ai-ugc-ad`, include both `model` and `resolution`.
 - For `audio-to-video` and `ai-video-upscaler`, include `resolution`.
+
+For `character-replace`, leave out `model` and `resolution` to price the defaults, `wan-animate` at
+`480p`. Set `mode=animate` to price an animate request.
 
 For a trim, include `start_seconds`. For Text-to-Video with a video reference, set
 `has_video_reference=true` to get the applicable rate.
