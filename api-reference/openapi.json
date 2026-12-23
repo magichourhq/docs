@@ -595,7 +595,7 @@
     },
     "/v1/estimate/video": {
       "get": {
-        "description": "Get the credits a video create request charges when it is submitted. Pass `tool` and `end_seconds`. For `ai-ugc-ad` and `character-replace`, the estimate requires a specific `model` and `resolution` even when the create request can use defaults. For `audio-to-video` and `ai-video-upscaler`, `resolution` is required. Match the settings you plan to use for creation. Tools billed per frame charge an estimate at submission, assuming 30 fps for an uploaded video, and settle to the frames that render. Does not create a project or spend credits. It prices the fields passed here. It does not check whether your plan allows the request, your balance or the rest of the create request.",
+        "description": "Get the credits a video create request charges when it is submitted. Pass `tool` and `end_seconds`. For `ai-ugc-ad`, the estimate requires a specific `model` and `resolution` even when the create request can use defaults. For `audio-to-video` and `ai-video-upscaler`, `resolution` is required. Match the settings you plan to use for creation. Tools billed per frame charge an estimate at submission, assuming 30 fps for an uploaded video, and settle to the frames that render. Does not create a project or spend credits. It prices the fields passed here. It does not check whether your plan allows the request, your balance or the rest of the create request.",
         "summary": "Estimate video credits",
         "tags": ["Video Projects"],
         "parameters": [
@@ -642,7 +642,7 @@
           {
             "name": "model",
             "in": "query",
-            "description": "The `model` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`. `image-to-video` and `text-to-video` default to `default`, the model the create request picks for your plan, resolution and duration. For `ai-video-editor`, omit the model or pass `default` to price the plan default.",
+            "description": "The `model` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`. `image-to-video` and `text-to-video` default to `default`, the model the create request picks for your plan, resolution and duration. For `ai-video-editor`, omit the model or pass `default` to price the plan default. For `character-replace`, omit the model to price `wan-animate`, the create request's default.",
             "schema": {
               "type": "string",
               "example": "kling-3.0"
@@ -651,7 +651,7 @@
           {
             "name": "resolution",
             "in": "query",
-            "description": "The `resolution` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`, `audio-to-video`, `ai-video-translator`, `ai-video-upscaler`, `face-swap`. `image-to-video`, `text-to-video` and `ai-video-editor` default to the resolution the create request uses for your model and plan. `ai-video-translator` and `face-swap` default to `480p`.",
+            "description": "The `resolution` of the create request. Used by `image-to-video`, `text-to-video`, `ai-ugc-ad`, `ai-video-editor`, `character-replace`, `audio-to-video`, `ai-video-translator`, `ai-video-upscaler`, `face-swap`. `image-to-video`, `text-to-video`, `ai-video-editor` and `character-replace` default to the resolution the create request uses for your model and plan. `ai-video-translator` and `face-swap` default to `480p`.",
             "schema": {
               "type": "string",
               "example": "720p"
@@ -1596,7 +1596,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -1894,7 +1894,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -2164,7 +2164,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -2470,7 +2470,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -2804,7 +2804,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -3007,7 +3007,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -3339,7 +3339,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -3638,7 +3638,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -4002,7 +4002,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -4363,7 +4363,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -4664,7 +4664,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -4954,7 +4954,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -5426,7 +5426,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -5744,7 +5744,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -6101,7 +6101,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -6470,7 +6470,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -6841,7 +6841,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -7192,7 +7192,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -7437,7 +7437,7 @@
                         "default": "lite",
                         "type": "string",
                         "enum": ["lite", "standard", "pro"],
-                        "description": "Choose a lip sync mode. Pricing is per started second at the selected resolution.\n* `lite` - Fast lip sync - best for simple videos. Costs 25 credits per second at 480p.\n* `standard` - Natural, accurate lip sync - best for most creators. Requires visible mouth movement in the opening seconds of the input video. Costs 25 credits per second at 480p.\n* `pro` - Premium fidelity with enhanced detail - best for professionals. Requires visible mouth movement in the opening seconds of the input video. Costs 50 credits per second at 480p. Requires a paid plan, a qualifying credit pack purchase or a successful Auto Reload.\n\nIf your source is a still image, including a still image saved as a static video, use [AI Talking Photo](https://docs.magichour.ai/api-reference/video-projects/ai-talking-photo) with the original image and your audio instead.",
+                        "description": "Choose a lip sync mode. Pricing is per started second at the selected resolution.\n* `lite` - Fast lip sync - best for simple videos. Costs 25 credits per second at 480p.\n* `standard` - Natural, accurate lip sync - best for most creators. Requires visible mouth movement in the opening seconds of the input video. Costs 29 credits per second at 480p.\n* `pro` - Premium fidelity with enhanced detail - best for professionals. Requires visible mouth movement in the opening seconds of the input video. Costs 50 credits per second at 480p. Requires a paid plan, a qualifying credit pack purchase or a successful Auto Reload.\n\nIf your source is a still image, including a still image saved as a static video, use [AI Talking Photo](https://docs.magichour.ai/api-reference/video-projects/ai-talking-photo) with the original image and your audio instead.",
                         "example": "lite"
                       }
                     },
@@ -7533,7 +7533,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -7803,7 +7803,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 50,
-                    "description": "Name references without @ and refer to them as @name in style.prompt. Names must be unique, ignoring case. Maximum 50 references total. Omit for no references.\n\nReference media for video generation.\n\nSupported models and reference media:\n* **`gemini-omni-1.2`**: Supports images, videos. Up to 10 references.\n* **`happywan`**: Supports images, videos, audio. Up to 10 references.\n* **`kling-3.0`**: Supports images, videos. Up to 10 references.\n* **`kling-4.0`**: Supports images, videos. Up to 10 references.\n* **`minimax-h3`**: Supports images, videos, audio. Up to 10 references. Video references must be 2–15 seconds each and 15 seconds combined, and are used in full. Audio references must be 2–15 seconds each and are used in full.\n* **`seedance-2.0`**: Supports images, videos, audio. Up to 10 references.\n* **`seedance-2.0-fast`**: Supports images, videos, audio. Up to 10 references.\n* **`seedance-2.0-mini`**: Supports images, videos, audio. Up to 10 references.\n* **`seedance-2.5`**: Supports images, videos, audio. Up to 50 references. Maximum 30 images, 10 videos and 10 audio references. The worker trims video references to 30 seconds combined and audio references to 30 seconds combined. Audio references require an image or video reference.\n* **`veo3.1`**: Supports images. Up to 3 references. Requires `end_seconds` of 8.\n* **`wan-3.0`**: Supports images, videos, audio. Up to 10 references."
+                    "description": "Name references without @ and refer to them as @name in style.prompt. Names must be unique, ignoring case. Maximum 50 references total. Omit for no references.\n\nReference media for video generation.\n\nSupported models and reference media:\n* **`gemini-omni-1.2`**: Supports images, videos. Up to 10 references, including at most 3 videos.\n* **`happywan`**: Supports images, videos, audio. Up to 10 references, including at most 1 video. Audio references require an image or video reference.\n* **`kling-3.0`**: Supports images, videos. Up to 7 references, including at most 1 video. With a video reference, up to 4 images.\n* **`kling-4.0`**: Supports images, videos. Up to 10 references, including at most 1 video.\n* **`minimax-h3`**: Supports images, videos, audio. Up to 10 references, including at most 9 images, 3 videos, and 3 audio files. Audio references require an image or video reference. Video references must be 2–15 seconds each and 15 seconds combined, and are used in full. Audio references must be 2–15 seconds each and are used in full.\n* **`seedance-2.0`**: Supports images, videos, audio. Up to 10 references, including at most 3 videos and 3 audio files. Audio references require an image or video reference.\n* **`seedance-2.0-fast`**: Supports images, videos, audio. Up to 10 references, including at most 3 videos and 3 audio files. Audio references require an image or video reference.\n* **`seedance-2.0-mini`**: Supports images, videos, audio. Up to 10 references, including at most 3 videos and 3 audio files. Audio references require an image or video reference.\n* **`seedance-2.5`**: Supports images, videos, audio. Up to 50 references, including at most 30 images, 10 videos, and 10 audio files. Audio references require an image or video reference. The worker trims video references to 30 seconds combined and audio references to 30 seconds combined.\n* **`veo3.1`**: Supports images. Up to 3 references. Requires `end_seconds` of 8.\n* **`wan-3.0`**: Supports images, videos, audio. Up to 10 references, including at most 5 videos and 5 audio files. Audio references require an image or video reference."
                   }
                 },
                 "required": ["end_seconds", "style"],
@@ -7904,7 +7904,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -8716,7 +8716,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -9044,7 +9044,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -9247,7 +9247,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -9517,7 +9517,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -9935,7 +9935,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -10222,7 +10222,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -10565,7 +10565,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -10855,7 +10855,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -11225,7 +11225,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -11531,7 +11531,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -11924,7 +11924,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -12207,7 +12207,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -12499,7 +12499,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -12830,7 +12830,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -13122,7 +13122,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -13406,7 +13406,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -13686,7 +13686,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -13893,6 +13893,11 @@
                       "example": 2,
                       "description": "The amount of credits deducted from your account to generate the audio. We charge credits right when the request is made. \n\nIf an error occurred while generating the audio, credits will be refunded and this field will be updated to include the refund."
                     },
+                    "duration_seconds": {
+                      "type": "number",
+                      "description": "Measured duration in seconds of the completed audio. Omitted when no measurement is available.",
+                      "example": 3.92
+                    },
                     "downloads": {
                       "type": "array",
                       "items": {
@@ -14008,7 +14013,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -14211,7 +14216,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -14488,7 +14493,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -14879,7 +14884,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",
@@ -17013,7 +17018,7 @@
                         "subscription_required",
                         "plan_upgrade_required"
                       ],
-                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying."
+                      "description": "Machine-readable error code.\n\n- `insufficient_credits`: Follow `next_action` when present. The billing link in `message` opens the Developer Hub.\n\n- `subscription_required`: Start a subscription before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level access on supported endpoints.\n\n- `plan_upgrade_required`: Upgrade the subscription plan before retrying. On Free, a qualifying credit pack purchase or successful Auto Reload also gives Creator-level models, durations and resolutions on supported endpoints."
                     },
                     "message": {
                       "type": "string",

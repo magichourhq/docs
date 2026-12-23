@@ -95,7 +95,7 @@ newly supplied English audio saying, "Our new offer starts on Monday."
 This demo used the earlier frame-based rates. The two-second Standard revision cost 48 credits
 for 48 frames at 24 fps, plus 4 for replacement speech. The synthetic source used another 52,
 for 104 credits in all. At [current rates](#pricing), the same two seconds of Standard Lip Sync
-at 480p cost **50 credits** before speech generation.
+at 480p cost **58 credits** before speech generation.
 
 ## Best Practices
 
@@ -238,12 +238,12 @@ console.log("Downloaded to:", result.downloadedPaths);
 Round the clip duration up to a whole second and multiply by the rate for `resolution`
 and `style.generation_mode`. If you omit both, the API uses `480p` and `lite`.
 
-| `resolution` | `lite` or `standard` per started second | `pro` per started second |
-| ------------ | --------------------------------------: | -----------------------: |
-| `480p`       |                              25 credits |               50 credits |
-| `720p`       |                              30 credits |               60 credits |
-| `1080p`      |                              35 credits |               70 credits |
-| `4k`         |                              40 credits |               80 credits |
+| `resolution` | `lite` per started second | `standard` per started second | `pro` per started second |
+| ------------ | ------------------------: | ----------------------------: | -----------------------: |
+| `480p`       |                25 credits |                    29 credits |               50 credits |
+| `720p`       |                30 credits |                    34 credits |               60 credits |
+| `1080p`      |                35 credits |                    39 credits |               70 credits |
+| `4k`         |                40 credits |                    44 credits |               80 credits |
 
 On Free, you can use `lite` and `standard` at 480p for up to 10 seconds. A paid subscription,
 a qualifying credit pack purchase or a successful Auto Reload lifts that limit and unlocks
@@ -258,9 +258,9 @@ The create response returns the upfront cost in `credits_charged`.
 For each provider, add up the charges for all attempts in the same currency, then divide by the
 number of clips you keep.
 
-A 30-second Standard render at 480p costs **750 credits**. If three renders are charged and
-you keep two, you spend 2,250 credits in total, or **1,125 credits per finished clip**. That
-works out to about \$1.78 per finished clip if you use all 12,000 credits on the
+A 30-second Standard render at 480p costs **870 credits**. If three renders are charged and
+you keep two, you spend 2,610 credits in total, or **1,305 credits per finished clip**. That
+works out to about \$2.07 per finished clip if you use all 12,000 credits on the
 [\$19 monthly Creator plan](/billing/subscription-pricing).
 
 <Tip>
