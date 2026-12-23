@@ -145,6 +145,9 @@ For the terminal setup, see [Claude Code](#claude-code).
 6. Enable the connector in your chat. Ask Claude to call `get_account_info` and confirm
    access without showing account details or generating media.
 
+If Claude can't upload your own photos or videos,
+[allow uploads from Claude](/integration/mcp-files#allow-uploads-from-claude).
+
 Magic Hour creates a **Claude connector** key automatically.
 [Revoke its access in Developer Hub](#revoke-access-for-chatgpt-or-claude).
 
@@ -685,6 +688,8 @@ silently change a user-selected model.
 - **You lost the video ID.** [List recent videos](#find-a-video-without-an-id), including unfinished jobs.
 - **A signed link fails.** [Refresh the link](#refresh-a-download-link) for the same output.
 - **An attachment cannot be used:** Follow [the upload steps](#using-input-files) for your client.
+- **Claude can't upload your file:** [Allow the Magic Hour upload site](/integration/mcp-files#allow-uploads-from-claude)
+  in Claude's settings, or give Claude a direct file URL.
 - **A tool failed or a capability is missing:** If your client lists `send_feedback`, use it to
   share a short description with Magic Hour's developers. For a tool error, include the tool
   name and a redacted error message. Leave out API keys, signed download links, and personal data.
