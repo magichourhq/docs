@@ -10,9 +10,9 @@ such as how to animate a product photo or review a finished video. Some plugins 
   [Claude connector](/integration/model-context-protocol#claude), [Cursor plugin](#cursor),
   [Claude Code](/integration/model-context-protocol#claude-code)
   or [Codex CLI](/integration/model-context-protocol#codex-cli).
-- **Add skills to an existing connection** in [Claude Code](#claude-code), [Codex CLI](#codex-cli)
-  or [Antigravity](#antigravity).
-- **Add skills and a connection** with the [Gemini CLI extension](#gemini-cli).
+- **Add skills to an existing connection** in [Codex CLI](#codex-cli) or [Antigravity](#antigravity).
+- **Add skills and a connection** with the [Claude Code plugin](#claude-code)
+  or the [Gemini CLI extension](#gemini-cli).
 - **Install one workflow** from the [Magic Hour skills cookbook](#install-one-skill)
   or [update an existing skill](#update-one-magic-hour-skill).
 - **Look up API details** with the [API Docs MCP](/integration/api-docs-mcp) or give your
@@ -40,17 +40,30 @@ npx skills add magichourhq/skills --agent cursor --skill magic-hour-image-to-vid
 
 ## Claude Code
 
-Claude Code can use the [Magic Hour MCP](/integration/model-context-protocol#claude-code)
-without the plugin. Keep your existing connection. To add workflow skills,
-run these commands in Claude Code.
+Run this command in Claude Code to add the workflow skills and a Magic Hour connection.
+
+```text wrap
+/plugin install magic-hour --marketplace magichourhq/skills
+```
+
+Then sign in from your terminal. Your browser opens, and you don't need an API key.
+
+```bash wrap
+claude mcp login plugin:magic-hour:magic-hour
+```
+
+Reload plugins if prompted. Look for `/magic-hour:magic-hour-image-to-video`.
+The first `magic-hour` is the plugin name. [Check access](#check-your-connection) before you create media.
+
+**Already [connected Magic Hour](/integration/model-context-protocol#claude-code)?** Install the plugin and
+skip the sign-in. Claude Code keeps using your existing connection.
+
+**On a Claude Code version before 2.1.275?** Install with two commands.
 
 ```text wrap
 /plugin marketplace add magichourhq/skills
 /plugin install magic-hour@magic-hour
 ```
-
-Reload plugins if prompted. Look for `/magic-hour:magic-hour-image-to-video`.
-The first `magic-hour` is the plugin name. [Check access](#check-your-connection) separately.
 
 ## Codex CLI
 
