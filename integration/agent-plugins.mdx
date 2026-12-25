@@ -10,9 +10,9 @@ such as how to animate a product photo or review a finished video. Some plugins 
   [Claude connector](/integration/model-context-protocol#claude), [Cursor plugin](#cursor),
   [Claude Code](/integration/model-context-protocol#claude-code)
   or [Codex CLI](/integration/model-context-protocol#codex-cli).
-- **Add skills to an existing connection** in [Codex CLI](#codex-cli) or [Antigravity](#antigravity).
-- **Add skills and a connection** with the [Claude Code plugin](#claude-code)
-  or the [Gemini CLI extension](#gemini-cli).
+- **Add skills to an existing connection** in [Antigravity](#antigravity).
+- **Add skills and a connection** with the [Claude Code plugin](#claude-code),
+  the [Codex CLI plugin](#codex-cli) or the [Gemini CLI extension](#gemini-cli).
 - **Install one workflow** from the [Magic Hour skills cookbook](#install-one-skill)
   or [update an existing skill](#update-one-magic-hour-skill).
 - **Look up API details** with the [API Docs MCP](/integration/api-docs-mcp) or give your
@@ -67,16 +67,26 @@ skip the sign-in. Claude Code keeps using your existing connection.
 
 ## Codex CLI
 
-If your Codex CLI supports `codex plugin`, run these commands in your terminal.
+Run these commands in your terminal to add the workflow skills and a Magic Hour connection.
 
 ```bash wrap
 codex plugin marketplace add magichourhq/skills
 codex plugin add magic-hour@magic-hour
 ```
 
+Then sign in. Your browser opens, and you don't need an API key.
+
+```bash wrap
+codex mcp login magic-hour
+```
+
 Start a new session and ask Codex to use the `magic-hour-image-to-video` skill.
-Reuse your [Magic Hour connection](/integration/model-context-protocol#codex-cli). If your version
-lacks plugin commands, [install an individual skill](#install-one-skill).
+[Check access](#check-your-connection) before you create media.
+
+**Already [connected Magic Hour](/integration/model-context-protocol#codex-cli)?** Install the plugin and
+skip the sign-in. Codex keeps using your existing `magic-hour` connection.
+
+**Codex doesn't recognize `codex plugin add`?** Update Codex or [install an individual skill](#install-one-skill).
 
 ## Gemini CLI
 
