@@ -110,7 +110,7 @@ is a path from detection. Each `new_face` is a replacement portrait. Omit `image
 in this mode.
 
 To try the first 10 seconds of a 1080p clip, set `start_seconds = 0` and `end_seconds = 10`.
-For 1080p output, set `resolution` to `1080p` in both the [estimate](#pricing) and create requests.
+For 1080p output, set `resolution` to `1080p` at the top of the example.
 Check the price before running `create`. After downloading, watch both people and
 listen to the audio through the full clip.
 
@@ -149,7 +149,7 @@ In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
 [set your API key](/get-started/authentication#environment-variables). Save one example as
 `swap-video.py` or `swap-video.mjs`. Run it without arguments to check the price.
-The sample covers seconds 0 to 2 and costs **50 credits** at the default 480p.
+The sample covers seconds 0 to 2 and costs **50 credits** at 480p.
 
 <CodeGroup>
 
@@ -165,6 +165,7 @@ assets = {
 }
 start_seconds = 0
 end_seconds = 2
+resolution = "480p"  # "720p", "1080p" or "4k" with a credit pack or paid plan
 
 token = os.getenv("MAGIC_HOUR_API_KEY")
 if not token:
@@ -191,7 +192,10 @@ def save(project_id):
 args = sys.argv[1:]
 if not args:
     quote = client.v1.estimate.video.list(
-        tool="face-swap", start_seconds=start_seconds, end_seconds=end_seconds
+        tool="face-swap",
+        start_seconds=start_seconds,
+        end_seconds=end_seconds,
+        resolution=resolution,
     )
     print(f"Estimated credits: {quote.estimated_credits}")
 elif args == ["create"]:
@@ -199,6 +203,7 @@ elif args == ["create"]:
         assets=assets,
         start_seconds=start_seconds,
         end_seconds=end_seconds,
+        resolution=resolution,
         name="Tom Cruise Face Swap",
     )
     save(project.id)
@@ -218,6 +223,7 @@ const assets = {
 };
 const startSeconds = 0;
 const endSeconds = 2;
+const resolution = "480p"; // "720p", "1080p" or "4k" with a credit pack or paid plan
 
 const token = process.env.MAGIC_HOUR_API_KEY;
 if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
@@ -247,7 +253,7 @@ async function save(projectId) {
 const args = process.argv.slice(2);
 if (args.length === 0) {
   const quote = await client.v1.estimate.video.list({
-    tool: "face-swap", startSeconds, endSeconds,
+    tool: "face-swap", startSeconds, endSeconds, resolution,
   });
   console.log(`Estimated credits: ${quote.estimatedCredits}`);
 } else if (args.length === 1 && args[0] === "create") {
@@ -255,6 +261,7 @@ if (args.length === 0) {
     assets,
     startSeconds,
     endSeconds,
+    resolution,
     name: "Tom Cruise Face Swap",
   });
   await save(project.id);

@@ -135,7 +135,7 @@ seconds. A still portrait, including one saved as a static video, should use
 
 ### Basic Lip Sync
 
-Each example costs **50 credits** for two seconds in Lite mode at the default 480p.
+Each example costs **50 credits** for two seconds in Lite mode at 480p.
 Leave `MAGIC_HOUR_PROJECT_ID` unset to start a new job. Keep the ID printed
 before the script waits for the video. If the download stops, set that variable
 to the saved ID and rerun the same script. An empty value stops the script.
@@ -162,6 +162,7 @@ if project_id is None:
         },
         end_seconds=2,
         start_seconds=0,
+        resolution="480p",  # "720p", "1080p" or "4k" with a credit pack or paid plan
         max_fps_limit=30,
         style={"generation_mode": "lite"},
         name="Side Eye Girl Code Lip Sync",
@@ -203,6 +204,7 @@ if (projectId === undefined) {
     },
     endSeconds: 2,
     startSeconds: 0,
+    resolution: "480p", // "720p", "1080p" or "4k" with a credit pack or paid plan
     maxFpsLimit: 30,
     style: { generationMode: "lite" },
     name: "Obama Code Lip Sync",
