@@ -20,6 +20,61 @@ Without signature verification, anyone who discovers your webhook URL could send
   security.
 </Warning>
 
+## Verify with the Python or Node SDK
+
+The SDK checks the signature and the five-minute time window for you, then returns the event.
+Set `MAGIC_HOUR_WEBHOOK_SECRET` to your webhook secret and pass the raw request body and headers.
+
+<CodeGroup>
+
+```python Python (FastAPI)
+from fastapi import FastAPI, HTTPException, Request
+from magic_hour import webhooks
+
+app = FastAPI()
+
+
+@app.post("/webhook")
+async def webhook(request: Request):
+    try:
+        event = webhooks.construct_event(await request.body(), request.headers)
+    except webhooks.WebhookVerificationError:
+        raise HTTPException(status_code=401)
+
+    print("Verified", event.type, "for project", event.payload.id)
+    return {"success": True}
+```
+
+```javascript Node.js (Express)
+const express = require("express");
+const { webhooks } = require("magic-hour");
+
+const app = express();
+
+app.post("/webhook", express.text({ type: "application/json" }), (req, res) => {
+  let event;
+  try {
+    event = webhooks.constructEvent(req.body, req.headers);
+  } catch (error) {
+    if (error instanceof webhooks.WebhookVerificationError) return res.sendStatus(401);
+    throw error;
+  }
+
+  console.log("Verified", event.type, "for project", event.payload.id);
+  res.json({ success: true });
+});
+
+app.listen(8000);
+```
+
+</CodeGroup>
+
+This needs `magic_hour` 0.105.4 or later for Python, or `magic-hour` 0.101.3 or later for Node.
+The SDK raises a different error if the secret isn't set or it doesn't know the event type, so those
+requests return a 5xx and Magic Hour delivers them again. Keep your SDK up to date.
+
+Using another language, or no SDK? Follow the steps below.
+
 ## How Signature Verification Works
 
 Magic Hour signs every webhook using HMAC-SHA256 with your webhook secret:
