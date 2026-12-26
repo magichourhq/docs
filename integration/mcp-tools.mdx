@@ -165,8 +165,12 @@ or creating new speech or music costs credits.
 - Use `join_videos` for a simple cut. Put 2–10 video project IDs in `ids` in playback
   order. It keeps the sound unless you set `silent` to `true`. In ChatGPT you can also
   [mix projects and attached videos](/integration/model-context-protocol#edit-finished-clips).
-- Use `assemble_film` for timed narration, titles or music. Pass 1–10 completed
-  video project IDs in `ids`. Both tools use the first clip's size and frame rate.
+- Use `assemble_film` for timed narration, captions, titles or music. Pass 1–12 completed
+  video project IDs in `ids`. If you start with [`plan_film`](/integration/mcp-film),
+  it groups the story into up to 10 clips.
+
+Both tools use the first clip's shape and frame rate. Film assembly targets 1080p
+for short films and can use 720p for longer films.
 
 ### Keep dialogue or replace the sound
 
@@ -176,8 +180,10 @@ Set `original_sound` to `"keep"` to mix both tracks or `"replace"` to remove the
 Try `volume: 0.25` for background music under speech.
 
 For a film, use `music_id` for a completed audio project or `music` for a ChatGPT
-audio attachment up to 20 MiB. Supply only one. If the clips contain dialogue and
-there's no narrator, set `clips_talk` to `true` to keep the music under the speakers.
+audio attachment up to 20 MiB. Supply only one. Set `clips_talk` to the numbers of
+the clips with dialogue, such as `[1, 3]`, to keep music under the speakers. If you
+don't know which clips contain speech, use `true` to keep the clips' own levels.
+To display the words, [supply captions in `spoken`](/integration/mcp-film#caption-dialogue-in-a-finished-clip).
 
 ### Start narration and text on the second clip
 
