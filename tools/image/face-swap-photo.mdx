@@ -254,7 +254,7 @@ For complete API details including all parameters and response formats:
 | What you see | Next step |
 | --- | --- |
 | The request returns `invalid_request` or `insufficient_credits` | Check the [request fields](/api-reference/image-projects/face-swap-photo) or [available credits](/api-reference/account/get-account-details) before submitting again. |
-| The project reports `no_source_face` | Check the replacement portrait. Use one clear, unobstructed face. With mappings, inspect each `new_face`. |
+| The project reports `no_source_face` | Read `error.message`. Check the replacement portrait (`source_file_path` or each `new_face`) or the photo you're editing (`target_file_path`). If the message doesn't say which, [check both inputs](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
 | The project reports `invalid_image_path` | Check that both links still return the image files without a login. For private files, use uploaded paths. |
 | You have a detection ID but no image project ID | Check [detection details](/api-reference/files/get-face-detection-details). Detection and the paid image job have separate IDs. |
 | The create request timed out without an ID | Check [My Library](https://magichour.ai/my-library) before creating another image. For automated retries, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys) before submission. |

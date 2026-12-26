@@ -165,7 +165,7 @@ A single project can produce multiple images. Save each file in `payload.downloa
 ### `image.errored`
 
 A readable file can still fail a tool-specific check. For example, Face Swap needs a
-detectable face in the source image.
+detectable face in both the replacement portrait and the photo you're editing.
 
 ```json
 {
@@ -186,7 +186,7 @@ detectable face in the source image.
 | --- | --- |
 | `invalid_image_path` | Check that the URL opens the image directly or use the path from a finished upload. |
 | `invalid_image_file` | Save the image as JPG or PNG and upload it again. |
-| `no_source_face` | Choose a source photo with a clearly visible face. |
+| `no_source_face` | Read `payload.error.message`. If it doesn't identify the affected photo, [check both Face Swap inputs](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
 
 ## Audio Events
 

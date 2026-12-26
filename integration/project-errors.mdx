@@ -210,12 +210,32 @@ use a new key for the changed input.
 
 | `error.code` | What to change |
 | --- | --- |
-| `no_source_face`, `too_many_faces` | Choose a clear portrait of one person. For a group target, [select the person to replace](/get-started/select-faces). |
+| `no_source_face` | For Face Swap, [check which file needs a clearer face](#which-face-swap-input-needs-a-clearer-face). |
+| `too_many_faces` | Choose a clear portrait of one person. For a group target, [select the person to replace](/get-started/select-faces). |
 | `no_face_at_start` | Start the clip on a frame where the face is visible. |
 | `speaker_selection_required`, `no_face_at_point`, `face_tracking_failed` | Pick the intended speaker on a frame where the whole face is visible. |
 | `no_character_detected`, `character_tracking_failed` | Choose a clear reference and a shot where the person stays visible. |
 | `no_character_at_points` | [Map the click to the source frame](/tools/video/character-replace#choose-a-point-on-the-speaker). Check the original timestamp and place the point on the intended person. |
 | `no_model_detected`, `no_outfit_detected` | Check the person and outfit images in [Clothes Changer](/tools/image/clothes-changer). Make sure each subject is visible in the correct input. |
+
+### Which Face Swap input needs a clearer face?
+
+Face Swap can return `no_source_face` for either input. Read `error.message` to
+decide what to check first.
+
+- **Reference image** means the replacement portrait. Check `assets.source_file_path`
+  for a photo swap or `assets.image_file_path` for a video swap. For selected faces,
+  check each `new_face`. Use one clear, unobstructed face per portrait.
+- **Image or video you're editing** means the target. Check `assets.target_file_path`
+  for a photo or `assets.video_file_path` for an uploaded video. Make sure the person
+  is visible in the part of the clip you selected.
+
+If the message says “Please use an image with a detectable face”, check **both**
+inputs. You can [preview faces on the target](/get-started/select-faces#detect-faces-on-the-target)
+for **0 credits**. Check the replacement portrait separately.
+
+If you change the target and use `individual-faces`, run detection on the new file
+and copy the new `faces[].path` values into `original_face` before starting another paid swap.
 
 ## Speech and audio
 
