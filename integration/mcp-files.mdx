@@ -91,6 +91,11 @@ second attachment as `last_frame`.
 - **Video Face Swap** uses the target `video` and a replacement portrait in
   `source_face` for `swap_face_in_video`. The default replaces every detected face.
   For a group, [select the people to replace](#swap-one-face-in-a-group-with-mcp).
+- **Character Replace** can change the whole person, including hair and clothing.
+  Use the source `video` and reference `character_image` in `replace_character_in_video`.
+  For one person in a group, choose `wan-animate` or `minimax-h3` in `replace`
+  mode and [mark the person on the source frame](/tools/video/character-replace#choose-a-point-on-the-speaker).
+  For automatic selection, [omit old points](/tools/video/character-replace#why-does-automatic-selection-return-422).
 
 For Lip Sync and Video Face Swap with an attached video, set `assets.video_source` to
 `file` and specify `start_seconds` and `end_seconds`. Check the [Lip Sync rates](/tools/video/lip-sync#pricing)
