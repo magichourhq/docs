@@ -203,7 +203,9 @@ and downloads it when complete. Running `create` again starts a new paid project
 
 | What happened | Next step |
 | --- | --- |
-| `no_speech_detected` | Listen to just the selected range. Move the start and end times to include clear speech. |
+| HTTP 422 says the upload has no audio track | [Check the tracks](/integration/inputs-and-outputs#fix-an-uploaded-file-after-http-422). Export the video with its audio and upload the new file. |
+| HTTP 422 says the selected range is too quiet | Play just that range. If it covers a silent intro, move `start_seconds` and `end_seconds` to the dialogue. |
+| The project reports `no_speech_detected` | Listen for distinct spoken words in the selected range. Choose a section where you can hear them over any music or background noise. |
 | `invalid_font` | Check the family and style together. Try `"font_style": "regular"` or use a preset without a font override. |
 | The API rejected the style before returning an ID | Check the [required fields](#subtitle-styling) and use six-digit hex colors such as `#FFDD00`. |
 
