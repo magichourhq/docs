@@ -1,0 +1,122 @@
+---
+title: Plan and caption a film with Magic Hour MCP
+sidebarTitle: Films and captions
+description: Plan shots without spending credits, see how beats become clips, and add captions to narration or recorded dialogue with assemble_film.
+---
+
+[Connect Magic Hour](/integration/model-context-protocol#connect-a-client) and use the
+[full tool list](/integration/mcp-tools#use-a-smaller-tool-list). Choose where to start.
+
+| What you have | What to use | Credits |
+| --- | --- | --- |
+| An idea for a film | [`plan_film`](#plan-two-shots) to see the shots, audio and estimated cost | Free to plan. Creating the media costs credits. |
+| Finished videos and a script | [`assemble_film`](#caption-dialogue-in-a-finished-clip) to time the words you supply | Free to assemble. |
+| A video without a transcript | [Auto Subtitle](/tools/video/auto-subtitle-generator#pricing) to transcribe the speech | Paid. Estimate before submitting. |
+| Clips to join without captions | [`join_videos`](/integration/model-context-protocol#edit-finished-clips) | Free to join. |
+
+## Plan two shots
+
+Try this in your assistant. Stop at the plan so you can check the cost before making anything.
+
+```text wrap
+Plan a six-second vertical film. A tomato rolls off a counter and lands
+in a salad. Give each shot three seconds. Add a narrator and captions.
+Show me the clip count, narration, warnings and estimated credits.
+Don't generate or assemble anything.
+```
+
+If you're calling the tools directly, check `get_account_info` first. This example
+uses `story.free: true` to keep each generated clip within the Free tier's ten-second
+limit. Here are the arguments for `plan_film`.
+
+```json wrap
+{
+  "story": {
+    "aspect_ratio": "9:16",
+    "free": true,
+    "look": "Close-up, warm side light, steady camera.",
+    "beats": [
+      {
+        "seconds": 3,
+        "text": "A red tomato rolls off the counter.",
+        "says": "Where does a runaway tomato end up?",
+        "captions": ["Where does a", "runaway tomato end up?"]
+      },
+      {
+        "seconds": 3,
+        "text": "Overhead view of the tomato landing in a bowl of greens.",
+        "says": "Right in the middle of the salad.",
+        "captions": ["Right in the middle", "of the salad."]
+      }
+    ]
+  }
+}
+```
+
+### How many clips will I need?
+
+A **beat** describes part of the story. A **clip** is a video file. Several beats can
+share a clip. This plan returns one six-second clip with a cut and two narration lines.
+
+| Beat | Clip | Time in the clip | What the narrator says |
+| --- | ---: | ---: | --- |
+| 1 | 1 | 0 seconds | Where does a runaway tomato end up? |
+| 2 | 1 | 3 seconds | Right in the middle of the salad. |
+
+Read `warnings` and `cost` before running any steps. Check that the lines fit and that
+you have enough credits. The plan can contain up to 10 clips. For a recurring person
+or product, describe it once in `story.subjects` and use its name in each beat's `subjects`.
+
+## Assemble the finished clips
+
+After you approve the cost, follow the plan's `clips` and `sound` steps. Save each
+project ID. If a step is still running, [resume by ID](/integration/model-context-protocol#reopen-an-existing-mcp-project).
+
+Use the plan's `assemble.arguments` with `assemble_film`. Replace its placeholders
+with completed project IDs from the same account. In the example above, that's
+**one video ID and two audio IDs**. The second narration line starts at `clip: 1`,
+`at: 3`. A second beat doesn't imply a second video ID.
+
+- **Narrator**. Put the audio project ID and caption phrases in each `narration` entry.
+- **Someone speaking on camera**. Use [`spoken`](#caption-dialogue-in-a-finished-clip) for the words already in the clip.
+- **Title or call to action**. Use [`texts`](/integration/mcp-tools#start-narration-and-text-on-the-second-clip) to show exact words at a chosen time.
+
+For a film you're assembling yourself, `ids` takes 1–12 completed video project IDs
+in playback order. The first clip sets the shape and frame rate. Assembly targets
+1080p for short films and can use 720p for films longer than a minute.
+
+## Caption dialogue in a finished clip
+
+Suppose the person in the **second** video says “That's our last tomato” starting
+one second into the clip. Replace the IDs below with your video project IDs. This
+example gives the tool a two-second window to find the voice.
+
+```json wrap
+{
+  "ids": ["FIRST_VIDEO_ID", "SECOND_VIDEO_ID"],
+  "clips_talk": [2],
+  "spoken": [{
+    "clip": 2,
+    "at": 1,
+    "seconds": 2,
+    "captions": ["That's our last tomato"]
+  }],
+  "captions_high": true
+}
+```
+
+Count clips from **1**. Measure `at` from the start of that clip. Set `seconds` to
+the time until the next line or the end of the clip. Split longer lines into short
+phrases of two to five words. Keep the words in order.
+
+| If this happens | What to check |
+| --- | --- |
+| Captions cover a face or a label | Set `captions_high: true` to move them above the middle of the picture. When planning a product shot, use `story.name_on_product: true`. |
+| Music covers the speaker | List the clips with dialogue in `clips_talk`. Use `[1, 3]` for the first and third clips. This setting controls the sound mix. |
+| The narration doesn't fit | Check the actual clip lengths. Move a line to an earlier gap or leave more room before the next line. Keep the existing video and audio IDs. |
+| The tool reports no voice | Listen to that time range. Check the clip number and offset. Omit the line if nobody says it. |
+| You don't know what was said | For a separate charge, use [`add_subtitles_to_video`](/tools/video/auto-subtitle-generator). Pass the finished video's [current download URL](/integration/model-context-protocol#refresh-a-download-link) in `assets.video_file_path`. |
+
+Assembly saves a new video project and leaves the originals intact. Pass the returned
+film ID to `wait_for_video_project`. Download the finished video and check the cuts,
+speech and caption placement before publishing.

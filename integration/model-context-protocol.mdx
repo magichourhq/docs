@@ -384,7 +384,7 @@ To put the two ramen shots together, pass their completed video project IDs to `
 in playback order. It joins 2–10 clips with hard cuts. The first clip sets the frame size and
 frame rate. The source videos can total up to 200 MiB.
 
-In ChatGPT, up to five of those clips can be attached videos of up to 20 MiB each. If you
+In ChatGPT, up to five of those clips can be attached videos of up to 40 MiB each. If you
 mix project IDs and attachments, the projects play first unless you set `videos_first` to `true`.
 
 `join_videos` and the edits below use no credits. Each saves a new video project and leaves
@@ -405,7 +405,8 @@ frame or changing the scene with `edit_video` costs credits.
 
 ## Plan and assemble a film
 
-Use `plan_film` to review the shots before generating anything. Pass a `story` with
+Use `plan_film` to [review the shots, captions and cost](/integration/mcp-film#plan-two-shots)
+before generating anything. Pass a `story` with
 `aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
 reports the Free tier, set `story.free` to `true`. This tells the planner to keep each generated
 clip within 10 seconds. Buying a qualifying credit pack can unlock longer generations without
@@ -418,9 +419,10 @@ For music attached in ChatGPT, set `story.own_music` to `true`.
 
 Planning and assembly use no credits. Generating clips, narration or music costs credits.
 Keep the project ID from each step so you can resume a job without paying for another render.
-Once the clips are complete, pass 1–10 video project IDs in order to `assemble_film`.
-You can [time narration and text to a cut](/integration/mcp-tools#start-narration-and-text-on-the-second-clip)
-and add music.
+The planner groups beats into up to 10 clips. [Check the clip count](/integration/mcp-film#how-many-clips-will-i-need)
+before filling in the IDs. For direct assembly, `assemble_film` accepts 1–12 completed
+video project IDs. You can [time narration and text to a cut](/integration/mcp-tools#start-narration-and-text-on-the-second-clip)
+or [caption dialogue you already know](/integration/mcp-film#caption-dialogue-in-a-finished-clip).
 Use the returned film ID with `wait_for_video_project`.
 
 ## Animate a product photo
