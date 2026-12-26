@@ -93,8 +93,9 @@ before submitting a swap.
 In Node.js, use `targetFilePath`, `faceSwapMode` and `faceMappings`. Each pair uses
 `originalFace` and `newFace`. Omit `sourceFilePath` when using mappings.
 
-If you change the target, detect faces again. If the person you want is missing, choose a
-clearer target before submitting a swap.
+If detection returns `error`, stop and [read the detection error](/get-started/select-faces#face-detection-errors).
+If the completed list is empty or the person you want is missing, choose a clearer
+target and detect faces again before submitting a swap.
 
 ## Code Examples
 

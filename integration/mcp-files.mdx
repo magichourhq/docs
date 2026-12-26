@@ -101,10 +101,12 @@ the previews so I can choose who to replace. Don't start a swap yet.
 1. Call `detect_faces` with the attached `image` or `video`. For an uploaded file,
    use `assets.target_file_path`. If the tool is missing, [restore the full tool list](/integration/mcp-tools#use-a-smaller-tool-list).
 2. Pass the detection `id` to `get_face_detection_results`. Check the same ID while
-   the status is `queued` or `rendering`. The list can grow until `complete`.
-3. Open each `faces[].url` privately. Copy the `path` from the chosen preview's entry
-   into `original_face`. If the person is missing, [check the detection result](/get-started/select-faces#find-the-person-in-the-previews)
-   before continuing.
+   the status is `queued` or `rendering`, even if faces start appearing. On `error`,
+   stop and [check the detection error](/get-started/select-faces#face-detection-errors).
+3. Once the status is `complete`, open each `faces[].url` privately. Copy the `path`
+   from the chosen preview's entry into `original_face`. If `faces` is empty or the
+   person is missing, [choose a clearer target](/get-started/select-faces#find-the-person-in-the-previews).
+   Don't switch to `all-faces`. That would replace everyone.
 
 ### Map replacement portraits in ChatGPT
 
