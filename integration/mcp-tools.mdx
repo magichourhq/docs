@@ -196,8 +196,8 @@ to check playback, dialogue and lip sync.
 
 ### Join clips or assemble a film
 
-- Use `join_videos` for a simple cut. Put 2–10 video project IDs in `ids` in playback
-  order. It keeps the sound unless you set `silent` to `true`. In ChatGPT you can also
+- Use `join_videos` to join 2–10 clips with hard cuts. Pass the completed video
+  project IDs in playback order using `ids`. In ChatGPT you can also
   [mix projects and attached videos](/integration/model-context-protocol#edit-finished-clips).
 - Use `assemble_film` for timed narration, captions, titles or music. Pass 1–12 completed
   video project IDs in `ids`. If you start with [`plan_film`](/integration/mcp-film),
@@ -205,6 +205,18 @@ to check playback, dialogue and lip sync.
 
 Both tools use the first clip's shape and frame rate. Film assembly targets 1080p
 for short films and can use 720p for longer films.
+
+For frame-accurate cuts, check the frame rate of the downloaded MP4. A saved
+project can report 30 fps for a 24 fps file.
+
+### Keep narration after a silent intro
+
+If the demo already has narration, put the intro first in `join_videos` and leave
+`silent` set to `false`. The demo keeps its sound even if the intro has no audio
+track. Setting `silent` to `true` mutes every clip.
+
+If you attach the intro in ChatGPT and pass the demo as a project ID, set
+`videos_first` to `true`. Otherwise the demo plays first.
 
 ### Keep dialogue or replace the sound
 
