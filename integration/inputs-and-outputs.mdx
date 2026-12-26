@@ -94,6 +94,22 @@ file. A `200 text/html` response often means you got a web page. A header-only
 request (`HEAD`) can fail even when a file download works. This check confirms what
 your machine can fetch. Magic Hour still needs access from its servers.
 
+### Check an image path
+
+For `invalid_image_path`, check **each** image before submitting another job.
+If you used two inputs, a link to the second photo can expire while the first still works.
+
+| Where the image came from | What belongs in the request |
+| --- | --- |
+| Your own server | A direct URL that returns the image without a login. Keep the full signed query string. |
+| [Upload API](#upload-process) | The matching `file_path` after a successful `PUT`. Use `upload_url` only to send the bytes. |
+| [Completed project](#option-2-reusing-completed-outputs) | A current `downloads[].url`. If it expired, look up the same project ID for a fresh link. |
+| [Saved item](#reuse-saved-assets) | A compatible `file_path` from the same account. The saved item's ID alone won't load the image. |
+
+For [Image Editor](/tools/image/image-editor#edit-one-photo-using-another), keep
+the paths in the same order in `assets.image_file_paths`. For [Clothes Changer](/tools/image/clothes-changer),
+check `assets.person_file_path` and `assets.garment_file_path` separately.
+
 <a id="option-2-using-magic-hour-library-urls" />
 
 ## Option 2: Reusing Completed Outputs

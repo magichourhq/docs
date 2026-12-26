@@ -38,6 +38,37 @@ asynchronously, and duration varies with the input, selected settings, and queue
 2. In `style.prompt`, name the part of the image to change and describe the result.
 3. Save the project ID as soon as the API returns it. Use it to check progress and download the edit.
 
+### Edit one photo using another
+
+Put the photo to edit first in `assets.image_file_paths`. Describe what to borrow
+from the second photo. **`image_count` sets the number of outputs.** Keep it at
+`1` for one edit, even with two inputs.
+
+This [Image Editor request](/api-reference/image-projects/ai-image-editor) uses a
+product photo and a sunset. It asks for one 640px image with `flux-2-klein`,
+estimated at **5 credits**.
+
+```json POST /v1/ai-image-editor
+{
+  "assets": {
+    "image_file_paths": [
+      "https://raw.githubusercontent.com/magichourhq/ai-video-model-benchmark/v1.0.0/assets/inputs/skincare-orbit.png",
+      "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sunset.jpg"
+    ]
+  },
+  "style": {
+    "prompt": "Keep the bottle and framing from the first photo. Use only the warm sunset lighting from the second photo."
+  },
+  "model": "flux-2-klein",
+  "resolution": "640px",
+  "image_count": 1
+}
+```
+
+In Node.js, use `assets.imageFilePaths` and `imageCount`. In ChatGPT,
+[attach the photos in order](/integration/mcp-files#edit-multiple-photos-in-chatgpt).
+For exact lettering or a logo, [preserve the original pixels](#preserve-exact-pixels-and-brand-assets).
+
 ### Use a saved reference
 
 Call [List saved items](/api-reference/files/list-saved-items) with the same account you use for
@@ -222,6 +253,17 @@ Compare [models](/api-reference/models) and
 import ImageProjectResume from "/snippets/code-groups/image-project-resume.mdx";
 
 <ImageProjectResume />
+
+### Fix an image input error
+
+If the API rejects a path before returning an ID, check the field or extension in
+the response. If a project reports `invalid_image_path`, [check each entry in the
+list](/integration/inputs-and-outputs#check-an-image-path). A working first photo
+doesn't tell you whether the second URL is still accessible.
+
+For `invalid_image_file`, open the original image, export a fresh JPEG or PNG
+and upload it. Keep the order of the images when replacing a path. Submitting a
+corrected edit starts a new paid job.
 
 ## Pricing
 

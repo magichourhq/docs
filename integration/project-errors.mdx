@@ -169,7 +169,8 @@ Magic Hour couldn't fetch the file. A **file** error means it couldn't process t
 
 | `error.code` | What to change |
 | --- | --- |
-| `invalid_image_path`, `invalid_video_path`, `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) without a browser login. For an upload, use the returned `file_path` after the upload finishes. |
+| `invalid_image_path` | [Check each image path](/integration/inputs-and-outputs#check-an-image-path). For a completed upload, pass `file_path`. For a previous result, get a fresh download URL. |
+| `invalid_video_path`, `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) without a browser login. For an upload, use the returned `file_path` after the upload finishes. |
 | `invalid_image_file` | Open the image locally. Export it again as JPEG or PNG and upload the new file. |
 | `invalid_video_file` | Check playback through the requested end time. Export a fresh MP4 and upload it. For a [selected-face swap](/get-started/select-faces), detect faces again on the new file. |
 | `video_end_past_source` | Set `end_seconds` to the source video's length or less, or use a longer video. Re-exporting the file won't help. |
