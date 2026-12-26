@@ -8,6 +8,7 @@ Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
 - [Video length](#check-the-length-of-an-attached-video). Check the end time and price before a Face Swap.
+- [Uploaded video](#turn-an-uploaded-video-into-a-project). Get a project ID to trim, inspect or assemble a clip.
 - [Video references](#make-a-video-from-several-references). Use a photo for appearance and a clip for motion.
 - [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
@@ -244,6 +245,9 @@ in `references` and describe the change in `style.prompt`, for example
 
 ## Upload a local file from another MCP client
 
+In Claude Code or Cursor, use `get_upload_urls` for local files. The ChatGPT
+attachment tools and fields such as `video_index` don't appear in these clients.
+
 For a local video and audio track, call `get_upload_urls` with these inputs.
 Use a lowercase extension without the dot.
 
@@ -274,6 +278,24 @@ Use a lowercase extension without the dot.
 
 If the client can't send bytes, [upload with an SDK](/integration/inputs-and-outputs#sdk-upload-simplified)
 using the same account. The hosted server can't read a path on your computer.
+
+### Turn an uploaded video into a project
+
+Use `import_video` when you have a finished upload and the next tool needs
+a **video project ID**. Skip import for tools such as `create_lip_sync_video`
+that already take `assets.video_file_path`.
+
+1. On the [full tool list](/integration/mcp-tools#use-a-smaller-tool-list), call
+   `import_video` with the upload's `file_path` in `video_file_path`. Use a video
+   up to 200 MiB from the connected account. A local path or signed URL won't work.
+2. Save the returned `id`. If the status is `queued`, pass that ID to
+   `wait_for_video_project`. Wait for `complete` before editing.
+3. Use that ID to [inspect frames](/integration/mcp-tools#inspect-a-clip-before-editing),
+   trim a clip or [assemble a film](/integration/mcp-film#assemble-the-finished-clips).
+
+Import saves a video project in your library without spending credits. Reuse
+the same ID for later edits. If you already have a completed video project,
+you can skip both upload and import.
 
 ### Allow uploads from Claude
 
