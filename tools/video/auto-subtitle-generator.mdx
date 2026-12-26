@@ -1,14 +1,14 @@
 ---
 title: Auto Subtitle Generator API
 sidebarTitle: Auto Subtitle
-description: Automatically generate and embed subtitles in videos with AI-powered transcription.
+description: Estimate captioning costs, add subtitles to a video with Python or Node.js, and resume a download using the same project ID.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-Auto Subtitle Generator transcribes speech and embeds captions in the video. Use a preset or custom formatting to style them.
+Auto Subtitle Generator returns an MP4 with captions burned into the picture in the spoken language. You can style the captions, but you can't download a separate SRT or VTT file.
 
 <ToolSection
   title="Auto Subtitle Generator"
@@ -27,73 +27,117 @@ Auto Subtitle Generator transcribes speech and embeds captions in the video. Use
 
 ## How It Works
 
-1. **Upload video** - Provide a video with spoken content
-2. The API transcribes the speech.
-3. **Subtitles generated** - Formatted subtitles with accurate timing
-4. **Download video** - Retrieve video with embedded subtitles
+1. Choose a segment with clear speech. Listen from `start_seconds` through `end_seconds`.
+   A silent introduction can leave you with no speech to transcribe.
+2. Provide a [direct video URL or a completed upload](/integration/inputs-and-outputs#how-to-provide-input-files)
+   in `assets.video_file_path`. Use the exact clip you checked.
+3. Pick a caption style and [estimate the cost](#pricing). When you're ready, submit once.
+4. Save the project ID. Use it to [download the video or resume later](#resume-a-download).
 
 ## Use Cases
 
-- **Social media content** - Add captions for better engagement and accessibility
-- **Educational videos** - Make content accessible to all learners
-- **Marketing videos** - Increase view time with subtitled content
-- **International content** - Transcribe videos in multiple languages
-- Add captions for accessibility. Review transcription and timing before publishing.
+- **Social clips**. Use burned-in captions when viewers may watch without sound.
+- **Tutorials and interviews**. Review names, technical terms and timing before publishing.
+- **Optional captions**. If viewers need to turn captions off or switch languages, use a
+  player with separate subtitle tracks. This API embeds one caption style in the video.
 
 ## Best Practices
 
 ### Video Quality
 
-<Tip>**Use clear audio** - Better audio quality produces more accurate transcriptions.</Tip>
-
-- **Minimize background noise** - Clean audio improves accuracy
-- **Clear speech** - Well-enunciated words transcribe better
-- **Single speaker preferred** - Best results with one speaker at a time
-- **Avoid music overlap** - Heavy music can interfere with transcription
+Choose a section where speech is louder than music or background noise. If the first
+speaker starts at second 10, set `start_seconds` to `10` and `end_seconds` to a later
+position in the file. Check that captions don't cover a face or on-screen text.
 
 ### Language Support
 
-The API has no language-selection parameter. Review generated captions for names, accents, and technical terms, and choose a font that supports your language.
+The API transcribes the spoken language automatically. To change the spoken language,
+use [Video Translator](/tools/video/video-translator).
 
 ### Subtitle styling
 
-Choose `karaoke`, `cinematic`, `minimalist`, or `highlight` with `style.template`. Use `style.custom_config` to override a template. If you omit the template, custom configuration must include `font`, `text_color`, `vertical_position`, and `horizontal_position`.
+Start with `style.template` set to `karaoke`, `cinematic`, `minimalist` or `highlight`.
+To change one detail, keep the template and override just that field. For example,
+this keeps the minimalist layout and makes the text yellow.
 
-For `style.custom_config.font_style`, choose a style available for the [Google Font](https://fonts.google.com/) you selected. If it only offers Regular, set `"font_style": "regular"`. If the job reports that the font or style could not be loaded, use Regular or pick a font that offers the style. Check that the font supports your caption language.
+```json REST
+{
+  "style": {
+    "template": "minimalist",
+    "custom_config": { "text_color": "#FFDD00" }
+  }
+}
+```
+
+In Node.js, use `customConfig: { textColor: "#FFDD00" }`. Without a template,
+`custom_config` must include `font`, `text_color`, `vertical_position` and `horizontal_position`.
+Choose a [Google Font](https://fonts.google.com/) that supports your language and the
+requested style. If it only offers Regular, set `font_style` to `"regular"`.
 
 ## Code Examples
 
 ### Basic Auto Subtitle
 
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables). Save one example as
+`subtitles.py` or `subtitles.mjs`. Run it without arguments to estimate the first eight
+seconds of the sample. Only `create` submits a paid job.
+
+| Action | Python | Node.js |
+| --- | --- | --- |
+| Estimate only | `python subtitles.py` | `node subtitles.mjs` |
+| Create once | `python subtitles.py create` | `node subtitles.mjs create` |
+| Resume by ID | `python subtitles.py resume PROJECT_ID` | `node subtitles.mjs resume PROJECT_ID` |
+
+Using the quickstart's `.venv`? [Use its Python command](/get-started/quick-start#run-python-examples-from-other-guides)
+for all three steps.
+
 <CodeGroup>
 
 ```python Python
+import os
+import sys
 from magic_hour import Client
-from os import getenv
 
-client = Client(token=getenv("MAGIC_HOUR_API_KEY"))
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
+video = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/jude_bellingham_greeting.mp4"
+start, end = 0, 8
+args = sys.argv[1:]
 
-job = client.v1.auto_subtitle_generator.create(
-    assets={
-        "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/jude_bellingham_greeting.mp4"
-    },
-    start_seconds=0,
-    end_seconds=8,
-    style={"template": "karaoke"},
-    name="Subtitled Video",
-)
-print(f"Project ID: {job.id}", flush=True)
+if not args:
+    quote = client.v1.estimate.video.list(
+        tool="auto-subtitle-generator", start_seconds=start, end_seconds=end
+    )
+    print(f"Estimated credits: {quote.estimated_credits}")
+    raise SystemExit(0)
 
+if args == ["create"]:
+    job = client.v1.auto_subtitle_generator.create(
+        assets={"video_file_path": video},
+        start_seconds=start,
+        end_seconds=end,
+        style={"template": "karaoke"},
+        name="Subtitled Video",
+    )
+    project_id = job.id
+elif len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+else:
+    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
+
+print(f"Project ID: {project_id}", flush=True)
 result = client.v1.video_projects.check_result(
-    id=job.id,
+    id=project_id,
     wait_for_completion=True,
     download_outputs=True,
     download_directory=".",
     max_wait_seconds=600,
 )
-
 if result.status != "complete" or not result.downloaded_paths:
-    raise SystemExit(f"Project {job.id}: {result.status}. No video saved. {result.error or ''}")
+    raise SystemExit(f"Project {project_id}: {result.status}. No video saved. {result.error or ''}")
 
 print(f"Saved: {result.downloaded_paths[0]}")
 print(f"Credits charged: {result.credits_charged}")
@@ -102,32 +146,45 @@ print(f"Credits charged: {result.credits_charged}")
 ```javascript Node.js
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const token = process.env.MAGIC_HOUR_API_KEY;
+if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+const client = new Client({ token });
+const videoFilePath = "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/jude_bellingham_greeting.mp4";
+const startSeconds = 0;
+const endSeconds = 8;
+const args = process.argv.slice(2);
 
-const job = await client.v1.autoSubtitleGenerator.create({
-  assets: {
-    videoFilePath:
-      "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-  },
-  startSeconds: 0,
-  endSeconds: 2,
-  style: { template: "karaoke" },
-  name: "Subtitled Video",
-});
-console.log(`Project ID: ${job.id}`);
+if (args.length === 0) {
+  const quote = await client.v1.estimate.video.list({
+    tool: "auto-subtitle-generator", startSeconds, endSeconds,
+  });
+  console.log(`Estimated credits: ${quote.estimatedCredits}`);
+  process.exit(0);
+}
 
+let projectId;
+if (args.length === 1 && args[0] === "create") {
+  const job = await client.v1.autoSubtitleGenerator.create({
+    assets: { videoFilePath },
+    startSeconds,
+    endSeconds,
+    style: { template: "karaoke" },
+    name: "Subtitled Video",
+  });
+  projectId = job.id;
+} else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
+  projectId = args[1].trim();
+} else {
+  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
+}
+
+console.log(`Project ID: ${projectId}`);
 const result = await client.v1.videoProjects.checkResult(
-  { id: job.id },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-    maxWaitSeconds: 600,
-  }
+  { id: projectId },
+  { waitForCompletion: true, downloadOutputs: true, downloadDirectory: ".", maxWaitSeconds: 600 }
 );
-
 if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  throw new Error(`Project ${job.id}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
+  throw new Error(`Project ${projectId}: ${result.status}. No video saved. ${result.error?.message ?? ""}`);
 }
 
 console.log(`Saved: ${result.downloadedPaths[0]}`);
@@ -136,17 +193,35 @@ console.log(`Credits charged: ${result.creditsCharged}`);
 
 </CodeGroup>
 
-If polling times out or the download fails,
-[recover the video with the saved project ID](/get-started/starter-recipes#recover-a-result-without-generating-again).
-In Node.js, call `checkResult` again with that ID.
+### Resume a download
+
+If the ten-minute wait ends or the subtitle download fails, replace `PROJECT_ID` in the
+`resume` command with the ID printed by `create`. This checks the existing video
+and downloads it when complete. Running `create` again starts a new paid project.
+
+### Fix a subtitle error
+
+| What happened | Next step |
+| --- | --- |
+| `no_speech_detected` | Listen to just the selected range. Move the start and end times to include clear speech. |
+| `invalid_font` | Check the family and style together. Try `"font_style": "regular"` or use a preset without a font override. |
+| The API rejected the style before returning an ID | Check the [required fields](#subtitle-styling) and use six-digit hex colors such as `#FFDD00`. |
 
 ## Output Format
 
-Retrieve the captioned video from the completed video project's `downloads` array. The API has no SRT/VTT export-format option.
+The examples save the captioned MP4 in your current directory. With REST, use
+`downloads[].url` from the [completed video project](/api-reference/video-projects/get-video-details).
+There is no SRT or VTT export.
 
 ## Pricing
 
-Cost depends on the selected video segment. The create response contains an estimate in `credits_charged`; check the completed job for the final total. See [Billing](/billing/overview) for current pricing.
+The sample estimates **48 credits** for eight seconds at 30 frames per second
+(240 frames × 0.2 credits). The [final charge](/api-reference/models#duration-based-endpoints)
+depends on the frames rendered. Read `credits_charged` on the completed project.
+
+In MCP, call `estimate_video` with `tool: "auto-subtitle-generator"`, `start_seconds: 0`
+and `end_seconds: 8`. The estimate doesn't check the file for speech.
+Only call `add_subtitles_to_video` when you're ready to spend credits.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
