@@ -55,14 +55,16 @@ py -m venv .venv
 Use files you own or have permission to use. For lip sync, get permission from the
 person whose likeness and voice you use.
 
-| Script | What happens | Credits |
+| Script and argument | What happens | Credits |
 | --- | --- | --- |
-| `product_video.py` | Animate one product photo for five seconds. | 120 |
-| `lip_sync.py` | Sync five seconds of video to a voiceover in Lite mode. | 125 at the default 480p |
+| `product_video.py create` | Animate one product photo for five seconds. | 120 |
+| `lip_sync.py create` | Sync five seconds of video to a voiceover in Lite mode. | 125 at the default 480p |
 | `recover_video.py` | Look up and download a video by ID. | No new generation charge |
 
-Each run of a creation script submits a separate job. Stopping the script doesn’t cancel
-the job. The scripts poll for up to ten minutes and print the project ID before waiting.
+Without `create`, the first two scripts stop before uploading files or submitting a job.
+Each submission with `create` is a separate paid job. **Save the project ID** printed before the
+script starts polling. If you stop the script or it times out after ten minutes,
+[download the video by ID](#recover-a-result-without-generating-again) instead of creating it again.
 
 ## Choose a model for product video
 
@@ -101,21 +103,25 @@ You can inspect both photos and watch the existing result before submitting a re
 
 [Set up the SDK and your API key](#before-you-start). The script uses a
 [sample product photo](https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png)
-so you can run it without preparing a file. **Each run uses 120 credits, including the sample.**
+so you can run it without preparing a file. **Creating the sample costs 120 credits.**
 
 To use your own photo, choose a single product against an uncluttered background. Set `image`
 to a direct HTTPS URL that opens without signing in, or to a local filename like `"product.jpg"`.
 The SDK's `upload_file` helper passes URLs through and uploads only local files.
 
 Save this as `product_video.py`. To submit a new video once, run
-`.venv/bin/python product_video.py` on macOS or Linux, or
-`.\.venv\Scripts\python.exe product_video.py` on Windows.
+`.venv/bin/python product_video.py create` on macOS or Linux, or
+`.\.venv\Scripts\python.exe product_video.py create` on Windows.
 
 ```python
 import os
+import sys
 from pathlib import Path
 
 from magic_hour import Client
+
+if sys.argv[1:] != ["create"]:
+    raise SystemExit("New video? Run product_video.py create. Have an ID? Run recover_video.py.")
 
 image = "https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png"
 
@@ -174,14 +180,16 @@ guidance, not a guarantee that labels, logos, or product details remain exact.
 2. Store the SKU, input-image version, prompt, model, settings, and returned project ID together.
 3. Queue one project per image. Start with one active job and increase concurrency only after
    checking account limits and error rates.
-4. Budget for successful creative attempts, including variants you reject. At 300 credits each,
-   100 five-second Kling 3.0 clips use 30,000 credits. Three attempts per SKU use 90,000 credits.
+4. Include every completed clip in your budget, even if you reject it. With the LTX 2.5 settings
+   above, 100 products cost 12,000 credits for one clip each. Switching to Kling 3.0 at 720p
+   with audio off raises the same batch to 30,000 credits.
 5. Download completed outputs to your own storage and review each clip before marking the SKU ready.
 
 The endpoint creates one project per image; it does not accept a catalog in one request.
-If a create request times out, use the
-[safe retry steps](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-to find the original project. Before starting another batch,
+The local scripts don't send an idempotency key. If a create request times out before printing
+an ID, [look for the original video](/integration/project-errors#find-a-missing-video-id).
+For a production queue, [save an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
+for each job before submitting it. Before starting another batch,
 [total the charges by project ID](/billing/estimate-credits#total-the-projects-in-a-workflow). Check your
 [account balance](/api-reference/account/get-account-details) and leave room for frame-based
 charges that can still change. For a production catalog, use a durable queue, bounded concurrency,
@@ -241,14 +249,18 @@ Five seconds at the default 480p in [Lite mode](/tools/video/lip-sync#pricing) c
 **125 credits**. The rate is 25 credits per started second. Check the charge the script
 prints before budgeting for more videos.
 
-Save this as `lip_sync.py`. To submit a new video once, run `.venv/bin/python lip_sync.py`
-on macOS or Linux, or `.\.venv\Scripts\python.exe lip_sync.py` on Windows.
+Save this as `lip_sync.py`. To submit a new video once, run `.venv/bin/python lip_sync.py create`
+on macOS or Linux, or `.\.venv\Scripts\python.exe lip_sync.py create` on Windows.
 
 ```python
 import os
+import sys
 from pathlib import Path
 
 from magic_hour import Client
+
+if sys.argv[1:] != ["create"]:
+    raise SystemExit("New video? Run lip_sync.py create. Have an ID? Run recover_video.py.")
 
 video = Path("speaker.mp4")
 audio = Path("voiceover.mp3")
@@ -341,9 +353,8 @@ for path in result.downloaded_paths:
 
 - Keep generation on your backend, not in a browser request with an exposed key.
 - Store the project ID with the user's request so interrupted work can be recovered.
-- The SDK polling helper waits until a terminal status; it has no overall render
-  deadline. For production, use a background worker or
-  [webhooks](/integration/webhook/overview), not a long-running web request.
+- `max_wait_seconds=600` limits how long these scripts poll. It doesn't cancel a render.
+  In production, use a background worker or [webhooks](/integration/webhook/overview).
 - Download or copy completed output to your storage. See
   [Inputs and Outputs](/integration/inputs-and-outputs) for file handling.
 - Keep the human quality check before turning a one-clip recipe into a batch job.
