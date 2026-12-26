@@ -47,7 +47,7 @@ Before generating, check [model credit costs](/api-reference/models), your
 
 <Note>
   The image example costs 5 credits. The face swap video example costs
-  175 credits at 480p. To check your key and balance without generating media, use
+  50 credits at 480p. To check your key and balance without generating media, use
   [Get Account Details](/api-reference/account/get-account-details).
 </Note>
 
@@ -189,7 +189,7 @@ and spends credits. Save the ID as soon as it appears in your terminal.
 | Example | What you get | Credit estimate | Typical wait |
 | --- | --- | --- | --- |
 | Generate image | One widescreen image from a prompt | 5 credits | 5–30 seconds |
-| Face swap video | A 6.2-second clip from the sample video | 175 credits | 2–5 minutes |
+| Face swap video | A two-second clip with the speaker's face replaced | 50 credits | 2–5 minutes |
 
 Each example checks the [image](/api-reference/image-projects/get-image-details) or
 [video](/api-reference/video-projects/get-video-details) project until it finishes or the
@@ -630,12 +630,20 @@ file downloaded successfully to output.png
 
 </Tab>
 
-<Tab title="Face swap video (175 credits)">
+<Tab title="Face swap video (50 credits)">
 
-The sample uses seconds 2.3 to 8.5. [Face Swap Video](/tools/video/face-swap-video#pricing)
-rounds 6.2 seconds up to 7 and charges 25 credits per second at the default 480p.
-The [video estimate](/api-reference/video-projects/estimate-video-credits) is **175 credits**
-regardless of the source frame rate.
+Use [this portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+to replace the face in the first two seconds of [this speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4).
+At 480p, [Face Swap Video](/tools/video/face-swap-video#pricing) costs 25 credits per
+started second. The [estimate](/api-reference/video-projects/estimate-video-credits)
+for this request is **2 × 25 = 50 credits**.
+If you see 450 credits on the [mock server](/integration/development-and-testing#why-does-the-mock-server-show-a-different-price),
+that's a sample value. The mock server doesn't charge your account.
+
+Already ran [the same example in the Face Swap guide](/tools/video/face-swap-video#basic-face-swap)?
+[Resume with your video project ID](#resume-an-existing-project) to download it again.
+For your own video, [check its length](/tools/video/face-swap-video#check-the-exact-video-length)
+before setting `end_seconds`.
 
 <CodeGroup>
 
@@ -653,14 +661,14 @@ if project_id == "":
     raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
 if project_id is None:
     project = client.v1.face_swap.create(
-        name="Swap Tom Cruise into Iron Man scene",
+        name="Speaker Face Swap",
         assets={
-            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+            "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
             "video_source": "file",
         },
-        start_seconds=2.3,
-        end_seconds=8.5,
+        start_seconds=0,
+        end_seconds=2,
         resolution="480p",  # "720p", "1080p" or "4k" with a credit pack or paid plan
     )
     project_id = project.id
@@ -697,14 +705,14 @@ async function main() {
   }
   if (projectId === undefined) {
     const project = await client.v1.faceSwap.create({
-      name: "Swap Tom Cruise into Iron Man scene",
+      name: "Speaker Face Swap",
       assets: {
-        imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-        videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+        imageFilePath: "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+        videoFilePath: "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
         videoSource: "file",
       },
-      startSeconds: 2.3,
-      endSeconds: 8.5,
+      startSeconds: 0,
+      endSeconds: 2,
       resolution: "480p", // "720p", "1080p" or "4k" with a credit pack or paid plan
     });
     projectId = project.id;
@@ -767,14 +775,15 @@ func main() {
 	}
 	if !resume {
 		createRes, err := client.V1.FaceSwap.Create(face_swap.CreateRequest{
-			Name: nullable.NewValue("Swap Tom Cruise into Iron Man scene"),
+			Name: nullable.NewValue("Speaker Face Swap"),
 			Assets: types.V1FaceSwapCreateBodyAssets{
-				ImageFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/tom-cruise.png"),
-				VideoFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/iron-man.mp4"),
+				ImageFilePath: nullable.NewValue("https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg"),
+				VideoFilePath: nullable.NewValue("https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4"),
 				VideoSource:   types.V1FaceSwapCreateBodyAssetsVideoSourceEnumFile,
 			},
-			StartSeconds: 2.3,
-			EndSeconds:   8.5,
+			StartSeconds: 0,
+			EndSeconds:   2,
+			Resolution:   nullable.NewValue(types.V1FaceSwapCreateBodyResolutionEnum480p),
 		})
 		if err != nil {
 			log.Fatal(err)
@@ -862,19 +871,20 @@ async fn main() {
                     .v1()
                     .face_swap()
                     .create(magic_hour::resources::v1::face_swap::CreateRequest {
-                        name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
+                        name: Some("Speaker Face Swap".to_string()),
                         assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
                             image_file_path: Some(
-                                "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
+                                "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg".to_string(),
                             ),
                             video_file_path: Some(
-                                "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
+                                "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4".to_string(),
                             ),
                             video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
                             ..Default::default()
                         },
-                        start_seconds: 2.3,
-                        end_seconds: 8.5,
+                        start_seconds: 0.0,
+                        end_seconds: 2.0,
+                        resolution: Some(magic_hour::models::V1FaceSwapCreateBodyResolutionEnum::Enum480p),
                         ..Default::default()
                     }),
             )
@@ -984,14 +994,15 @@ if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
       --header "Content-Type: application/json" \
       --header "Authorization: Bearer $API_KEY" \
       --data '{
-        "name": "Swap Tom Cruise into Iron Man scene",
+        "name": "Speaker Face Swap",
         "assets": {
-            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+            "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
             "video_source": "file"
         },
-        "start_seconds": 2.3,
-        "end_seconds": 8.5
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "resolution": "480p"
       }') || {
         printf '%s\n' "$create_response" >&2
         exit 1

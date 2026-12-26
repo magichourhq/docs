@@ -153,6 +153,25 @@ The end time must be later than the start and within the file. If you trim the l
 example locally and upload just those 2.5 seconds, use `0` and `2.5`. For selected
 faces, [run detection on the trimmed file](/get-started/select-faces#detect-faces-on-the-target).
 
+### Check the exact video length
+
+A player can round the duration up. The speaker clip below is named
+`person-talking-3s.mp4`, but it ends at **2.875 seconds**. To see the length in
+seconds, run [ffprobe](https://ffmpeg.org/ffprobe.html) on the sample or replace
+the URL with the path to your local file.
+
+```sh wrap
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4
+```
+
+For this sample, use `start_seconds: 0` and `end_seconds: 2.875` for the whole clip.
+The [example below](#basic-face-swap) uses just the first two seconds. Rounding
+`end_seconds` up to `3` goes past the end, even if the credit estimate succeeds.
+
+If you get `video_end_past_source`, keep the uploaded file and correct the range.
+For `invalid_video_file`, also play the file through the requested end time.
+The duration alone can't tell you if the last frames are readable.
+
 ## Code Examples
 
 ### Basic Face Swap
@@ -350,8 +369,8 @@ A canceled job can have no error details.
 | --- | --- |
 | `no_source_face` | Read `error.message` to [identify the affected input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). If it's unclear, check the portrait (`image_file_path` or each `new_face`) and make sure the person is visible between `start_seconds` and `end_seconds`. |
 | `invalid_video_path` | Confirm the URL returns the file directly and stays available while Magic Hour fetches it. For private files, use the uploaded path. |
-| `invalid_video_file` | Even an MP4 can fail to decode. Check playback, export a fresh MP4 and upload it. If you selected people, rebuild the mappings from the new file. |
-| `video_end_past_source` | [Check the time range](#video-segment-selection) against the uploaded clip. Reduce `end_seconds` or use a longer clip. |
+| `invalid_video_file` | [Check the length and playback](#check-the-exact-video-length). If you export a fresh MP4, upload it and rebuild any selected-face mappings from the new file. |
+| `video_end_past_source` | [Measure the uploaded clip](#check-the-exact-video-length). Reduce `end_seconds` or use a longer clip. |
 | `invalid_youtube_url` | [Replace the YouTube source with a video file](/integration/project-errors#replace-a-youtube-source). If you select faces, run detection again on that file. |
 
 <Tip>
