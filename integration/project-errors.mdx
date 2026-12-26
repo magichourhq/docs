@@ -265,7 +265,7 @@ and copy the new `faces[].path` values into `original_face` before starting anot
 
 | `error.code` | What to change |
 | --- | --- |
-| `nsfw` | Stop automatic retries. Review the message and [content rules](https://magichour.ai/terms-of-service). Use permitted material. If the decision looks wrong, keep the ID for support. |
+| `nsfw` | Stop automatic retries. [Check whether the message identifies your prompt or image](#why-did-my-project-return-nsfw). |
 | `prominent_person` | Changing the prompt won't help. Replace the image or video showing the public figure, or try another model. |
 | `copyright_restricted` | Use media and text you own or have permission to use. If you already do, try another model. |
 | `invalid_input`, `invalid_prompt` | Check the selected model's required inputs and allowed settings. Describe the intended result clearly. |
@@ -277,6 +277,22 @@ and copy the new `faces[].path` values into `original_face` before starting anot
 If you decide to run a corrected request, check its price and use a fresh
 [request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys). Reusing
 the failed project's key within 24 hours can return the old ID.
+
+### Why did my project return nsfw?
+
+An `error.code` of `nsfw` means the content filter blocked the request.
+Read `error.message` to see whether it identifies a specific input.
+
+| Start of the message | What to check |
+| --- | --- |
+| “Your prompt can't be processed” | Review the prompt against the [content rules](https://magichour.ai/terms-of-service). Replacing an image won't fix a blocked prompt. |
+| “Your image can't be processed” | Check the images you supplied. If you included several, the message doesn't say which one was blocked. Use only permitted images. |
+| “This request can't be processed” | The message doesn't identify the cause. Review both the text and any attached media. |
+
+In your app, use the code to stop retries. Show the message to the person who
+submitted the request. Avoid matching on the exact wording, which can change.
+If you think the block was a mistake, [contact support](#when-to-contact-support)
+with the project ID. You don't need to submit it again.
 
 ## When to contact support
 
