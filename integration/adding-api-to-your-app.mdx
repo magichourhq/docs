@@ -15,8 +15,9 @@ download. If a request has already started, [choose the next step using the ID y
 ## Before you start
 
 <Tip>
-  To try this walkthrough without spending credits, [use the mock client](#free-testing-with-mock-server)
-  in step 1. The live example creates a paid Face Swap job.
+  Already made a Face Swap in the API quickstart? [Use that video ID](#use-a-video-you-already-made)
+  to try polling and downloading without another charge. To practice the full workflow
+  without an API key, [use the mock client](#free-testing-with-mock-server) in step 1.
 </Tip>
 
 Use an empty project folder with a `services` subfolder. [Install the SDK](/get-started/quick-start#install-the-sdk)
@@ -114,7 +115,7 @@ case the API accepts the request but the response never arrives.
 # services/video_processor.py
 from .magichour import get_client
 
-def create_face_swap(face_image_url, video_url, request_id, start_time=0.0, end_time=10.0):
+def create_face_swap(face_image_url, video_url, request_id, start_time=0.0, end_time=2.0):
     """Create a face swap job and return project ID"""
     if not request_id or not request_id.strip():
         raise ValueError("Set MAGIC_HOUR_REQUEST_ID to the key saved for this job.")
@@ -130,6 +131,7 @@ def create_face_swap(face_image_url, video_url, request_id, start_time=0.0, end_
         },
         start_seconds=start_time,
         end_seconds=end_time,
+        resolution="480p",
         request_options={"additional_headers": {"Idempotency-Key": request_id}},
     )
 
@@ -143,7 +145,7 @@ def create_face_swap(face_image_url, video_url, request_id, start_time=0.0, end_
 // services/videoProcessor.js
 import { getClient } from "./magichour.js";
 
-export async function createFaceSwap(faceImageUrl, videoUrl, requestId, startTime = 0, endTime = 10) {
+export async function createFaceSwap(faceImageUrl, videoUrl, requestId, startTime = 0, endTime = 2) {
   if (!requestId?.trim()) {
     throw new Error("Set MAGIC_HOUR_REQUEST_ID to the key saved for this job.");
   }
@@ -159,6 +161,7 @@ export async function createFaceSwap(faceImageUrl, videoUrl, requestId, startTim
       },
       startSeconds: startTime,
       endSeconds: endTime,
+      resolution: "480p",
     },
     { additionalHeaders: { "Idempotency-Key": requestId } }
   );
@@ -300,13 +303,41 @@ export async function downloadResult(download, filename, outputDir = "./download
 
 ### Step 5: Put it all together
 
-The first **live** run submits a 10-second Face Swap with the public samples below. The
-[video estimate](/api-reference/video-projects/estimate-video-credits) is **250 credits** at
-the default 480p, or [25 credits per started second](/tools/video/face-swap-video#pricing).
+Choose one path before you run the script. If you lost the response to an earlier
+request, [check which ID to use](#safe-retries-with-idempotency-keys) first.
+If you used the older 10-second example, keep the original request body for recovery.
 
-For an existing job, [check which ID to use](#safe-retries-with-idempotency-keys).
-For a **new job**, generate a UUID once and save it with your inputs and submission
-time. Leave `MAGIC_HOUR_PROJECT_ID` unset.
+#### Use a video you already made
+
+Use the same account as in the [API quickstart](/get-started/quick-start#resume-an-existing-project).
+Replace `VIDEO_PROJECT_ID` with your video ID. This works even if you created the
+video with a different SDK.
+
+<CodeGroup>
+
+```bash Bash or Zsh
+export MAGIC_HOUR_PROJECT_ID="VIDEO_PROJECT_ID"
+```
+
+```powershell PowerShell
+$env:MAGIC_HOUR_PROJECT_ID = "VIDEO_PROJECT_ID"
+```
+
+</CodeGroup>
+
+Skip the request UUID and [run the app](#run-the-app). It reads the saved project
+and downloads the result when ready. Changing the sample inputs has no effect
+while `MAGIC_HOUR_PROJECT_ID` is set.
+
+#### Start a new Face Swap
+
+With the live client, this creates a **paid** project using the first two seconds
+of the speaker clip. The [estimate](/api-reference/video-projects/estimate-video-credits)
+at 480p is **50 credits** ([25 per started second](/tools/video/face-swap-video#pricing)).
+For a different clip, [check the length](/tools/video/face-swap-video#check-the-exact-video-length) first.
+
+Leave `MAGIC_HOUR_PROJECT_ID` unset. Generate a UUID once and save it with
+the inputs and submission time.
 
 <CodeGroup>
 
@@ -335,6 +366,8 @@ $env:MAGIC_HOUR_REQUEST_ID = Read-Host "Saved request UUID"
 ```
 
 </CodeGroup>
+
+#### Run the app
 
 Save `main.py` or `main.js` in the project root. Run `python main.py` or `node main.js` there
 and save the printed project ID. On success, look in `downloads` for the MP4.
@@ -393,8 +426,8 @@ def process_face_swap(face_image_url, video_url, *, project_id=None, request_id=
 # Usage
 if __name__ == "__main__":
     result = process_face_swap(
-        "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-        "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
+        "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+        "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
         project_id=os.getenv("MAGIC_HOUR_PROJECT_ID"),
         request_id=os.getenv("MAGIC_HOUR_REQUEST_ID"),
     )
@@ -452,8 +485,8 @@ export async function processFaceSwap(faceImageUrl, videoUrl, projectId, request
 
 // Usage
 const result = await processFaceSwap(
-  "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-  "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4",
+  "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+  "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
   process.env.MAGIC_HOUR_PROJECT_ID,
   process.env.MAGIC_HOUR_REQUEST_ID
 );
@@ -474,8 +507,8 @@ To reuse the same public inputs in a Face Swap request, include `video_source` w
 {
   "assets": {
     "video_source": "file",
-    "image_file_path": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-    "video_file_path": "https://svs.gsfc.nasa.gov/vis/a010000/a014300/a014327/john_bolten_no_graphics.mp4"
+    "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+    "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4"
   }
 }
 ```
