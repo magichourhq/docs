@@ -283,9 +283,32 @@ console.log(filePath);
 
 </CodeGroup>
 
-The current SDKs (Python 0.110.2 and Node.js 0.106.2) return HTTP(S) URLs and paths
+The Python and Node.js upload helpers return HTTP(S) URLs and paths
 beginning with `api-assets/` or `saved-items/` unchanged. Passing a URL to an upload
 helper doesn't copy the file to Magic Hour, check that it's reachable or extend the link's lifetime.
+
+### Fix an unsupported file extension
+
+If the Node.js helper `uploadFile` reports `Unsupported file extension: heic` or
+`Unsupported file extension: m4a`, it stopped before uploading your file.
+The [upload API](/api-reference/files/generate-asset-upload-urls)
+accepts both formats. You can keep the original file and specify its type yourself.
+
+In the [manual Bash example](#manual-upload-process), set `file` to your local filename
+and `media_type` to the kind of input the tool expects.
+
+| File | Bash `file` | Bash `media_type` | Upload request item |
+| --- | --- | --- | --- |
+| HEIC photo | `portrait.heic` | `image` | `{"type":"image","extension":"heic"}` |
+| M4A voice memo | `voice.m4a` | `audio` | `{"type":"audio","extension":"m4a"}` |
+| Audio-only WebM | `voice.webm` | `audio` | `{"type":"audio","extension":"webm"}` |
+
+Node.js SDK 0.109.0 treats a local `.webm` file as video, even when it contains only audio.
+For a WebM video, keep `media_type=video`.
+
+After a successful upload, pass the printed `api-assets/...` path in place of the local
+filename. The helper returns that path without a second upload. Keep the signed
+`upload_url` private and check the destination tool's input requirements.
 
 ### Use the uploaded photo
 
@@ -353,15 +376,10 @@ before the first request](/integration/adding-api-to-your-app#safe-retries-with-
 
 ### Manual Upload Process
 
-Use this route if your client can't identify the file type. For example, the
-[upload API](/api-reference/files/generate-asset-upload-urls) accepts `m4a` audio,
-but the Node.js SDK's local `uploadFile` helper in version 0.106.2 doesn't recognize
-that extension.
-
 The examples upload an MP4 video. In Go and Rust, replace `/path/to/file/video.mp4`
 with your local file. For Bash, install cURL and jq, set
-`MAGIC_HOUR_API_KEY` and put `video.mp4` in the current directory. For an M4A recording,
-change the first two settings to `file=voice.m4a` and `media_type=audio`.
+`MAGIC_HOUR_API_KEY` and put `video.mp4` in the current directory. For a photo or audio
+recording, [change the filename and media type](#fix-an-unsupported-file-extension).
 
 <CodeGroup>
 
@@ -926,7 +944,7 @@ a generation have different recovery steps.
 
 | What happened | What to do |
 | --- | --- |
-| The SDK reports an unsupported extension | Check the [API formats](#supported-file-formats). If the API accepts the file, use a [manual upload](#manual-upload-process) with the matching media type. |
+| The SDK reports an unsupported extension | Check the [API formats](#supported-file-formats). For HEIC, M4A or audio-only WebM in Node.js, [set the type explicitly](#fix-an-unsupported-file-extension). |
 | The upload URL request fails | Use a lowercase extension without a dot. For a WebM file, choose `audio` or `video` to match the input your tool needs. |
 | The storage `PUT` times out or returns `403` | Check the full signed URL, method and `expires_at`. If it expired, request a new URL and use its matching path after a successful upload. |
 | The create request returns `422` for a file | For a URL, [check the path and access](#url-requirements). For an uploaded file, [match the message to a fix](#fix-an-uploaded-file-after-http-422). |
