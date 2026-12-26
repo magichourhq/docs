@@ -176,6 +176,59 @@ const result = await client.v1.faceSwap.create({
 
 For saved library items, [choose the path for the individual file or the saved reference](#reuse-saved-assets).
 
+### Reuse generated speech in a video
+
+Have an audio project ID from [Voice Generator](/tools/audio/voice-generator)
+or [Voice Cloner](/tools/audio/voice-cloner)? Look up the recording with the
+same account's API key. You can pass the finished audio to a video tool without
+generating the speech again or uploading a copy.
+
+[Install the SDK](/get-started/quick-start#install-the-sdk), [set your API key](/get-started/authentication#using-api-keys)
+and replace `AUDIO_PROJECT_ID` below. This lookup doesn't create a video or
+print the signed URL.
+
+<CodeGroup>
+
+```python Python
+import os
+from magic_hour import Client
+
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+audio = client.v1.audio_projects.get(id="AUDIO_PROJECT_ID")
+if audio.status != "complete" or len(audio.downloads) != 1:
+    raise SystemExit(f"Expected one completed recording. Project status: {audio.status}")
+
+audio_url = audio.downloads[0].url
+duration = audio.duration_seconds
+print("Duration in seconds:", duration if duration is not None else "unavailable")
+```
+
+```javascript Node.js
+import { Client } from "magic-hour";
+
+const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
+const audio = await client.v1.audioProjects.get({ id: "AUDIO_PROJECT_ID" });
+if (audio.status !== "complete" || audio.downloads.length !== 1) {
+  throw new Error(`Expected one completed recording. Project status: ${audio.status}`);
+}
+
+const audioUrl = audio.downloads[0].url;
+console.log("Duration in seconds:", audio.durationSeconds ?? "unavailable");
+```
+
+</CodeGroup>
+
+In the same script, use `audio_url` for `assets.audio_file_path` in Python or
+`audioUrl` for `assets.audioFilePath` in Node.js. In a [raw API response](/api-reference/audio-projects/get-audio-details),
+the fields are `downloads[0].url` and `duration_seconds`. If the URL expires,
+run the lookup again with the same ID. The duration is optional.
+If it's missing, check the length of the downloaded recording in a media player.
+
+Listen through the last word before starting a paid video. For a [still portrait](/tools/video/talking-photo#make-a-photo-speak-a-script),
+select the part of the recording to use. For [existing footage](/tools/video/lip-sync#replace-dialogue-in-the-same-language),
+make sure the line fits the video clip. Keep the audio and video IDs separate
+so you can resume either download.
+
 ## Option 3: Uploading to Magic Hour Storage
 
 For local files or files that aren't publicly hosted, upload them to Magic Hour's storage:

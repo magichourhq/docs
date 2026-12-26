@@ -1,20 +1,20 @@
 ---
 title: AI Talking Photo API
 sidebarTitle: Talking Photo
-description: Animate static photos to speak with realistic lip-sync and facial movements.
+description: Animate a portrait with recorded or generated speech. Use an audio project, select a complete phrase and fix timing errors.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
 
 ## Overview
 
-AI Talking Photo brings static photos to life by animating faces to speak with realistic lip-sync and natural facial movements. The API analyzes facial features and synchronizes mouth movements, head poses, and expressions with the audio file you provide.
+Use Talking Photo to animate a still portrait with a recording. If you already have
+both files, [start with the SDK example](#basic-talking-photo). If you have a script,
+[prepare the speech first](#make-a-photo-speak-a-script).
 
-Reuse the approved portrait and recording directly. For existing video plus replacement audio,
-use [Lip Sync](/tools/video/lip-sync). For a prepared presenter/product image and written script
-with synthesized dialogue, use [AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator).
-That direct route does not require separate speech generation. Review likeness and the complete
-audio performance in the finished video.
+For existing footage and replacement audio, use [Lip Sync](/tools/video/lip-sync).
+For a presenter ad that generates speech from a script in one step, use
+[AI UGC Ad Generator](/api-reference/video-projects/ai-ugc-ad-generator).
 
 **Processing:** See recent [typical API-job times](/api-reference/processing-times). Jobs run
 asynchronously, and duration varies with the input, selected settings, and queue load.
@@ -77,6 +77,24 @@ asynchronously, and duration varies with the input, selected settings, and queue
 Set `style.generation_mode` to `realistic`, the default, to preserve likeness, or `prompted` to guide the scene with `style.prompt`. The maximum selected audio duration is 300 seconds for `realistic` and 60 seconds for `prompted`.
 
 The older `pro`, `standard`, `stable`, and `expressive` values are deprecated. Use the current mode names for new integrations; `style.intensity` is also deprecated.
+
+## Make a photo speak a script
+
+Talking Photo needs an audio file. In `prompted` mode, `style.prompt` directs
+the scene. It doesn't supply the words the person says.
+
+1. If you only have text, [generate speech](/tools/audio/voice-generator#basic-voice-generation)
+   and save the audio project ID. Skip this step if you already have a recording.
+2. For generated speech, [get the recording URL and duration](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video).
+   In the example below, replace the sample audio URL with the full recording
+   URL or the `file_path` of a completed upload. An audio ID won't work as a file path.
+3. Select the phrase you want. For a recording with `duration_seconds` of `3.92`,
+   set `start_seconds` to `0` and `end_seconds` to `3.92` for the whole line.
+   In Node.js, the fields are `startSeconds` and `endSeconds`.
+4. Starting the video is a separate [paid request](#pricing). If you used
+   `MAGIC_HOUR_PROJECT_ID` to download speech, clear it before creating the video.
+   Save the new **video ID**. Watch the result with sound to check the likeness,
+   mouth movements and last word.
 
 ## Code Examples
 
@@ -193,6 +211,15 @@ To use your own portrait and recording, replace both URLs with
 [direct file URLs or uploaded paths](/integration/inputs-and-outputs) you have permission
 to use. Set both `start_seconds` and `end_seconds` (`startSeconds` and `endSeconds`
 in Node.js) to select a complete phrase within the recording.
+
+### Fix a recording or time range
+
+| What happened | What to check |
+| --- | --- |
+| “There isn't enough audio in the selected range” | Select at least 0.25 seconds within the recording. For a 3.92-second recording, starting at 3.80 leaves only 0.12 seconds. Move the start earlier to include the full phrase. |
+| The line starts late or cuts off | The times are positions in the recording. To use the first two seconds, set them to `0` and `2`. Check the saved audio before changing the video settings. |
+| `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) or the completed upload's `file_path`. If a signed link expired, look up the same audio project for a fresh one. |
+| `invalid_audio_file` | Play the original through the end. If Magic Hour can't decode it, export a fresh MP3, upload it and use the new path. Renaming the extension won't convert the file. |
 
 ## Pricing
 
