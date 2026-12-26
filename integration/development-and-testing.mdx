@@ -1,11 +1,16 @@
 ---
 title: Development and Testing
-description: Best practices for developing and testing your Magic Hour API integration without consuming credits.
+description: Run Python and Node.js against the mock server, check a live API key without generating media and recover a timed-out project.
 ---
 
 ## Overview
 
-Developing with APIs that charge per request requires careful testing strategies. This guide shows you how to build and test your Magic Hour integration effectively while minimizing costs and avoiding production issues.
+| What you want to check | Where to start | Generation credits |
+| --- | --- | --- |
+| Send a request and save a sample file | [Mock server](#mock-server-recommended-for-development) with the placeholder token `mock` | None |
+| Verify your API key and balance | [Get account details](/api-reference/account/get-account-details) with your real key | None |
+| Check the price for specific settings | [Live credit estimate](#why-does-the-mock-server-show-a-different-price) for a supported tool | None |
+| See the result of your own prompt or media | [Live generation](#production-testing) | Paid |
 
 ## Testing Without Using Credits
 
@@ -102,9 +107,13 @@ whole script to production can also run its paid creation steps.
 
 ### Environment Configuration
 
-These examples use the mock server unless you explicitly set `ENV=production` (Python) or `NODE_ENV=production` (Node.js); production generation requests can spend credits.
+**The Python and Node.js SDKs default to the live API.** Setting `ENV=development`
+or `NODE_ENV=development` alone won't redirect requests. A placeholder token
+alone won't switch servers either.
 
-Mock mode uses the placeholder token `mock`. Set `MAGIC_HOUR_API_KEY` for production calls.
+The examples below read those variables in your own code. They explicitly select
+the mock server and the token `mock` unless the value is exactly `production`.
+For live requests, [set your API key](/get-started/authentication#environment-variables).
 
 <CodeGroup>
 
@@ -139,10 +148,9 @@ const client = new Client({
 
 </CodeGroup>
 
-<Tip>
-  **Development Workflow**: Use mock server during development, then switch to production
-  environment for final testing and deployment.
-</Tip>
+If your deployment sets `NODE_ENV=production` automatically, the Node.js example
+uses the live API there. For a mock-only run, use the [fixed mock client](#mock-server-recommended-for-development)
+and leave your live key out of the process.
 
 ## Error Handling Best Practices
 
@@ -503,39 +511,18 @@ result = client.v1.ai_image_generator.create(
 
 ### Recommended Development Process
 
-**Phase 1: Local Development**
-
-```bash
-ENV=development python main.py  # Uses mock server
-```
-
-- Use mock server exclusively
-- Build integration logic
-- Test error handling
-
-**Phase 2: Real-API Testing**
-
-```bash
-ENV=production python main.py  # Sends real requests that can spend credits
-```
-
-- Test with the real API using minimal credits (smallest resolution and duration)
-- Validate end-to-end workflow
-- Test error scenarios
-
-**Phase 3: Production**
-
-```bash
-ENV=production python main.py  # Uses the real API and your production key
-```
-
-- Deploy with production credentials
-- Monitor for errors
-- Set up logging and alerts
+1. Start with the [mock client](#mock-server-recommended-for-development).
+   Confirm that your app saves the sample project ID and can download the file.
+2. Switch only the account lookup to the live API. [Check the balance](/api-reference/account/get-account-details)
+   on the account you intend to use. A mock project ID won't open a live job.
+3. Before a paid request, [save a unique request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+   When the service returns an ID, save it before polling. If the wait ends early,
+   [check that ID](/integration/project-errors#look-up-a-project).
 
 ### Logging and Debugging
 
-Implement comprehensive logging:
+Log the ID from a request you already made. In Python, put this after the
+`result = client.v1.ai_image_generator.create(...)` call and before polling.
 
 ```python
 import logging
@@ -543,24 +530,16 @@ import logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[logging.FileHandler("magichour.log"), logging.StreamHandler()],
 )
-logger = logging.getLogger(__name__)
-
-logger.info("Creating AI image job", extra={"aspect_ratio": "16:9", "image_count": 1})
-
-result = client.v1.ai_image_generator.create(
-    image_count=1,
-    model="z-image-turbo",
-    aspect_ratio="16:9",
-    resolution="640px",
-    style={"prompt": "Test"},
-    name="Logging Example",
+logging.info(
+    "Image submitted. project_id=%s credits_charged=%s",
+    result.id,
+    result.credits_charged,
 )
-
-logger.info("Job created", extra={"job_id": result.id, "credits_charged": result.credits_charged})
-print("job_id:", result.id)
 ```
+
+Check the completed project for the final charge. Keep API keys, authorization
+headers, private inputs and signed download URLs out of logs.
 
 ## Job Cancellation
 
@@ -669,12 +648,12 @@ Before deploying, verify:
 
 ### Issue: High Credit Usage During Testing
 
-**Solutions:**
-
-- Switch to mock server for development
-- Use minimum resolution/duration for tests
-- Implement proper cleanup of test jobs
-- Monitor credit usage in Developer Hub
+1. Check which client sent the request. In Python, look for `Environment.MOCK_SERVER`.
+   In Node.js, look for `Environment.MockServer`. Check for a custom `base_url`
+   or `baseUrl`, which takes precedence over the environment.
+2. If you saw a credit amount in a mock response, [check what the sample values mean](#why-does-the-mock-server-show-a-different-price).
+3. If you submitted a live job, [look up the project](/integration/project-errors#look-up-a-project)
+   and check `credits_charged`. Resume the original job by ID if only the download failed.
 
 ## Next Steps
 
