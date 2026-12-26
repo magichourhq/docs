@@ -42,7 +42,7 @@ The current server builds tools from its bundled Magic Hour OpenAPI specificatio
 for the media workflow:
 
 - **Video:** talking photo, UGC ads from a prepared image and script, video editing, translation and upscaling,
-  animation, audio-to-video, subtitles, character replace, face swap, image-to-video, lip sync, text-to-video, and video-to-video
+  audio-to-video, subtitles, character replace, face swap, image-to-video, lip sync, text-to-video, and video-to-video
 - **Image:** generation and editing, clothes and face editing, GIFs, headshots, upscaling, memes,
   QR codes, body/face/head swaps, background removal, and photo colorization
 - **Audio:** generate music with optional lyrics, generate speech from text, or clone a voice from
@@ -51,8 +51,7 @@ for the media workflow:
 - **Workflow:** server health, account details, saved items, file-upload URLs, face detection,
   project status and deletion, render waiting, and secure retrieval of completed image, audio, and video files
 
-Magic Hour MCP reflects the API-backed tool catalog. It does not claim to expose every tool in the
-Magic Hour web app.
+Some API endpoints have no MCP tool. For example, [Animation is available through the API and SDKs](/integration/mcp-tools#why-is-animation-missing-from-mcp).
 
 ## Before you connect
 
@@ -379,6 +378,10 @@ This render uses credits and has its own project ID. If it times out,
 [resume that project](#how-render-jobs-work).
 
 ## Edit finished clips
+
+If you have a `file_path` from an upload, [turn it into a video project](/integration/mcp-files#turn-an-uploaded-video-into-a-project)
+with `import_video`. If you already have a project ID, use `look_at_video` to
+[inspect timestamped frames](/integration/mcp-tools#inspect-a-clip-before-editing) before choosing a cut.
 
 To put the two ramen shots together, pass their completed video project IDs to `join_videos`
 in playback order. It joins 2–10 clips with hard cuts. The first clip sets the frame size and

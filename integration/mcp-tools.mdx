@@ -12,6 +12,8 @@ description: Match Magic Hour MCP tools to credit estimates, check a shortfall i
 - **Already have a project ID?** [Reopen it](/integration/model-context-protocol#reopen-an-existing-mcp-project).
   Calling the creation tool again can spend credits a second time.
 - **Have finished clips?** [Edit a video without spending credits](#edit-a-finished-video-without-spending-credits).
+- **Have a file path but need a video ID?** [Import the upload once](/integration/mcp-files#turn-an-uploaded-video-into-a-project).
+- **Can't find a tool?** [Check the server URL and client](#use-a-smaller-tool-list).
 
 ## Plan a workflow without creating media
 
@@ -88,7 +90,7 @@ before calling `estimate_video`. The estimate prices the range you enter without
 
 ### Video tools with separate pricing
 
-`estimate_video` doesn't accept Lip Sync, Talking Photo, Animation or Video to Video.
+`estimate_video` doesn't accept Lip Sync, Talking Photo or Video to Video.
 Use the pricing link for each one. After creation, call `wait_for_video_project`.
 
 <div className="mcp-tool-map">
@@ -97,10 +99,17 @@ Use the pricing link for each one. After creation, call `wait_for_video_project`
 | --- | --- |
 | [Talking photo](/tools/video/talking-photo#pricing) | `create_talking_photo` |
 | [Lip sync](/tools/video/lip-sync#pricing) | `create_lip_sync_video` |
-| [Animation](/tools/video/animation#pricing) | `create_animation` |
 | [Video to video](/tools/video/video-to-video#pricing) | `restyle_video` |
 
 </div>
+
+### Why is Animation missing from MCP?
+
+Magic Hour MCP doesn't offer `create_animation`. To animate a photo, use
+[`create_video_from_image`](/integration/mcp-files#animate-a-photo-or-use-a-last-frame).
+To start with a prompt alone, use `create_video_from_text`. For the Animation
+endpoint's art styles, camera effects or soundtrack settings, use the
+[Animation API or SDK](/tools/video/animation#basic-animation-from-prompt).
 
 ## Image MCP tools
 
@@ -162,6 +171,28 @@ Use the [full tool list](#use-a-smaller-tool-list) and completed projects from t
 connected account. Each edit saves a new video and keeps the originals. Pass the
 returned `id` to `wait_for_video_project`. Generating a new scene with `edit_video`
 or creating new speech or music costs credits.
+
+### Inspect a clip before editing
+
+Use `look_at_video` to locate a shot or check a cut without creating a project.
+Pass a completed video project `id` or a ChatGPT `video` attachment. If you only
+have an uploaded `file_path`, [import it first](/integration/mcp-files#turn-an-uploaded-video-into-a-project).
+
+For a video at least eight seconds long, replace `VIDEO_PROJECT_ID` to inspect
+seconds 3 through 8.
+
+```json wrap
+{
+  "id": "VIDEO_PROJECT_ID",
+  "start_seconds": 3,
+  "end_seconds": 8
+}
+```
+
+The tool returns one picture with 12–16 timestamped frames. Read left to right,
+then top to bottom. It has no sound and can miss movement between frames.
+[Download the video](/integration/model-context-protocol#refresh-a-download-link)
+to check playback, dialogue and lip sync.
 
 ### Join clips or assemble a film
 
@@ -278,11 +309,18 @@ and request settings before you retry.
 
 ## Use a smaller tool list
 
-If a non-OpenAI client runs out of context when it loads the tools, change the server URL to
-`https://mcp.magichour.ai/?profile=core` and reconnect. This shorter list includes account checks,
-uploads, image generation and editing, text and image to video, and the three wait tools.
+If a non-OpenAI client runs out of context when loading the tools, change the server
+URL to `https://mcp.magichour.ai/?profile=core` and reconnect. OpenAI clients keep
+the full list. The profile changes which tools appear in the client. It doesn't
+change account permissions.
 
-For estimates, workflow guides, clip editing, status checks with `get_video_project`
-or download tools, restore `https://mcp.magichour.ai/` and refresh the tool list.
-OpenAI clients keep the full list. The profile changes discovery only.
-It doesn't restrict which actions the account can perform.
+| What you need | Which list to use |
+| --- | --- |
+| Account details, saved items, upload URLs, image generation or editing | Core or full |
+| Text or image to video, Face Swap Video, Lip Sync, video translation, voices or text to speech | Core or full |
+| Wait for an image, video or audio project by ID | Core or full |
+| Estimate credits, detect faces, import or inspect videos, assemble a film, fetch a download or call `get_video_project` | Full |
+
+To restore the full list, use `https://mcp.magichour.ai/` and reconnect.
+Claude Code and Cursor [use upload URLs](/integration/mcp-files#upload-a-local-file-from-another-mcp-client)
+for local files. Switching profiles won't add ChatGPT attachment fields.
