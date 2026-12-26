@@ -7,6 +7,7 @@ description: Attach files in ChatGPT, match video references, select one face in
 Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
+- [Video length](#check-the-length-of-an-attached-video). Check the end time and price before a Face Swap.
 - [Video references](#make-a-video-from-several-references). Use a photo for appearance and a clip for motion.
 - [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
@@ -21,11 +22,20 @@ there's no preview](/integration/model-context-protocol#why-did-mcp-return-a-lin
 ## Attach files in ChatGPT
 
 [Connect Magic Hour](/integration/model-context-protocol#chatgpt) and attach files you have permission to use.
-Each attachment can be up to **20 MiB**. The Magic Hour upload tools accept these formats.
+Magic Hour MCP applies these limits to files attached in ChatGPT.
 
-- For **images**, use PNG, JPEG or WebP.
-- For **video**, use MP4, MOV or WebM.
-- For **audio**, use MP3, WAV, M4A, FLAC, Ogg or WebM.
+| Input | Formats | Maximum per attachment |
+| --- | --- | ---: |
+| Image | PNG, JPEG, WebP | 20 MiB |
+| Audio | MP3, WAV, M4A, FLAC, Ogg, WebM | 20 MiB |
+| Video for `upload_chatgpt_media` | MP4, MOV, WebM | 200 MiB |
+| Video attached to `join_videos` | MP4, MOV, WebM | 40 MiB |
+
+For example, you can upload a 60 MiB MP4, but it's too large to attach directly to
+[`join_videos`](/integration/model-context-protocol#edit-finished-clips). That tool accepts
+up to five attachments and up to 200 MiB of source video in total. The [inline preview
+limit](/integration/model-context-protocol#why-did-mcp-return-a-link-instead-of-a-preview)
+applies to results.
 
 Use the file picker again if the assistant says it can no longer read the attachment.
 For a larger file, export a smaller copy or [upload through the API](/integration/inputs-and-outputs#upload-process).
@@ -85,6 +95,39 @@ or [estimate a Face Swap](/integration/mcp-tools#video-mcp-tools) before startin
 If a tool needs a path, pass the attachment to `upload_chatgpt_media` as `file`.
 Set `media_type` to the **input** kind. For example, a voice recording uses
 `audio` even if you're creating a video.
+
+### Check the length of an attached video
+
+Attach the target clip in ChatGPT and ask for a quote before a Face Swap.
+
+```text wrap
+Check the attached video's length. Estimate a 480p Face Swap from
+second 2 to the end. Show me the time range and credits. Stop there.
+```
+
+1. Call `upload_chatgpt_media` with the attachment in `file` and `media_type: "video"`.
+   Keep its `file_path`. For MP4 and MOV, the response can also include `duration_seconds`.
+   If it's missing, check the file in a player before choosing the range.
+2. Use the end position in the file. For a 7.4-second video, these arguments to
+   `estimate_video` cover 5.4 seconds. The estimate is **150 credits** at 480p.
+
+```json wrap
+{
+  "tool": "face-swap",
+  "resolution": "480p",
+  "start_seconds": 2,
+  "end_seconds": 7.4
+}
+```
+
+When you're ready to swap, reuse that range and resolution in `swap_face_in_video`.
+Set `assets.video_source` to `"file"` and `assets.video_file_path` to the saved path.
+Omit the `video` attachment. Supply the replacement portrait or [selected faces](#swap-one-face-in-a-group-with-mcp).
+
+If the tool says **no video was started** because the end time exceeds the clip,
+reuse the path in the message, shorten the range and check the new price. If you
+already received a project ID, [check the existing project](/integration/model-context-protocol#reopen-an-existing-mcp-project)
+before submitting anything else.
 
 ## Swap one face in a group with MCP
 
