@@ -327,7 +327,7 @@ A canceled job can have no error details.
 
 | Code | What to check |
 | --- | --- |
-| `no_source_face` | Use a clear, unobstructed replacement portrait. For selected people, check the `new_face` images. |
+| `no_source_face` | Read `error.message` to [identify the affected input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). If it's unclear, check the portrait (`image_file_path` or each `new_face`) and make sure the person is visible between `start_seconds` and `end_seconds`. |
 | `invalid_video_path` | Confirm the URL returns the file directly and stays available while Magic Hour fetches it. For private files, use the uploaded path. |
 | `invalid_video_file` | Check that the clip plays through the selected end time and uses a [supported format](/integration/inputs-and-outputs#supported-file-formats). |
 | `video_end_past_source` | Set `end_seconds` to the clip's length or less, or use a longer clip. |

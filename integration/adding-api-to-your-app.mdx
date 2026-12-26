@@ -514,8 +514,8 @@ Use the status returned by the project's details endpoint. If you missed a webho
 ## Error handling
 
 When the project has `status: "error"`, [look up the error code](/integration/project-errors)
-before submitting another job. For example, `no_source_face` means the source image
-needs a detectable face.
+before submitting another job. Keep the message alongside the code. For example,
+Face Swap can return this error without saying which input failed.
 
 ```json
 {
@@ -569,8 +569,8 @@ if (job.status === "error" || job.status === "canceled") {
 
 </CodeGroup>
 
-For `no_source_face`, choose a clearer source image before starting a **new** job with
-a fresh key. For `unknown_error`, send the project ID to
+For `no_source_face`, [check the replacement portrait and target](/integration/project-errors#which-face-swap-input-needs-a-clearer-face).
+If you change an input, use a fresh key for the **new** job. For `unknown_error`, send the project ID to
 [support@magichour.ai](mailto:support@magichour.ai). A canceled job may have no error details.
 
 ### Safe retries with idempotency keys

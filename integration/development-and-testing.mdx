@@ -282,9 +282,7 @@ while time.monotonic() < deadline:
         error_code = getattr(err, "code", "unknown")
         error_msg = getattr(err, "message", "Unknown error")
 
-        if error_code == "no_source_face":
-            print("❌ No face detected. Use an image with a visible face.")
-        elif error_code == "invalid_file_format":
+        if error_code == "invalid_file_format":
             print("❌ Unsupported file format. Check supported formats.")
         elif error_code == "file_too_large":
             print("❌ File too large. Reduce file size or upgrade tier.")
@@ -324,9 +322,6 @@ while (Date.now() < deadline) {
 
     // Handle specific error codes
     switch (errorCode) {
-      case "no_source_face":
-        console.log("❌ No face detected. Use an image with a visible face.");
-        break;
       case "invalid_file_format":
         console.log("❌ Unsupported file format. Check supported formats.");
         break;
@@ -356,7 +351,7 @@ if (!downloadUrl) {
 
 | Error Code             | Meaning                    | Solution                             |
 | :--------------------- | :------------------------- | :----------------------------------- |
-| `no_source_face`       | No face detected in image  | Use image with clear, visible face   |
+| `no_source_face` | A face couldn't be detected | Read the message and [check the affected Face Swap input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
 | `invalid_file_format`  | Unsupported file type      | Check supported formats list         |
 | `file_too_large`       | File exceeds size limit    | Compress file or upgrade tier        |
 | `invalid_parameters`   | Invalid request parameters | Check API reference for valid values |
