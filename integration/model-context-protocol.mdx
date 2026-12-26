@@ -516,6 +516,11 @@ using the same account.
 If you're calling MCP tools directly, use `id` to check status or wait.
 Use `project_id` to fetch a completed file in a client that supports inline media.
 
+**Missing the project lookup or download tool?** On the [core profile](/integration/mcp-tools#use-a-smaller-tool-list),
+use the matching wait tool even if the project has already finished. For a
+completed project, save the available files using `exact_download_urls`.
+Keep these signed links private.
+
 - **Image.** Check with `get_image_project`, wait with `wait_for_image_project`
   or download with `fetch_image_download`.
 - **Video.** Check with `get_video_project`, wait with `wait_for_video_project`
@@ -602,6 +607,10 @@ Call `list_video_projects` with `limit: 5` and omit `status` to include unfinish
 Match the name and creation time before calling `get_video_project` with the selected ID.
 For only the newest finished video, use `status: "complete"` and `limit: 1`.
 Listing uses no generation credits.
+
+If `list_video_projects` is missing, [copy the video ID from My Library](/integration/project-errors#find-a-project-id-in-my-library)
+and pass it to `wait_for_video_project` as `id`. The `list_saved_items` tool lists
+saved inputs such as reference photos and voices. It can't find a finished video.
 
 ### Refresh a download link
 

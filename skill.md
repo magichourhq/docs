@@ -26,9 +26,10 @@ description: Connect Magic Hour MCP or plugins, integrate the REST API, estimate
 Use the account that created the project. Check for an existing job before spending credits again.
 
 - **Have the ID?** [Retrieve the output](#retrieve-the-output). Retry a timed-out wait or download with that ID.
-- **Lost the ID?** [Find the image or audio in My Library](https://docs.magichour.ai/integration/project-errors.md#find-a-project-id-in-my-library).
-  For video, call [`list_video_projects`](https://docs.magichour.ai/integration/model-context-protocol.md#find-a-video-without-an-id)
-  without a status filter so unfinished jobs appear. Confirm the project before using its ID.
+- **Lost the ID?** [Find it in My Library](https://docs.magichour.ai/integration/project-errors.md#find-a-project-id-in-my-library).
+  If [`list_video_projects`](https://docs.magichour.ai/integration/model-context-protocol.md#find-a-video-without-an-id)
+  is available, omit `status` to include unfinished videos. Confirm the name and creation time.
+  Use `list_saved_items` only for saved inputs.
 - **No creation response?** Check whether the original request sent an `Idempotency-Key` as an
   [MCP argument](https://docs.magichour.ai/integration/model-context-protocol.md#recover-a-timed-out-mcp-request)
   or [REST header](https://docs.magichour.ai/integration/adding-api-to-your-app.md#safe-retries-with-idempotency-keys).
@@ -45,8 +46,10 @@ Use the account that created the project. Check for an existing job before spend
    For cuts, titles, logos or a soundtrack, [reuse finished clips](https://docs.magichour.ai/integration/mcp-tools.md#edit-a-finished-video-without-spending-credits).
    For provider comparisons, [evaluate cost and quality](https://docs.magichour.ai/integration/evaluating-media-apis.md) on the user's workload.
 2. Check the balance with `get_account_info` or `GET /v1/account`. Verify
-   [model access](https://docs.magichour.ai/api-reference/models.md) and [get a read-only estimate](https://docs.magichour.ai/billing/overview.md#estimate-your-cost)
-   for the requested settings.
+   [model access](https://docs.magichour.ai/api-reference/models.md) and [estimate credits](https://docs.magichour.ai/billing/overview.md#estimate-your-cost)
+   for the requested settings. The [core MCP profile](https://docs.magichour.ai/integration/mcp-tools.md#use-a-smaller-tool-list)
+   omits estimates. Use the full list or an authorized REST estimate when supported.
+   Never create a project to check the price.
    For Text to Video with a [reference clip](https://docs.magichour.ai/integration/mcp-files.md#estimate-a-video-with-a-reference-clip),
    set `has_video_reference: true` on the estimate only.
 3. For [MCP attachments and saved media](https://docs.magichour.ai/integration/mcp-files.md), use the
@@ -62,6 +65,8 @@ Use the account that created the project. Check for an existing job before spend
 
 1. Poll the matching image, video or audio project by `id`, use its [MCP wait tool](https://docs.magichour.ai/integration/model-context-protocol.md#reopen-an-existing-mcp-project)
    or [download by ID with the CLI](https://docs.magichour.ai/get-started/cli.md#download-a-project-by-id).
+   On core, pass `id` to `wait_for_image_project`, `wait_for_video_project` or `wait_for_audio_project`
+   and read `exact_download_urls` on completion.
    For webhooks, [verify the raw-body signature](https://docs.magichour.ai/integration/webhook/secure-handler.md).
 2. On `complete`, use the full signed URL even if there's [no inline preview](https://docs.magichour.ai/integration/model-context-protocol.md#why-did-mcp-return-a-link-instead-of-a-preview).
    Keep it private. For an expired link, read the same project again. MCP download helpers take `project_id`.
