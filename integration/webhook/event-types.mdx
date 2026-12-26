@@ -93,7 +93,7 @@ Save the video to your storage before notifying the user.
 
 ### `video.errored`
 
-Read `payload.error.code` to decide what the user can fix.
+Read both `payload.error.code` and `payload.error.message` to decide what the user can fix.
 
 ```json
 {
@@ -112,7 +112,7 @@ Read `payload.error.code` to decide what the user can fix.
 
 | Code | Next step |
 | --- | --- |
-| `invalid_video_path` | Check that the URL still opens the video directly or use the path from a finished upload. |
+| `invalid_video_path` | If the message mentions MiniMax H3, [check reference lengths](/integration/project-errors#video-reference-errors). Otherwise, check the direct URL or use the path from a finished upload. |
 | `invalid_video_file` | Re-export the video as MP4 and upload the new file. |
 | `invalid_youtube_url` | Magic Hour couldn’t fetch the YouTube source. [Switch to the right file for your tool](/integration/project-errors#replace-a-youtube-source). Use audio for the Animation soundtrack or a video file for the other supported tools. |
 

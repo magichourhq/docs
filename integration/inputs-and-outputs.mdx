@@ -861,7 +861,7 @@ a generation have different recovery steps.
 | The upload URL request fails | Use a lowercase extension without a dot. For a WebM file, choose `audio` or `video` to match the input your tool needs. |
 | The storage `PUT` times out or returns `403` | Check the full signed URL, method and `expires_at`. If it expired, request a new URL and use its matching path after a successful upload. |
 | The create request returns `422` for a file field | Check the exact field in the response. For a URL, [check the path and access](#url-requirements). For an upload, pass the returned `file_path` from the same account. |
-| An accepted job reports `invalid_image_path`, `invalid_video_path` or `invalid_audio_path` | Verify that the URL still serves the file or that the uploaded path is available. Keep the project ID for support. |
+| An accepted job reports `invalid_image_path`, `invalid_video_path` or `invalid_audio_path` | If the message mentions MiniMax H3, [check the reference lengths](/integration/project-errors#video-reference-errors). Otherwise, verify that the URL still serves the file or that the uploaded path is available. Keep the project ID for support. |
 | An accepted job reports `invalid_image_file`, `invalid_video_file` or `invalid_audio_file` | Open the original file. Re-export it as JPG or PNG, MP4 or MP3 as appropriate. Changing the extension alone won't convert it. |
 
 If the tool rejects the size or duration, check its input limits before compressing or

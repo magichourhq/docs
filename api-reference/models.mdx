@@ -100,9 +100,11 @@ request can't combine references with a start or end frame.
 | `seedance-2.0`      | Yes                    | Up to 10: images, 3 videos, 3 audio files             |
 | `seedance-2.5`      | Yes                    | Up to 50: 30 images, 10 videos, 10 audio files        |
 
-On every model that takes audio references, add at least one image or video reference too. For clip
-lengths and prompt syntax, see
-[`references`](/api-reference/video-projects/text-to-video#body-references).
+On every model that takes audio references, add at least one image or video reference too.
+For `minimax-h3`, video references must be 2–15 seconds each and at most 15 seconds
+combined. For `wan-3.0` with a video reference, request at most 28 seconds of output.
+See [duration examples](/tools/video/text-to-video#model-limits-for-references) and
+[reference fields](/api-reference/video-projects/text-to-video#body-references).
 
 ### Video credit costs
 
