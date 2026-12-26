@@ -278,8 +278,9 @@ out of logs. A new generation isn't needed to refresh a link.
   fields. If no project was created, there's no webhook to wait for.
 - **Project failed.** Read `payload.error.message` and [look up `payload.error.code`](/integration/project-errors)
   when present.
-  For `nsfw`, stop and review the content guidelines. For an unrecognized code, keep the
-  project ID for support. Check `credits_charged` on the project for the updated charge.
+  For `nsfw`, stop automatic retries and [show the content filter's message](/integration/project-errors#why-did-my-project-return-nsfw).
+  For an unrecognized code, keep the project ID for support. Check `credits_charged` on
+  the project for the updated charge.
 - **Delivery failed.** A non-2xx response can trigger a [webhook retry](/integration/webhook/create-handler#retry-behavior).
   This redelivers the event. It doesn't restart generation. Acknowledge an `errored` event
   with 2xx once you've verified and durably saved it.
