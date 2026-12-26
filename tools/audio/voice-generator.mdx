@@ -233,30 +233,18 @@ with a portrait you have permission to animate. The video is a separate paid pro
 
 ### Combining with Lip Sync
 
-You can [reuse the recording URL](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video)
-directly. If you've edited the audio locally, use the new file in the
-[Basic Lip Sync example](/tools/video/lip-sync#basic-lip-sync). Replace the sample
-audio URL with the upload call for your SDK. Substitute your path for `speech.mp3`.
-
-<CodeGroup>
-
-```python Python
-client.v1.files.upload_file(file="speech.mp3")
-```
-
-```javascript Node.js
-await client.v1.files.uploadFile("speech.mp3")
-```
-
-</CodeGroup>
+In the [Basic Lip Sync example](/tools/video/lip-sync#basic-lip-sync), replace the
+sample audio URL with the [recording URL](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video).
+If you edited the audio locally, [upload the file once](/integration/inputs-and-outputs#sdk-upload-simplified)
+and use the returned path in `assets.audio_file_path` (`assets.audioFilePath` in Node.js).
 
 The example uses a two-second preview. Replace the sample video with your own
 footage and set `start_seconds` and `end_seconds` (`startSeconds` and `endSeconds` in
 Node.js) to cover the speech. Check that the video is long enough for that segment.
 
-Clear `MAGIC_HOUR_PROJECT_ID` before starting Lip Sync. It creates a separate,
-[paid video project](/tools/video/lip-sync#pricing). Keep the video ID to resume
-that step without generating the speech again.
+The Lip Sync `create` command starts a separate [paid video project](/tools/video/lip-sync#pricing).
+Keep the video ID to [resume the download](/tools/video/lip-sync#resume-a-download)
+without generating the speech again.
 
 ## API pricing
 

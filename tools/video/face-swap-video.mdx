@@ -159,19 +159,29 @@ faces, [run detection on the trimmed file](/get-started/select-faces#detect-face
 
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
 [set your API key](/get-started/authentication#environment-variables). Save one example as
-`swap-video.py` or `swap-video.mjs`. Run it without arguments to check the price.
-The sample covers seconds 0 to 2 and costs **50 credits** at 480p.
+`swap-video.py` or `swap-video.mjs`. The sample uses this [portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+and the first two seconds of this [speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4).
+At 480p, the estimate is **50 credits**.
+Using the [mock server](/integration/development-and-testing#why-does-the-mock-server-show-a-different-price)?
+The numbers and video it returns are samples.
+
+Run `python swap-video.py` or `node swap-video.mjs` for a free estimate.
+If you want to start the paid job, save the printed `create` command with its
+unique request key and run it once. Keep the `resume` command it prints before
+waiting for the video.
 
 <CodeGroup>
 
 ```python Python
 import os
+import re
+import secrets
 import sys
 from magic_hour import Client
 
 assets = {
-    "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+    "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+    "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
     "video_source": "file",
 }
 start_seconds = 0
@@ -186,6 +196,7 @@ client = Client(token=token)
 
 def save(project_id):
     print(f"Project ID: {project_id}", flush=True)
+    print(f"To resume: python swap-video.py resume {project_id}", flush=True)
     result = client.v1.video_projects.check_result(
         id=project_id,
         wait_for_completion=True,
@@ -209,27 +220,30 @@ if not args:
         resolution=resolution,
     )
     print(f"Estimated credits: {quote.estimated_credits}")
-elif args == ["create"]:
+    print(f"To create: python swap-video.py create swap-{secrets.token_hex(16)}")
+elif len(args) == 2 and args[0] == "create" and re.fullmatch(r"swap-[0-9a-f]{32}", args[1]):
     project = client.v1.face_swap.create(
         assets=assets,
         start_seconds=start_seconds,
         end_seconds=end_seconds,
         resolution=resolution,
-        name="Tom Cruise Face Swap",
+        name="Speaker Face Swap",
+        request_options={"additional_headers": {"Idempotency-Key": args[1]}},
     )
     save(project.id)
 elif len(args) == 2 and args[0] == "resume" and args[1].strip():
     save(args[1].strip())
 else:
-    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
+    raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
+import { randomBytes } from "node:crypto";
 import { Client } from "magic-hour";
 
 const assets = {
-  imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-  videoFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+  imageFilePath: "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+  videoFilePath: "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
   videoSource: "file",
 };
 const startSeconds = 0;
@@ -242,6 +256,7 @@ const client = new Client({ token });
 
 async function save(projectId) {
   console.log(`Project ID: ${projectId}`);
+  console.log(`To resume: node swap-video.mjs resume ${projectId}`);
   const result = await client.v1.videoProjects.checkResult(
     { id: projectId },
     {
@@ -267,43 +282,38 @@ if (args.length === 0) {
     tool: "face-swap", startSeconds, endSeconds, resolution,
   });
   console.log(`Estimated credits: ${quote.estimatedCredits}`);
-} else if (args.length === 1 && args[0] === "create") {
-  const project = await client.v1.faceSwap.create({
-    assets,
-    startSeconds,
-    endSeconds,
-    resolution,
-    name: "Tom Cruise Face Swap",
-  });
+  console.log(`To create: node swap-video.mjs create swap-${randomBytes(16).toString("hex")}`);
+} else if (args.length === 2 && args[0] === "create" && /^swap-[0-9a-f]{32}$/.test(args[1])) {
+  const project = await client.v1.faceSwap.create(
+    { assets, startSeconds, endSeconds, resolution, name: "Speaker Face Swap" },
+    { additionalHeaders: { "Idempotency-Key": args[1] } }
+  );
   await save(project.id);
 } else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
   await save(args[1].trim());
 } else {
-  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
+  throw new Error("Run the printed create command or use resume PROJECT_ID.");
 }
 ```
 
 </CodeGroup>
-
-| Action | Python | Node.js |
-| --- | --- | --- |
-| Estimate only | `python swap-video.py` | `node swap-video.mjs` |
-| Submit the selected clip | `python swap-video.py create` | `node swap-video.mjs create` |
-| Retrieve an existing clip | `python swap-video.py resume PROJECT_ID` | `node swap-video.mjs resume PROJECT_ID` |
 
 With the quickstart's virtual environment, replace `python` with `.venv/bin/python`
 on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
 
 ### Resume a download
 
-Save the video project ID printed before polling starts. The script polls for up to ten minutes
-and writes files to the current directory. If it stops, replace `PROJECT_ID` with that ID.
-The `resume` command checks the existing clip and retrieves available files. A face detection
-task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
+The script waits up to ten minutes and saves the video in the current directory.
+If the wait or download stops, run `python swap-video.py resume PROJECT_ID` or
+`node swap-video.mjs resume PROJECT_ID` with the **video project ID**.
+A face detection task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
 
-If you never received a video ID, check [My Library](https://magichour.ai/my-library)
-before using `create` again. For automatic retries, [set an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-before you submit the clip.
+If the connection dropped before you got an ID, [check the original request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+Within 24 hours, running the **same saved command** with the same script and account
+returns the original ID if accepted. It can start a paid job if the first request never
+arrived. A new estimate prints a different key. If you lost the command or 24 hours
+have passed, [look up the video by name](/integration/project-errors#find-a-missing-video-id)
+before submitting anything else.
 
 ## Pricing
 

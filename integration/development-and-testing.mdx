@@ -85,26 +85,20 @@ If the example doesn't save a file, try this
 Use the real API to verify generation quality, account eligibility, credit deductions, and webhook
 delivery.
 
-Mock `credits_charged` values are sample data. For a current quote, use the read-only
-[image credit estimate](/api-reference/image-projects/estimate-image-credits) or
-[video credit estimate](/api-reference/video-projects/estimate-video-credits) with the settings
-you intend to submit.
+### Why does the mock server show a different price?
 
-**Benefits:**
+The mock server returns sample values for both `estimated_credits` and
+`credits_charged`. It doesn't charge your account. It can also return the same
+project ID and file for different requests, including Face Swap and Lip Sync.
 
-- ✅ No credit consumption
-- ✅ Instant responses (no waiting)
-- ✅ Realistic sample data
-- ✅ Test error scenarios
-- ✅ Validate integration logic
+For example, the [two-second Face Swap sample](/tools/video/face-swap-video#basic-face-swap)
+at 480p can show 150 credits in a mock estimate and 450 on the mock project.
+The live estimate for those settings is **50 credits**.
 
-**When to use:**
-
-- Unit testing
-- Integration testing
-- Local development
-- CI/CD pipelines
-- Prototyping new features
+To check your own settings, call the read-only [image estimate](/api-reference/image-projects/estimate-image-credits)
+or [video estimate](/api-reference/video-projects/estimate-video-credits) on
+`api.magichour.ai` with your API key. Run just the estimate. Switching a
+whole script to production can also run its paid creation steps.
 
 ### Environment Configuration
 

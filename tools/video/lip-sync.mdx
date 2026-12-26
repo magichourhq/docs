@@ -1,7 +1,7 @@
 ---
 title: Lip Sync API
 sidebarTitle: Lip Sync
-description: Synchronize lip movements in videos with new audio tracks.
+description: Match existing footage to replacement speech. Plan the cost, start one Lip Sync job and resume its download in Python or Node.js.
 ---
 
 import { ToolSection } from "/snippets/tool-section.mdx";
@@ -69,8 +69,8 @@ recording as `assets.audio_file_path`; Lip Sync uses that audio to animate the m
    [video and audio requirements](#best-practices) below, and check that the final word fits.
 3. Use the [starter recipe](/get-started/starter-recipes) with your
    exported video and replacement recording. Set `start_seconds=0` and `end_seconds` to the
-   exported clip's duration. Start with one short test and a fixed retry allowance using the
-   [rates by resolution and mode](#pricing).
+   exported clip's duration. Check the [rate for your resolution and mode](#pricing)
+   before submitting the clip.
 4. Watch the returned clip with sound. Check mouth timing, identity, scene details, duration and
    the complete final word before placing it back into your original edit. Retain your original
    music and effects tracks separately for the final mix.
@@ -135,42 +135,65 @@ seconds. A still portrait, including one saved as a static video, should use
 
 ### Basic Lip Sync
 
-Each example costs **50 credits** for two seconds in Lite mode at 480p.
-Leave `MAGIC_HOUR_PROJECT_ID` unset to start a new job. Keep the ID printed
-before the script waits for the video. If the download stops, set that variable
-to the saved ID and rerun the same script. An empty value stops the script.
+[Install the SDK](/get-started/quick-start#install-the-sdk) and
+[set your API key](/get-started/authentication#environment-variables).
+Save one script as `sync.py` or `sync.mjs`. Both use the first two seconds of
+[this speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4)
+and [this recording](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3).
+That costs **50 credits** in Lite mode at 480p.
 
-If the first request timed out before returning an ID, check [My Library](https://magichour.ai/my-library).
-Rerunning without an ID can start another paid job. For automatic retries,
-[save an idempotency key before the first request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+1. Run `python sync.py` or `node sync.mjs` with no arguments. This prints a
+   command with a unique request key. It makes no API calls.
+2. To start the paid job, save the entire `create` command and run it once.
+   Keep the video ID and `resume` command it prints.
+3. The script waits up to ten minutes and saves the video in the current folder.
+   Play it with sound to check timing and make sure the final word fits.
+
+With a [Python virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
+use `.venv/bin/python` on macOS or Linux or `.\.venv\Scripts\python.exe` in
+Windows PowerShell in place of `python` throughout.
 
 <CodeGroup>
 
 ```python Python
-from magic_hour import Client
 import os
+import re
+import secrets
+import sys
+from magic_hour import Client
 
-client = Client(token=os.getenv("MAGIC_HOUR_API_KEY"))
+args = sys.argv[1:]
+if not args:
+    print(f"To create: python sync.py create sync-{secrets.token_hex(16)}")
+    raise SystemExit
 
-project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
-if project_id is None:
+token = os.getenv("MAGIC_HOUR_API_KEY")
+if not token:
+    raise SystemExit("Set MAGIC_HOUR_API_KEY first.")
+client = Client(token=token)
+
+if len(args) == 2 and args[0] == "resume" and args[1].strip():
+    project_id = args[1].strip()
+elif len(args) == 2 and args[0] == "create" and re.fullmatch(r"sync-[0-9a-f]{32}", args[1]):
     project_id = client.v1.lip_sync.create(
         assets={
             "audio_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
-            "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/sideeyegirl.mp4",
+            "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
             "video_source": "file",
         },
-        end_seconds=2,
         start_seconds=0,
+        end_seconds=2,
         resolution="480p",  # "720p", "1080p" or "4k" with a credit pack or paid plan
         max_fps_limit=30,
         style={"generation_mode": "lite"},
-        name="Side Eye Girl Code Lip Sync",
+        name="Speaker Lip Sync",
+        request_options={"additional_headers": {"Idempotency-Key": args[1]}},
     ).id
-elif not project_id.strip():
-    raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.")
+else:
+    raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 
 print(f"Project ID: {project_id}", flush=True)
+print(f"To resume: python sync.py resume {project_id}", flush=True)
 result = client.v1.video_projects.check_result(
     id=project_id,
     wait_for_completion=True,
@@ -181,59 +204,89 @@ result = client.v1.video_projects.check_result(
 
 if result.status != "complete" or not result.downloaded_paths:
     message = result.error.message if result.error else "No file was saved."
-    raise RuntimeError(f"Project {project_id} ({result.status}): {message}")
+    raise SystemExit(f"Project {project_id} ({result.status}): {message}")
 
 print(f"Downloaded to: {result.downloaded_paths}")
 print(f"Credits charged: {result.credits_charged}")
 ```
 
 ```javascript Node.js
+import { randomBytes } from "node:crypto";
 import { Client } from "magic-hour";
 
-const client = new Client({ token: process.env.MAGIC_HOUR_API_KEY });
-
-let projectId = process.env.MAGIC_HOUR_PROJECT_ID;
-if (projectId === undefined) {
-  const { id } = await client.v1.lipSync.create({
-    assets: {
-      audioFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
-      videoFilePath:
-        "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
-      videoSource: "file",
-    },
-    endSeconds: 2,
-    startSeconds: 0,
-    resolution: "480p", // "720p", "1080p" or "4k" with a credit pack or paid plan
-    maxFpsLimit: 30,
-    style: { generationMode: "lite" },
-    name: "Obama Code Lip Sync",
-  });
-  projectId = id;
-} else if (!projectId.trim()) {
-  throw new Error("Set MAGIC_HOUR_PROJECT_ID to the saved ID or unset it for a new job.");
-}
-
-console.log("Project ID:", projectId);
-const result = await client.v1.videoProjects.checkResult(
-  { id: projectId },
-  {
-    waitForCompletion: true,
-    downloadOutputs: true,
-    downloadDirectory: ".",
-    maxWaitSeconds: 600,
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  console.log(`To create: node sync.mjs create sync-${randomBytes(16).toString("hex")}`);
+} else {
+  const token = process.env.MAGIC_HOUR_API_KEY;
+  if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
+  const client = new Client({ token });
+  const [action, value] = args;
+  let projectId;
+  if (args.length === 2 && action === "resume" && value.trim()) {
+    projectId = value.trim();
+  } else if (args.length === 2 && action === "create" && /^sync-[0-9a-f]{32}$/.test(value)) {
+    const job = await client.v1.lipSync.create(
+      {
+        assets: {
+          audioFilePath:
+            "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3",
+          videoFilePath:
+            "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
+          videoSource: "file",
+        },
+        startSeconds: 0,
+        endSeconds: 2,
+        resolution: "480p", // "720p", "1080p" or "4k" with a credit pack or paid plan
+        maxFpsLimit: 30,
+        style: { generationMode: "lite" },
+        name: "Speaker Lip Sync",
+      },
+      { additionalHeaders: { "Idempotency-Key": value } }
+    );
+    projectId = job.id;
+  } else {
+    throw new Error("Run the printed create command or use resume PROJECT_ID.");
   }
-);
 
-if (result.status !== "complete" || !result.downloadedPaths?.length) {
-  const message = result.error?.message ?? "No file was saved.";
-  throw new Error(`Project ${projectId} (${result.status}): ${message}`);
+  console.log(`Project ID: ${projectId}`);
+  console.log(`To resume: node sync.mjs resume ${projectId}`);
+  const result = await client.v1.videoProjects.checkResult(
+    { id: projectId },
+    {
+      waitForCompletion: true,
+      downloadOutputs: true,
+      downloadDirectory: ".",
+      maxWaitSeconds: 600,
+    }
+  );
+
+  if (result.status !== "complete" || !result.downloadedPaths?.length) {
+    const message = result.error?.message ?? "No file was saved.";
+    throw new Error(`Project ${projectId} (${result.status}): ${message}`);
+  }
+
+  console.log("Downloaded to:", result.downloadedPaths);
+  console.log("Credits charged:", result.creditsCharged);
 }
-
-console.log("Downloaded to:", result.downloadedPaths);
 ```
 
 </CodeGroup>
+
+### Resume a download
+
+Use `python sync.py resume PROJECT_ID` or `node sync.mjs resume PROJECT_ID` with
+the **video project ID**. If you generated speech separately, the audio ID
+[retrieves the recording](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video).
+
+If you lost the response before you got an ID, [use the original request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+Within 24 hours, running the **same saved command** with the same script and
+account returns the original ID if accepted. If the first request never arrived,
+this can start a paid job. If you lost the command or 24 hours have passed,
+[look up the video](/integration/project-errors#find-a-missing-video-id) first.
+
+If the project failed with `invalid_youtube_url`, [switch to the original video file](/integration/project-errors#replace-a-youtube-source).
+Keep the recording in `audio_file_path` and check that the range fits the new clip.
 
 ## Pricing
 
