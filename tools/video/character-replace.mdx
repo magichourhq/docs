@@ -59,7 +59,7 @@ the completed video.
 - **Use a clear reference image** - Show the replacement character at useful resolution with good lighting
 - **Match framing when possible** - Similar angles and body visibility help the replacement fit the scene
 - **Avoid heavy occlusion** - Subjects hidden behind objects are harder to track consistently
-- **Start with automatic selection** - Add a point only when the API needs help identifying the subject
+- **Choose the right person** - Use automatic selection for a solo shot. In a group, [mark the subject](#choose-a-point-on-the-speaker) before submitting.
 - **Test short segments** - Validate subject tracking before processing a longer clip
 
 ## Modes and resolution
@@ -95,7 +95,8 @@ source video's timeline.
   `time_seconds` must be at or after `start_seconds` and before `end_seconds`. In
   `animate` mode, `selection_mode="point"` returns 422.
 
-For models that support manual selection, points are ignored when selection is `auto` or omitted.
+If you switch to automatic selection, [remove any old points](#why-does-automatic-selection-return-422).
+
 Kling 3.0, Kling 4.0, and MiniMax H3 support optional `style.prompt` instructions. In MiniMax H3
 `replace` mode, the API applies the prompt only for automatic selection. Omit it for
 manual selection.
@@ -141,6 +142,19 @@ source pixels before submitting.
 Measure from the picture's edges, excluding any black bars added by the player. Round
 to whole pixels. If the player crops the frame, switch to a full-frame view first. Use the
 source dimensions even when you request a different output resolution.
+
+### If you trim the video before uploading
+
+Use the timeline of the **file you send**. Here are two ways to select the
+same shot and mark the same frame.
+
+| File you send | `start_seconds` | `end_seconds` | `time_seconds` |
+| --- | ---: | ---: | ---: |
+| Original speaker clip | 0.5 | 2.5 | 1 |
+| New file containing just seconds 0.5 to 2.5 | 0 | 2 | 0.5 |
+
+If the export also cropped or resized the picture, pick the point again on
+the new frame. A time-only trim leaves the pixel coordinates unchanged.
 
 ### Replace the speaker
 
@@ -194,6 +208,27 @@ import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
 Watch the entire clip. Check that the replacement follows the speaker's head and shoulders
 as the expression changes, and that the trees and wall stay consistent.
 
+### Why does automatic selection return 422?
+
+The API checks any `style.points` you send, even when you set
+`selection_mode` to `"auto"` or leave it out. A point from an earlier edit
+can fall outside the new time range and block the request. Kling rejects
+manual points altogether.
+
+For automatic replacement, replace the **whole `style` object** in the
+[speaker example](#replace-the-speaker) with the following value.
+
+```json
+{
+  "mode": "replace",
+  "selection_mode": "auto"
+}
+```
+
+If you need a specific person, keep `"point"`, supply at least one marker
+and [check each timestamp against the file you send](#if-you-trim-the-video-before-uploading).
+An HTTP 422 response rejects the request before you get a video ID.
+
 ### If selection fails
 
 | What you see | What to check |
@@ -203,7 +238,7 @@ as the expression changes, and that the trees and wall stay consistent.
 | `no_character_detected` | Check the reference image and clip. Use a shot where the person is clearly visible. |
 | `character_tracking_failed` | Choose a clearer frame or a shorter shot where the person stays in view. |
 | `invalid_video_path` or `invalid_image_path` | Check each [URL or upload](/integration/inputs-and-outputs#url-requirements). Check that the source clip reaches `end_seconds`. |
-| HTTP 422 | Read the response message. Check the [model's selection rules](#subject-selection-and-prompts), the clip range and both file paths. |
+| HTTP 422 | If the message mentions points or `time_seconds`, [check the selection fields](#why-does-automatic-selection-return-422). Otherwise check the model, clip limits and both file paths. |
 
 ## Pricing
 
