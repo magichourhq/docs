@@ -362,6 +362,9 @@ your input. Use the live estimate endpoint to price your clip.
 ## Error Handling
 
 If a request fails before you get an ID, inspect the HTTP status and response body.
+For [HTTP 422 on an upload](/integration/inputs-and-outputs#fix-an-uploaded-file-after-http-422),
+match the path in `message` to the video or the replacement portrait.
+
 For an accepted project with `status="error"`, read `error.code` and `error.message`.
 A canceled job can have no error details.
 

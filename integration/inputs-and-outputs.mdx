@@ -929,13 +929,40 @@ a generation have different recovery steps.
 | The SDK reports an unsupported extension | Check the [API formats](#supported-file-formats). If the API accepts the file, use a [manual upload](#manual-upload-process) with the matching media type. |
 | The upload URL request fails | Use a lowercase extension without a dot. For a WebM file, choose `audio` or `video` to match the input your tool needs. |
 | The storage `PUT` times out or returns `403` | Check the full signed URL, method and `expires_at`. If it expired, request a new URL and use its matching path after a successful upload. |
-| The create request returns `422` for a file field | Check the exact field in the response. For a URL, [check the path and access](#url-requirements). For an upload, pass the returned `file_path` from the same account. |
+| The create request returns `422` for a file | For a URL, [check the path and access](#url-requirements). For an uploaded file, [match the message to a fix](#fix-an-uploaded-file-after-http-422). |
 | An accepted job reports `invalid_image_path`, `invalid_video_path` or `invalid_audio_path` | If the message mentions MiniMax H3, [check the reference lengths](/integration/project-errors#video-reference-errors). Otherwise, verify that the URL still serves the file or that the uploaded path is available. Keep the project ID for support. |
 | An accepted job reports `invalid_image_file`, `invalid_video_file` or `invalid_audio_file` | Open the original file. Re-export it as JPG or PNG, MP4 or MP3 as appropriate. Changing the extension alone won't convert it. |
 
 If the tool rejects the size or duration, check its input limits before compressing or
 trimming the file. If the project is already complete, [recover the download](#getting-fresh-download-urls)
 without uploading or generating again.
+
+### Fix an uploaded file after HTTP 422
+
+If the create request returns `422` with `code: "unprocessable_entity"` and no project ID,
+read `message`. It can name the file path instead of the request field. Match that path to
+the input you sent. For example, in [Face Swap Video](/tools/video/face-swap-video),
+`assets.video_file_path` is the footage and `assets.image_file_path` is the replacement
+portrait for an all-faces swap.
+
+| What the message says | What to change |
+| --- | --- |
+| `is missing` | Use the `file_path` from a completed upload on the same account. If the file is gone, [upload it again](#upload-process) and use the new path. |
+| `could not be decoded` | Open the original and export a fresh file in a [supported format](#supported-file-formats). Upload the new file. Renaming the extension won't convert it. |
+| `has no video track` | Export the clip with the picture included. An MP4 can contain only audio. |
+| `has no audio track` | For [Auto Subtitle](/tools/video/auto-subtitle-generator), export the video with the spoken audio included. Upload that version. |
+| `too quiet` or `is silent` | Listen to the selected range. If the speech starts later, move the time range. If the recording is silent throughout, replace it. |
+
+To check the tracks, run [ffprobe](https://ffmpeg.org/ffprobe.html) on the Auto Subtitle
+sample or replace the URL with a local filename.
+
+```sh wrap
+ffprobe -v error -show_entries stream=codec_type,codec_name,duration -of json https://raw.githubusercontent.com/runshouse/Sample_Assets/main/jude_bellingham_greeting.mp4
+```
+
+The sample has an H.264 video track (8.44 seconds) and an AAC audio track (8.39 seconds).
+Both cover the [first eight seconds](/tools/video/auto-subtitle-generator#basic-auto-subtitle).
+An audio track can still contain silence, so listen to the part you want to caption.
 
 ### Download Issues
 

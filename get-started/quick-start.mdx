@@ -1213,7 +1213,7 @@ Use this table when the HTTP request itself failed.
 | `401`      | Unauthorized          | Verify your API key is correct and sent as `Authorization: Bearer <key>`                                                                   |
 | `402`      | Payment Required      | Use the response `code` to add credits, start a subscription, or upgrade the plan                                                          |
 | `404`      | Not Found             | Check the route and project ID                                                                                                             |
-| `422`      | Unprocessable Entity  | Change the request values before retrying                                                                                                  |
+| `422`      | Unprocessable Entity  | Check `message` and correct the request. For an [uploaded file](/integration/inputs-and-outputs#fix-an-uploaded-file-after-http-422), match the path to your input. |
 | `500`      | Internal Server Error | Retry status reads for the same project ID. Before retrying a create request, check whether it was accepted; contact support if uncertain. |
 
 For a `402`, use the response's structured `code` to choose the next step.
