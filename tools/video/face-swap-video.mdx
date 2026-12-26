@@ -99,10 +99,13 @@ mapping](/get-started/select-faces) before submitting a clip.
 
 ### Two people, two replacement portraits
 
-Run [face detection](/api-reference/files/face-detection) on the target video, then retrieve its
-[details](/api-reference/files/get-face-detection-details) until `status="complete"`. Preview
-`faces[].url` to choose the two people and retain each matching `faces[].path`. Use
-the preview to identify each person, since the array order can change.
+Run [face detection](/api-reference/files/face-detection) on the target video. Check its
+[details](/api-reference/files/get-face-detection-details) while the status is `queued` or
+`rendering`. On `error`, stop and [check the detection error](/get-started/select-faces#face-detection-errors).
+
+When the status is `complete`, use `faces[].url` to identify both people and keep the
+matching `faces[].path` for each. The array order can change. If either person is missing,
+[check the target clip](/get-started/select-faces#find-the-person-in-the-previews) before submitting a swap.
 
 Replace the `assets` block in the [Python example](#basic-face-swap) with the block below.
 Set the variables to your detected face paths and uploaded portraits. Each `original_face`
