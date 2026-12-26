@@ -163,19 +163,31 @@ Stop automatic retries while the outcome is uncertain.
 
 ## Files and links
 
-For a **path** error, check whether Magic Hour can fetch the file. For a **file** error,
-check whether the media can be read. Re-encoding an MP3 won't fix a URL that opens
-a sign-in page.
+Read `error.message` first. If it mentions a video reference limit, check the
+[clip lengths](#video-reference-errors). Otherwise, a **path** error usually means
+Magic Hour couldn't fetch the file. A **file** error means it couldn't process the media.
 
 | `error.code` | What to change |
 | --- | --- |
 | `invalid_image_path`, `invalid_video_path`, `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) without a browser login. For an upload, use the returned `file_path` after the upload finishes. |
 | `invalid_image_file` | Open the image locally. Export it again as JPEG or PNG and upload the new file. |
-| `invalid_video_file` | Check playback through the requested end time. Re-export as MP4 and upload the new file. |
+| `invalid_video_file` | Check playback through the requested end time. Export a fresh MP4 and upload it. For a [selected-face swap](/get-started/select-faces), detect faces again on the new file. |
 | `video_end_past_source` | Set `end_seconds` to the source video's length or less, or use a longer video. Re-exporting the file won't help. |
 | `invalid_audio_file` | For [Voice Cloner](/tools/audio/voice-cloner#fix-a-recording-error), listen for clear speech in the first 30 seconds. If decoding fails, export a new MP3 and upload it, even if the original plays locally. |
 | `empty_file`, `upload_failed` | Confirm that the local file has data and the [upload](/integration/inputs-and-outputs#upload-process) finished successfully. |
 | `invalid_youtube_url` | [Switch to an audio or video file](#replace-a-youtube-source) if Magic Hour couldn't fetch the YouTube source. |
+
+### Video reference errors
+
+Two Text to Video errors can point to a duration limit even when the URL works.
+
+| Code and message | What to change |
+| --- | --- |
+| `invalid_video_path` mentions MiniMax H3 reference length | Check the **inputs**. Each video must be 2–15 seconds and the videos together must fit in 15 seconds. Shortening the output won't help. |
+| `invalid_input` mentions Wan 3.0 and 28 seconds | Check the **output**. Set `end_seconds` to 28 or less, or remove the video references. |
+
+See [examples for both models](/tools/video/text-to-video#model-limits-for-references)
+before estimating the corrected request.
 
 ### Replace a YouTube source
 

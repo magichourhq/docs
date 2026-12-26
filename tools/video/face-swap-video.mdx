@@ -48,8 +48,9 @@ to detect `canceled` status.
 1. Put the replacement portrait in `assets.image_file_path`. For the target clip, use
    `video_source: "file"` and set `video_file_path` to a [direct URL](/integration/inputs-and-outputs#url-requirements)
    or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
-2. Set `start_seconds` and `end_seconds` to positions in the source video. Check the
-   [estimated credits](#pricing) for that interval.
+2. Set `start_seconds` and `end_seconds` to positions in the source video. For the last
+   three seconds of a 12-second video, use `9` and `12`. [Estimate the cost](#pricing)
+   for that interval.
 3. Submit the clip once. Use the returned video project ID to track the job and download its files.
 
 ## Use Cases
@@ -138,12 +139,18 @@ In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
 
 ### Video Segment Selection
 
-| Factor     | Recommendation                              |
-| :--------- | :------------------------------------------ |
-| Duration   | Start with 5-10 seconds to test quality     |
-| Face size  | Larger faces in frame = better results      |
-| Motion     | Moderate movement works best                |
-| Occlusions | Avoid frames where face is partially hidden |
+Pick a stretch where the person's face is large enough to see and stays in view.
+Play the **exact file you'll submit** through the end of that stretch.
+
+| Footage you want | `start_seconds` | `end_seconds` |
+| --- | ---: | ---: |
+| First 5 seconds of a longer video | 0 | 5 |
+| 3 seconds starting at 9 seconds | 9 | 12 |
+| From 9 seconds to the end of an 11.5-second clip | 9 | 11.5 |
+
+The end time must be later than the start and within the file. If you trim the last
+example locally and upload just those 2.5 seconds, use `0` and `2.5`. For selected
+faces, [run detection on the trimmed file](/get-started/select-faces#detect-faces-on-the-target).
 
 ## Code Examples
 
@@ -332,8 +339,8 @@ A canceled job can have no error details.
 | --- | --- |
 | `no_source_face` | Read `error.message` to [identify the affected input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). If it's unclear, check the portrait (`image_file_path` or each `new_face`) and make sure the person is visible between `start_seconds` and `end_seconds`. |
 | `invalid_video_path` | Confirm the URL returns the file directly and stays available while Magic Hour fetches it. For private files, use the uploaded path. |
-| `invalid_video_file` | Check that the clip plays through the selected end time and uses a [supported format](/integration/inputs-and-outputs#supported-file-formats). |
-| `video_end_past_source` | Set `end_seconds` to the clip's length or less, or use a longer clip. |
+| `invalid_video_file` | Even an MP4 can fail to decode. Check playback, export a fresh MP4 and upload it. If you selected people, rebuild the mappings from the new file. |
+| `video_end_past_source` | [Check the time range](#video-segment-selection) against the uploaded clip. Reduce `end_seconds` or use a longer clip. |
 | `invalid_youtube_url` | [Replace the YouTube source with a video file](/integration/project-errors#replace-a-youtube-source). If you select faces, run detection again on that file. |
 
 <Tip>

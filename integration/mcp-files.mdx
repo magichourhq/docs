@@ -184,9 +184,9 @@ Call `estimate_video` with `tool: "text-to-video"` and `has_video_reference: tru
 when any reference is a video. For example, five seconds of HappyWan at 720p
 with audio off costs [1,200 credits with a video reference and 600 without one](/tools/video/text-to-video#price-a-video-reference).
 
-Check the supported media for your model under `references` in the
-[Text to Video API](/api-reference/video-projects/text-to-video).
-An estimate doesn't check access. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
+The estimate doesn't inspect your clips. Check the [reference duration limits](/tools/video/text-to-video#model-limits-for-references)
+and [supported media](/api-reference/video-projects/text-to-video#body-references) before you approve.
+Check access separately. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
 After approval, send the files and `references` to `create_video_from_text`.
 Leave `has_video_reference` out of the creation call.
 
