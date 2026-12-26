@@ -13,6 +13,7 @@ Choose the instructions for your input.
 - [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
 - [Preset voice or saved recording](#choose-a-voice-for-speech). Find the voice ID or audio path to use.
+- [Finished voiceover](#use-a-finished-voiceover-in-a-video). Make a face speak or add narration to a clip.
 - [Saved character or brand kit](#find-a-saved-character-or-brand-kit). Pick one image or use the whole reference.
 - [URL or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
 
@@ -86,6 +87,7 @@ second attachment as `last_frame`.
 - **Lip Sync** uses the original `video` and the new `audio` in `create_lip_sync_video`.
   For a still photo and a voice recording, use [Talking Photo](/tools/video/talking-photo)
   with `image` and `audio` in `create_talking_photo`.
+  If you generated the speech in Magic Hour, [reuse the recording](#use-a-finished-voiceover-in-a-video).
 - **Video Face Swap** uses the target `video` and a replacement portrait in
   `source_face` for `swap_face_in_video`. The default replaces every detected face.
   For a group, [select the people to replace](#swap-one-face-in-a-group-with-mcp).
@@ -354,6 +356,39 @@ If your client lists the voices but lacks the estimate or cloning tool,
 Creating speech spends credits. Pass the returned project `id` to `wait_for_audio_project`.
 If you already have that ID, [retrieve the narration](/integration/model-context-protocol#reopen-an-existing-mcp-project)
 without creating it again.
+
+### Use a finished voiceover in a video
+
+If you already have a voiceover from Magic Hour, give your assistant the
+[audio project ID](/integration/model-context-protocol#find-an-image-or-audio-project-id).
+Replace `AUDIO_ID` in this prompt to check the recording first.
+
+```text wrap
+Look up Magic Hour audio project AUDIO_ID. I want a still portrait to speak
+the whole line. Tell me the recording length and what start and end times
+to use. Stop if the length is unknown. Don't create any media.
+```
+
+Call `wait_for_audio_project` with the audio ID. When `status` is `complete`,
+choose how to use the recording.
+
+| Goal | MCP tool | Input for the speech |
+| --- | --- | --- |
+| Animate a still portrait | `create_talking_photo` | Pass `downloads[0].url` as `assets.audio_file_path`. Supply the portrait as `image` in ChatGPT or use `assets.image_file_path` for an upload. |
+| Change a speaker's lip movements in a video | `create_lip_sync_video` | Pass `downloads[0].url` as `assets.audio_file_path`. Supply the source `video` in ChatGPT or [use an uploaded file](#upload-a-local-file-from-another-mcp-client). |
+| Replace the soundtrack from the start | [`add_sound_to_video`](/integration/mcp-tools#keep-dialogue-or-replace-the-sound) | Pass the audio ID as `audio_id`, the completed video ID as `id` and `original_sound: "replace"`. The track is trimmed or padded with silence to fit. |
+| Time narration to a scene or add captions | [`assemble_film`](/integration/mcp-tools#start-narration-and-text-on-the-second-clip) | Put the completed video IDs in `ids`. In each `narration` entry, set `id` to the audio ID and choose the clip and start time. |
+
+For a completed WAV recording, the wait result can include `duration_seconds`.
+If the line lasts 3.92 seconds, set `start_seconds` to `0` and `end_seconds`
+to `3.92` for the whole line in Talking Photo. If the length is missing, check
+the downloaded file in a media player. For Lip Sync, make sure the line fits
+the selected video clip.
+
+Keep signed URLs out of chat messages. Pass the full URL between tools and
+look up the same audio ID for a fresh link if it expires. Adding a track or
+assembling existing clips costs no credits. [Talking Photo](/tools/video/talking-photo#pricing)
+and [Lip Sync](/tools/video/lip-sync#pricing) each start a paid video project.
 
 ## Find a saved character or brand kit
 
