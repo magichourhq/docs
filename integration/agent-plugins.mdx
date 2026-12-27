@@ -70,9 +70,11 @@ skip the sign-in. Claude Code keeps using your existing connection.
 If your Codex CLI supports `codex plugin`, run these commands in your terminal.
 
 ```bash wrap
-codex plugin marketplace add magichourhq/skills
+codex plugin marketplace add magichourhq/skills --sparse .agents --sparse .codex-plugin --sparse assets --sparse skills
 codex plugin add magic-hour@magic-hour
 ```
+
+`--sparse` skips about 70 MB of older example media. If Codex doesn't recognize it, update Codex.
 
 Start a new session and ask Codex to use the `magic-hour-image-to-video` skill.
 Reuse your [Magic Hour connection](/integration/model-context-protocol#codex-cli). If your version
