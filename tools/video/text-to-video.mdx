@@ -222,7 +222,7 @@ Generate five seconds of a lion walking through grass with audio. The `ltx-2.5` 
 uses `480p` and estimates **120 credits**. You can run it on Free if your
 [account has enough credits](/api-reference/account/get-account-details).
 
-[Install the SDK](/get-started/quick-start#install-the-sdk) and
+Choose [Python](#python-sdk) or [Node.js](#node-sdk) and
 [set your API key](/get-started/authentication#environment-variables).
 Save one script as `lion.py` or `lion.mjs`. Use the same terminal and folder for all steps.
 
@@ -237,9 +237,11 @@ in Windows PowerShell, or `node lion.mjs` for Node.js.
 3. **Save the result.** Open the printed file path. If the wait or download stops, run the
    printed `resume` command to [retrieve the same video](/api-reference/video-projects/get-video-details).
 
-<CodeGroup>
+#### Python SDK
 
-```python Python
+[Install the Python SDK](/get-started/quick-start#install-the-sdk).
+
+```python lion.py
 import os
 import re
 import secrets
@@ -298,7 +300,14 @@ print(f"Saved: {result.downloaded_paths[0]}")
 print(f"Credits charged: {result.credits_charged}")
 ```
 
-```javascript Node.js
+#### Node SDK
+
+Install the Node.js SDK with `npm install magic-hour` and
+[set `MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables).
+Save this as `lion.mjs` and run `node lion.mjs` to estimate credits before creating a video.
+Run the printed `create` command to submit one job and save its project ID.
+
+```javascript lion.mjs
 import { randomBytes } from "node:crypto";
 import { Client } from "magic-hour";
 
@@ -356,8 +365,6 @@ if (!args.length) {
   console.log(`Credits charged: ${result.creditsCharged}`);
 }
 ```
-
-</CodeGroup>
 
 **Lost the response before you got an ID?** [Retry within 24 hours](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
 by running the original `create` command with the same script and account. Its last argument
