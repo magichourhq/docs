@@ -142,16 +142,16 @@ Save one script as `sync.py` or `sync.mjs`. Both use the first two seconds of
 and [this recording](https://raw.githubusercontent.com/runshouse/Sample_Assets/main/you-are-just-a-line-of-code.mp3).
 That costs **50 credits** in Lite mode at 480p.
 
-1. Run `python sync.py` or `node sync.mjs` with no arguments. This prints a
-   command with a unique request key. It makes no API calls.
+With the [quickstart setup](/get-started/quick-start#run-python-examples-from-other-guides),
+run `.venv/bin/python sync.py` on macOS or Linux, `.\.venv\Scripts\python.exe sync.py`
+in Windows PowerShell, or `node sync.mjs` for Node.js.
+
+1. Running the script without arguments prints a command with a unique request key.
+   It makes no API calls.
 2. To start the paid job, save the entire `create` command and run it once.
    Keep the video ID and `resume` command it prints.
 3. The script waits up to ten minutes and saves the video in the current folder.
    Play it with sound to check timing and make sure the final word fits.
-
-With a [Python virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
-use `.venv/bin/python` on macOS or Linux or `.\.venv\Scripts\python.exe` in
-Windows PowerShell in place of `python` throughout.
 
 <CodeGroup>
 
@@ -159,12 +159,18 @@ Windows PowerShell in place of `python` throughout.
 import os
 import re
 import secrets
+import shlex
 import sys
 from magic_hour import Client
 
+if os.name == "nt":  # Windows PowerShell
+    python = "& '" + sys.executable.replace("'", "''") + "'"
+else:
+    python = shlex.quote(sys.executable)
+
 args = sys.argv[1:]
 if not args:
-    print(f"To create: python sync.py create sync-{secrets.token_hex(16)}")
+    print(f"To create: {python} sync.py create sync-{secrets.token_hex(16)}")
     raise SystemExit
 
 token = os.getenv("MAGIC_HOUR_API_KEY")
@@ -193,7 +199,7 @@ else:
     raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 
 print(f"Project ID: {project_id}", flush=True)
-print(f"To resume: python sync.py resume {project_id}", flush=True)
+print(f"To resume: {python} sync.py resume {project_id}", flush=True)
 result = client.v1.video_projects.check_result(
     id=project_id,
     wait_for_completion=True,
@@ -275,8 +281,11 @@ if (args.length === 0) {
 
 ### Resume a download
 
-Use `python sync.py resume PROJECT_ID` or `node sync.mjs resume PROJECT_ID` with
-the **video project ID**. If you generated speech separately, the audio ID
+Run the printed `resume` command. If you only have the **video project ID**, replace `PROJECT_ID` in
+`.venv/bin/python sync.py resume PROJECT_ID` on macOS or Linux,
+`.\.venv\Scripts\python.exe sync.py resume PROJECT_ID` in Windows PowerShell,
+or `node sync.mjs resume PROJECT_ID` for Node.js.
+If you generated speech separately, the audio ID
 [retrieves the recording](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video).
 
 If you lost the response before you got an ID, [use the original request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).

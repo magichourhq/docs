@@ -209,16 +209,16 @@ uses `480p` and estimates **120 credits**. You can run it on Free if your
 [set your API key](/get-started/authentication#environment-variables).
 Save one script as `lion.py` or `lion.mjs`. Use the same terminal and folder for all steps.
 
-1. **Estimate for free.** Run `python lion.py` or `node lion.mjs` with no arguments.
-   This prints the current estimate and a unique `create` command. It doesn't start a job.
+With the [quickstart setup](/get-started/quick-start#run-python-examples-from-other-guides),
+run `.venv/bin/python lion.py` on macOS or Linux, `.\.venv\Scripts\python.exe lion.py`
+in Windows PowerShell, or `node lion.mjs` for Node.js.
+
+1. **Estimate for free.** Running the script without arguments prints the current estimate
+   and a unique `create` command. It doesn't start a job.
 2. **Create one video.** To spend credits, save and run the printed `create` command once.
    It prints a project ID and a `resume` command before waiting up to ten minutes for the MP4.
 3. **Save the result.** Open the printed file path. If the wait or download stops, run the
    printed `resume` command to [retrieve the same video](/api-reference/video-projects/get-video-details).
-
-With the [quickstart virtual environment](/get-started/quick-start#run-python-examples-from-other-guides),
-replace `python` in every command with `.venv/bin/python` on macOS or Linux or
-`.\.venv\Scripts\python.exe` in Windows PowerShell.
 
 <CodeGroup>
 
@@ -226,8 +226,14 @@ replace `python` in every command with `.venv/bin/python` on macOS or Linux or
 import os
 import re
 import secrets
+import shlex
 import sys
 from magic_hour import Client
+
+if os.name == "nt":  # Windows PowerShell
+    python = "& '" + sys.executable.replace("'", "''") + "'"
+else:
+    python = shlex.quote(sys.executable)
 
 token = os.getenv("MAGIC_HOUR_API_KEY")
 if not token:
@@ -239,7 +245,7 @@ args = sys.argv[1:]
 if not args:
     quote = client.v1.estimate.video.list(tool="text-to-video", **settings)
     print(f"Estimate: {quote.estimated_credits} credits")
-    print(f"To create: python lion.py create lion-{secrets.token_hex(16)}")
+    print(f"To create: {python} lion.py create lion-{secrets.token_hex(16)}")
     raise SystemExit
 
 if len(args) == 2 and args[0] == "resume" and args[1].strip():
@@ -258,7 +264,7 @@ else:
     raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 
 print(f"Project ID: {project_id}", flush=True)
-print(f"To resume: python lion.py resume {project_id}", flush=True)
+print(f"To resume: {python} lion.py resume {project_id}", flush=True)
 
 result = client.v1.video_projects.check_result(
     id=project_id,
@@ -342,8 +348,12 @@ is the request key. If the first attempt never arrived, this can start a paid jo
 estimate prints a different key. If you lost the command or 24 hours have passed,
 [find the video ID](/integration/project-errors#find-a-missing-video-id) in your recent projects first.
 
-Once you have an ID, you can run `python lion.py resume PROJECT_ID` or
-`node lion.mjs resume PROJECT_ID` with that ID. If the project failed,
+If you only have the video ID, replace `PROJECT_ID` in
+`.venv/bin/python lion.py resume PROJECT_ID` on macOS or Linux,
+`.\.venv\Scripts\python.exe lion.py resume PROJECT_ID` in Windows PowerShell,
+or `node lion.mjs resume PROJECT_ID` for Node.js.
+
+If the project failed,
 [check the error](/integration/project-errors). If you used reference media and got
 `nsfw`, [read the message](/integration/project-errors#why-did-my-project-return-nsfw)
 before assuming the prompt caused the block.

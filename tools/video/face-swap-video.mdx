@@ -184,7 +184,10 @@ At 480p, the estimate is **50 credits**.
 Using the [mock server](/integration/development-and-testing#why-does-the-mock-server-show-a-different-price)?
 The numbers and video it returns are samples.
 
-Run `python swap-video.py` or `node swap-video.mjs` for a free estimate.
+With the [quickstart setup](/get-started/quick-start#run-python-examples-from-other-guides),
+run `.venv/bin/python swap-video.py` on macOS or Linux, `.\.venv\Scripts\python.exe swap-video.py`
+in Windows PowerShell, or `node swap-video.mjs` for Node.js.
+Running the script without arguments gives you a free estimate.
 If you want to start the paid job, save the printed `create` command with its
 unique request key and run it once. Keep the `resume` command it prints before
 waiting for the video.
@@ -195,8 +198,14 @@ waiting for the video.
 import os
 import re
 import secrets
+import shlex
 import sys
 from magic_hour import Client
+
+if os.name == "nt":  # Windows PowerShell
+    python = "& '" + sys.executable.replace("'", "''") + "'"
+else:
+    python = shlex.quote(sys.executable)
 
 assets = {
     "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
@@ -215,7 +224,7 @@ client = Client(token=token)
 
 def save(project_id):
     print(f"Project ID: {project_id}", flush=True)
-    print(f"To resume: python swap-video.py resume {project_id}", flush=True)
+    print(f"To resume: {python} swap-video.py resume {project_id}", flush=True)
     result = client.v1.video_projects.check_result(
         id=project_id,
         wait_for_completion=True,
@@ -239,7 +248,7 @@ if not args:
         resolution=resolution,
     )
     print(f"Estimated credits: {quote.estimated_credits}")
-    print(f"To create: python swap-video.py create swap-{secrets.token_hex(16)}")
+    print(f"To create: {python} swap-video.py create swap-{secrets.token_hex(16)}")
 elif len(args) == 2 and args[0] == "create" and re.fullmatch(r"swap-[0-9a-f]{32}", args[1]):
     project = client.v1.face_swap.create(
         assets=assets,
@@ -317,14 +326,14 @@ if (args.length === 0) {
 
 </CodeGroup>
 
-With the quickstart's virtual environment, replace `python` with `.venv/bin/python`
-on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
-
 ### Resume a download
 
 The script waits up to ten minutes and saves the video in the current directory.
-If the wait or download stops, run `python swap-video.py resume PROJECT_ID` or
-`node swap-video.mjs resume PROJECT_ID` with the **video project ID**.
+If the wait or download stops, run the printed `resume` command.
+If you only have the **video project ID**, replace `PROJECT_ID` in
+`.venv/bin/python swap-video.py resume PROJECT_ID` on macOS or Linux,
+`.\.venv\Scripts\python.exe swap-video.py resume PROJECT_ID` in Windows PowerShell,
+or `node swap-video.mjs resume PROJECT_ID` for Node.js.
 A face detection task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
 
 If the connection dropped before you got an ID, [check the original request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
