@@ -40,13 +40,15 @@ npx skills add magichourhq/skills --agent cursor --skill magic-hour-image-to-vid
 
 ## Claude Code
 
-Run this command in Claude Code to add the workflow skills and a Magic Hour connection.
+Run these commands in your terminal to add the workflow skills and a Magic Hour connection.
+`--sparse` skips 76 MB of example media that can make the install time out on a slow connection.
 
-```text wrap
-/plugin install magic-hour --marketplace magichourhq/skills
+```bash wrap
+claude plugin marketplace add magichourhq/skills --sparse .claude-plugin assets skills
+claude plugin install magic-hour@magic-hour
 ```
 
-Then sign in from your terminal. Your browser opens, and you don't need an API key.
+Then sign in. Your browser opens, and you don't need an API key.
 
 ```bash wrap
 claude mcp login plugin:magic-hour:magic-hour
@@ -58,19 +60,14 @@ The first `magic-hour` is the plugin name. [Check access](#check-your-connection
 **Already [connected Magic Hour](/integration/model-context-protocol#claude-code)?** Install the plugin and
 skip the sign-in. Claude Code keeps using your existing connection.
 
-**On a Claude Code version before 2.1.275?** Install with two commands.
-
-```text wrap
-/plugin marketplace add magichourhq/skills
-/plugin install magic-hour@magic-hour
-```
+**Claude Code doesn't recognize `--sparse`?** Update Claude Code and run the commands again.
 
 ## Codex CLI
 
 If your Codex CLI supports `codex plugin`, run these commands in your terminal.
 
 ```bash wrap
-codex plugin marketplace add magichourhq/skills
+codex plugin marketplace add magichourhq/skills --sparse .agents --sparse .codex-plugin --sparse assets --sparse skills
 codex plugin add magic-hour@magic-hour
 ```
 
