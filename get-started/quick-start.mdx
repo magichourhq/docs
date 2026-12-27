@@ -237,7 +237,7 @@ See the [image generation guide](/tools/image/image-generator) for prompt exampl
 <CodeGroup>
 
 ```python Python SDK
-from magic_hour import Client
+from magic_hour import ApiError, Client
 import os
 
 token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
@@ -249,15 +249,38 @@ project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
     raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
 if project_id is None:
-    project = client.v1.ai_image_generator.create(
-        image_count=1,
-        model="z-image-turbo",
-        aspect_ratio="16:9",
-        resolution="640px",
-        style={
-            "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
-        },
-    )
+    try:
+        project = client.v1.ai_image_generator.create(
+            image_count=1,
+            model="z-image-turbo",
+            aspect_ratio="16:9",
+            resolution="640px",
+            style={
+                "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
+            },
+        )
+    except ApiError as exc:
+        body = exc.body if isinstance(exc.body, dict) else {}
+        if exc.status_code != 402 or body.get("code") != "insufficient_credits":
+            raise
+
+        next_action = body.get("next_action")
+        action = next_action.get("type") if isinstance(next_action, dict) else None
+        step = body.get("message") or "Check your credit balance in Developer Hub."
+        if action == "check_balance":
+            step = "Wait for Auto Reload to finish."
+        elif action == "update_payment_method":
+            step += " Update your payment method in Auto Reload and turn it back on."
+        elif action == "buy_credits":
+            step += " Auto Reload hit its monthly limit. Buy a one-time credit pack."
+
+        cost = body.get("credits_required")
+        target = f"{cost} credits" if cost is not None else (
+            "the cost from GET /v1/estimate/image for these settings"
+        )
+        raise SystemExit(
+            f"{step}\nRetry only when GET /v1/account shows at least {target}."
+        ) from None
     project_id = project.id
 
 print(f"Project ID: {project_id}", flush=True)
@@ -1215,7 +1238,7 @@ Use this table when the HTTP request itself failed.
 
 | Error Code | Meaning               | Solution                                                                                                                                   |
 | :--------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`      | Bad Request           | The response `message` names the invalid or missing field - fix it and resubmit                                                            |
+| `400`      | Bad Request           | Check `message`, then fix your JSON. Use `style.prompt` with `end_seconds` for [Text to Video](/api-reference/video-projects/text-to-video) or `image_count` for [AI Image Generator](/api-reference/image-projects/ai-image-generator). |
 | `401`      | Unauthorized          | Verify your API key is correct and sent as `Authorization: Bearer <key>`                                                                   |
 | `402`      | Payment Required      | Use the response `code` to add credits, start a subscription, or upgrade the plan                                                          |
 | `404`      | Not Found             | Check the route and project ID                                                                                                             |
@@ -1236,9 +1259,9 @@ For a `402`, use the response's structured `code` to choose the next step.
 
 Paid-plan models and settings require an eligible subscription. When buying credits or changing plans, sign in to the account that owns your API key. Use [Get account details](/api-reference/account/get-account-details) to confirm your balance and plan before retrying.
 
-**For persistent errors:** Contact [support@magichour.ai](mailto:support@magichour.ai) with your project ID.
+**For persistent errors:** Email [support@magichour.ai](mailto:support@magichour.ai) the endpoint and HTTP status. Include the project ID if you have one. Leave out your API key.
 
-<Check>🎉 Congratulations! You have successfully created your first Magic Hour project.</Check>
+<Check>Open the downloaded image or video to confirm your first run worked.</Check>
 
 ## Next Steps
 

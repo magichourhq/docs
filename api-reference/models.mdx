@@ -375,8 +375,10 @@ Some tools require extra fields for a quote.
 For `character-replace`, leave out `model` and `resolution` to price the defaults, `wan-animate` at
 `480p`. Set `mode=animate` to price an animate request.
 
-For a trim, include `start_seconds`. For Text-to-Video with a video reference, set
-`has_video_reference=true` to get the applicable rate.
+For a trim, include `start_seconds`. For Text-to-Video, references can change which model
+`default` selects. For images with or without audio, set `has_references=true`. If any
+reference is a video, use `has_video_reference=true` instead. Audio needs an image or video.
+[Compare the estimates with and without a reference](/tools/video/text-to-video#estimate-a-clip-with-references).
 
 Check the [model's supported durations](#video-model-reference) before you create a video.
 For example, you can get a quote for a five-second Image-to-Video clip with `veo3.1-lite`,

@@ -144,6 +144,7 @@ If a worker fails after you return `2xx`, retry that work from your own storage.
 | The form won’t save | Use a public URL of at most 2,048 characters and select at least one event. For localhost, [use a tunnel](#step-2-make-your-endpoint-publicly-accessible). |
 | No request reached your app | Check the account, **Enabled** value, full URL and selected events. Confirm the tunnel is still running. |
 | The route returned `301`, `307` or `308` | Edit the endpoint to use the final HTTPS route directly. Check the trailing slash. |
+| The endpoint returned `403` | Check your app logs for the `POST`. If it never reached your app, check the access rules on your proxy or firewall. |
 | Signature verification failed | Use the secret for that exact row and the [unmodified request body](/integration/webhook/secure-handler#troubleshooting). |
 | The project finished without a matching event | [Read its current status](/integration/project-errors#look-up-a-project). There’s [no cancellation event](/integration/webhook/event-types#event-naming-convention). |
 | You received the same event twice | Check your response status and latency, then look for duplicate subscriptions. Make processing safe to retry. |
