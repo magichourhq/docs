@@ -1,18 +1,23 @@
 ---
-title: "Bulk Face Swap API: Safe Batch Processing"
+title: "Bulk Face Swap API for photos"
 sidebarTitle: "Bulk Face Swap"
-description: "Process photo face swaps in a bounded batch with Python, JavaScript, or Bash while preserving project IDs and avoiding duplicate charges."
+description: "Run a batch face swap in Python, Node.js or Bash with uploaded photos or direct URLs. Start with one 10-credit swap and save each result by row."
 ---
 
-Use one permitted source face across a list of target photos while keeping a durable record of every
-request. This workflow fits opt-in event photos, personalized creative, and photo-editing products.
+Use one portrait to replace every detected face in up to 100 photos. Start with
+**one photo for 10 credits**. Check the saved image, then add the rest to the same list.
 
-There is no bulk Face Swap endpoint. The runners below create one project per photo and stop on
-the first error. Start with a one-photo batch so you can check the result before paying for the rest.
+The [batch runners](#run-a-bounded-batch) call `POST /v1/face-swap-photo` once per photo.
+They log the project ID, wait for the result and save the image before moving on to the
+next photo. They stop at the first error. There is no bulk endpoint.
 
 <CardGroup cols={2}>
-  <Card title="Face Swap API page" icon="code" href="https://magichour.ai/api/face-swap">
-    Explore Face Swap API capabilities and pricing
+  <Card
+    title="Upload local photos"
+    icon="code"
+    href="/integration/inputs-and-outputs#sdk-upload-simplified"
+  >
+    Run the upload example once for the portrait and once for the first target. Keep both paths.
   </Card>
   <Card
     title="Face Swap Photo reference"
@@ -25,10 +30,16 @@ the first error. Start with a one-photo batch so you can check the result before
 
 ## Before you start
 
-1. [Create an API key](https://magichour.ai/developer?tab=api-keys) and set `MAGIC_HOUR_API_KEY`.
-2. Set `SOURCE_FACE_URL` to a direct HTTPS link to a clear portrait. Only process images and
-   likenesses you have permission to use.
-3. In a new folder, create `targets.txt` with **one direct HTTPS link** to the first target photo.
+1. [Create an API key](https://magichour.ai/developer?tab=api-keys) and
+   [set `MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables).
+   [Check the price](#source-target-and-cost) and your [credit balance](/api-reference/account/get-account-details).
+2. Choose a clear portrait and one target photo. Only use images and likenesses you have permission
+   to process. For each image, use a [direct HTTPS link](/integration/inputs-and-outputs#url-requirements)
+   or the `file_path` from a [completed upload](/integration/inputs-and-outputs#upload-process) on the
+   same account. Use `upload_url` only to send the file. A local filename won't work here.
+3. Set the `SOURCE_FACE_URL` environment variable to the URL or `file_path` of the **portrait**.
+   Reuse it for the whole batch.
+4. In a new folder, create `targets.txt` with just the URL or `file_path` of the **first target photo**.
    If you already processed a photo separately, leave it out. The runner has no record of that job.
 
 <Warning>
@@ -40,13 +51,20 @@ the first error. Start with a one-photo batch so you can check the result before
 
 `source_file_path` supplies the face identity. `target_file_path` supplies the scene and faces to
 replace. With `face_swap_mode: "all-faces"`, every detected target face receives the same identity.
-For different identities in a group photo, use [face detection](/api-reference/files/face-detection)
-and individual face mappings instead.
+To replace specific people in a group photo, [select faces and build a mapping](/get-started/select-faces)
+instead of using this runner.
 
 This batch omits `resolution`, so [each photo costs 10 credits](/tools/image/face-swap-photo#pricing).
-For ten photos, the first costs 10 credits and the remaining nine cost 90, for 100 credits total.
-You also pay for completed images you decide not to use. Check current
-[billing options](/billing/overview) before scaling.
+Ten photos cost 100 credits, including the first one. You also pay for completed images you
+decide not to use. Check [billing options](/billing/overview) before scaling.
+
+This [estimate](/api-reference/image-projects/estimate-image-credits) returns `estimated_credits`
+for **one photo** without creating a project or spending credits. It doesn't check your files or balance.
+
+```bash
+curl -fsS 'https://api.magichour.ai/v1/estimate/image?tool=face-swap-photo' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key first}"
+```
 
 ## Run a bounded batch
 
@@ -63,7 +81,7 @@ Download the companion script for your language and save the matching runner bel
 
 ```python Python
 # Download this guide's companion example.py first.
-# targets.txt: one direct target image URL per line, up to 100 images.
+# targets.txt: one direct image URL or uploaded file_path per line, up to 100 images.
 import os
 from pathlib import Path
 import subprocess
@@ -150,7 +168,7 @@ for (const [index, target] of targets.entries()) {
 ```bash curl / Bash
 #!/usr/bin/env bash
 # Download this guide's companion example.sh first.
-# targets.txt: one direct target image URL per line. Run: bash batch.sh
+# targets.txt: one direct image URL or uploaded file_path per line. Run: bash batch.sh
 set -euo pipefail
 : "${SOURCE_FACE_URL:?Set SOURCE_FACE_URL}"
 : "${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}"
@@ -207,11 +225,11 @@ The runner writes `batch-logs/000.complete` only after saving the photo. If any 
 
 ### Add the remaining photos
 
-Keep the same source face, folder and first line. Append one new URL per line to `targets.txt`, up to
-100 photos **including the first**. Run the same command again. The runner prints
+Keep the same source face, folder and first line. Append one new URL or `file_path` per line to
+`targets.txt`, up to 100 photos **including the first**. Run the same command again. The runner prints
 `batch-logs/000.log already complete` and starts the next photo at `001`.
 
-The runner tracks nonempty rows by position. It never compares URLs. Repeating a URL on a new row
+The runner tracks nonempty rows by position. It never compares files. Repeating a photo on a new row
 creates another paid project. Replacing or reordering rows can make it skip the wrong photo.
 
 ## Recover an interrupted item
