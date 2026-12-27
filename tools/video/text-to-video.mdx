@@ -86,7 +86,7 @@ an Auto Reload. The selected model's duration limits still apply on every plan.
 
 ## Model selection
 
-With `model="default"`, the API selects a model based on your [plan, resolution, and clip length](/api-reference/models#video-model-reference).
+With `model="default"`, the API selects a model based on your [plan, resolution, clip length and references](/api-reference/models#video-model-reference).
 Set a model explicitly when you need predictable output settings and credit rates. The examples use `ltx-2.5` for five seconds at `480p`.
 
 Other current options include `gemini-omni-1.2`, `minimax-h3`, `seedance-2.0-mini`, `seedance-2.5`, and `veo3.1-lite`. Check the [API reference](/api-reference/video-projects/text-to-video) for each model's supported durations, resolutions, and audio settings. Audio is disabled by default. With `gemini-omni-1.2`, set `audio: true` to include audio at the same credit rate.
@@ -115,6 +115,23 @@ Use a [direct file URL](/integration/inputs-and-outputs#url-requirements), an up
 `file_path` or a compatible [saved asset](/integration/inputs-and-outputs#reuse-saved-assets).
 For a direct URL, keep the file extension in the path so the API can identify the media type.
 For a prompt alone, omit `references`.
+
+### Estimate a clip with references
+
+For `GET /v1/estimate/video`, set `tool=text-to-video` and match the settings you plan to use.
+Choose the query parameter based on the files in `references`.
+
+| Files | What to send in the estimate |
+| --- | --- |
+| None | Omit both reference flags. |
+| Images with optional audio and no video | `has_references=true` |
+| At least one video, even with other files | `has_video_reference=true` also accounts for video input pricing. |
+
+An image reference can change which model runs. With Creator-level access,
+`model=default`, `resolution=480p`, `end_seconds=5` and `audio=false`, a prompt alone
+uses `seedance-1.5` (**150 credits**). Add an image reference and mention it in the prompt.
+The API now selects `minimax-h3` (**120 credits**). Without `has_references=true`, the
+estimate still prices the prompt alone.
 
 ### Price a video reference
 
@@ -145,7 +162,7 @@ check your access or validate the file.
 
 When you're ready to start a **billable project**, send this JSON body to
 [`POST /v1/text-to-video`](/api-reference/video-projects/text-to-video).
-The create request takes the actual `references` array. Leave out `has_video_reference`.
+The create request takes the actual `references` array. Leave out both `has_references` and `has_video_reference`.
 
 ```json
 {
