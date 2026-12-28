@@ -217,10 +217,9 @@ export async function checkJobStatus(projectId) {
       downloads: statusRes.status === "complete" ? statusRes.downloads : null,
       error: statusRes.status === "error" ? statusRes.error : null,
     };
-  } catch (error) {
+  } catch {
     throw new Error(
-      `Could not read project ${projectId}. Check this project before submitting another job.`,
-      { cause: error }
+      `Could not read project ${projectId}. Check this project before submitting another job.`
     );
   }
 }
