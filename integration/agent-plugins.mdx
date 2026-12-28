@@ -70,9 +70,11 @@ skip the sign-in. Claude Code keeps using your existing connection.
 Run these commands in your terminal to add the workflow skills and a Magic Hour connection.
 
 ```bash wrap
-codex plugin marketplace add magichourhq/skills
+codex plugin marketplace add magichourhq/skills --sparse .agents --sparse .codex-plugin --sparse assets --sparse skills
 codex plugin add magic-hour@magic-hour
 ```
+
+`--sparse` skips about 70 MB of older example media. If Codex doesn't recognize it, update Codex.
 
 Then sign in. Your browser opens, and you don't need an API key.
 

@@ -12,7 +12,8 @@ import { ToolSection } from "/snippets/tool-section.mdx";
 [resume a download](#resume-a-download) by video project ID. By default, the same portrait
 replaces every detected face. For a group scene, [choose specific people](#two-people-two-replacement-portraits).
 
-In ChatGPT, [swap every face with one portrait](/integration/mcp-files#match-a-video-to-an-audio-track-or-a-face)
+In ChatGPT, [check the clip length and price](/integration/mcp-files#check-the-length-of-an-attached-video),
+[swap every face with one portrait](/integration/mcp-files#match-a-video-to-an-audio-track-or-a-face)
 or [choose one person using the detected faces](/integration/mcp-files#swap-one-face-in-a-group-with-mcp).
 
 Use this for face-only identity changes while retaining the source body, clothing, scene and
@@ -48,8 +49,9 @@ to detect `canceled` status.
 1. Put the replacement portrait in `assets.image_file_path`. For the target clip, use
    `video_source: "file"` and set `video_file_path` to a [direct URL](/integration/inputs-and-outputs#url-requirements)
    or the `file_path` from a [completed upload](/integration/inputs-and-outputs#option-3-uploading-to-magic-hour-storage).
-2. Set `start_seconds` and `end_seconds` to positions in the source video. Check the
-   [estimated credits](#pricing) for that interval.
+2. Set `start_seconds` and `end_seconds` to positions in the source video. For the last
+   three seconds of a 12-second video, use `9` and `12`. [Estimate the cost](#pricing)
+   for that interval.
 3. Submit the clip once. Use the returned video project ID to track the job and download its files.
 
 ## Use Cases
@@ -99,10 +101,13 @@ mapping](/get-started/select-faces) before submitting a clip.
 
 ### Two people, two replacement portraits
 
-Run [face detection](/api-reference/files/face-detection) on the target video, then retrieve its
-[details](/api-reference/files/get-face-detection-details) until `status="complete"`. Preview
-`faces[].url` to choose the two people and retain each matching `faces[].path`. Use
-the preview to identify each person, since the array order can change.
+Run [face detection](/api-reference/files/face-detection) on the target video. Check its
+[details](/api-reference/files/get-face-detection-details) while the status is `queued` or
+`rendering`. On `error`, stop and [check the detection error](/get-started/select-faces#face-detection-errors).
+
+When the status is `complete`, use `faces[].url` to identify both people and keep the
+matching `faces[].path` for each. The array order can change. If either person is missing,
+[check the target clip](/get-started/select-faces#find-the-person-in-the-previews) before submitting a swap.
 
 Replace the `assets` block in the [Python example](#basic-face-swap) with the block below.
 Set the variables to your detected face paths and uploaded portraits. Each `original_face`
@@ -110,7 +115,7 @@ is a path from detection. Each `new_face` is a replacement portrait. Omit `image
 in this mode.
 
 To try the first 10 seconds of a 1080p clip, set `start_seconds = 0` and `end_seconds = 10`.
-For 1080p output, set `resolution` to `1080p` in both the [estimate](#pricing) and create requests.
+For 1080p output, set `resolution` to `1080p` at the top of the example.
 Check the price before running `create`. After downloading, watch both people and
 listen to the audio through the full clip.
 
@@ -135,12 +140,37 @@ In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
 
 ### Video Segment Selection
 
-| Factor     | Recommendation                              |
-| :--------- | :------------------------------------------ |
-| Duration   | Start with 5-10 seconds to test quality     |
-| Face size  | Larger faces in frame = better results      |
-| Motion     | Moderate movement works best                |
-| Occlusions | Avoid frames where face is partially hidden |
+Pick a stretch where the person's face is large enough to see and stays in view.
+Play the **exact file you'll submit** through the end of that stretch.
+
+| Footage you want | `start_seconds` | `end_seconds` |
+| --- | ---: | ---: |
+| First 5 seconds of a longer video | 0 | 5 |
+| 3 seconds starting at 9 seconds | 9 | 12 |
+| From 9 seconds to the end of an 11.5-second clip | 9 | 11.5 |
+
+The end time must be later than the start and within the file. If you trim the last
+example locally and upload just those 2.5 seconds, use `0` and `2.5`. For selected
+faces, [run detection on the trimmed file](/get-started/select-faces#detect-faces-on-the-target).
+
+### Check the exact video length
+
+A player can round the duration up. The speaker clip below is named
+`person-talking-3s.mp4`, but it ends at **2.875 seconds**. To see the length in
+seconds, run [ffprobe](https://ffmpeg.org/ffprobe.html) on the sample or replace
+the URL with the path to your local file.
+
+```sh wrap
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4
+```
+
+For this sample, use `start_seconds: 0` and `end_seconds: 2.875` for the whole clip.
+The [example below](#basic-face-swap) uses just the first two seconds. Rounding
+`end_seconds` up to `3` goes past the end, even if the credit estimate succeeds.
+
+If you get `video_end_past_source`, keep the uploaded file and correct the range.
+For `invalid_video_file`, also play the file through the requested end time.
+The duration alone can't tell you if the last frames are readable.
 
 ## Code Examples
 
@@ -148,23 +178,43 @@ In Node.js, keep `videoSource` and `videoFilePath`. Replace `imageFilePath` with
 
 [Install the SDK](/get-started/quick-start#install-the-sdk) and
 [set your API key](/get-started/authentication#environment-variables). Save one example as
-`swap-video.py` or `swap-video.mjs`. Run it without arguments to check the price.
-The sample covers seconds 0 to 2 and costs **50 credits** at the default 480p.
+`swap-video.py` or `swap-video.mjs`. The sample uses this [portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+and the first two seconds of this [speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4).
+At 480p, the estimate is **50 credits**.
+Using the [mock server](/integration/development-and-testing#why-does-the-mock-server-show-a-different-price)?
+The numbers and video it returns are samples.
+
+With the [quickstart setup](/get-started/quick-start#run-python-examples-from-other-guides),
+run `.venv/bin/python swap-video.py` on macOS or Linux, `.\.venv\Scripts\python.exe swap-video.py`
+in Windows PowerShell, or `node swap-video.mjs` for Node.js.
+Running the script without arguments gives you a free estimate.
+If you want to start the paid job, save the printed `create` command with its
+unique request key and run it once. Keep the `resume` command it prints before
+waiting for the video.
 
 <CodeGroup>
 
 ```python Python
 import os
+import re
+import secrets
+import shlex
 import sys
 from magic_hour import Client
 
+if os.name == "nt":  # Windows PowerShell
+    python = "& '" + sys.executable.replace("'", "''") + "'"
+else:
+    python = shlex.quote(sys.executable)
+
 assets = {
-    "image_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-    "video_file_path": "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+    "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+    "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
     "video_source": "file",
 }
 start_seconds = 0
 end_seconds = 2
+resolution = "480p"  # "720p", "1080p" or "4k" with a credit pack or paid plan
 
 token = os.getenv("MAGIC_HOUR_API_KEY")
 if not token:
@@ -174,6 +224,7 @@ client = Client(token=token)
 
 def save(project_id):
     print(f"Project ID: {project_id}", flush=True)
+    print(f"To resume: {python} swap-video.py resume {project_id}", flush=True)
     result = client.v1.video_projects.check_result(
         id=project_id,
         wait_for_completion=True,
@@ -191,33 +242,41 @@ def save(project_id):
 args = sys.argv[1:]
 if not args:
     quote = client.v1.estimate.video.list(
-        tool="face-swap", start_seconds=start_seconds, end_seconds=end_seconds
+        tool="face-swap",
+        start_seconds=start_seconds,
+        end_seconds=end_seconds,
+        resolution=resolution,
     )
     print(f"Estimated credits: {quote.estimated_credits}")
-elif args == ["create"]:
+    print(f"To create: {python} swap-video.py create swap-{secrets.token_hex(16)}")
+elif len(args) == 2 and args[0] == "create" and re.fullmatch(r"swap-[0-9a-f]{32}", args[1]):
     project = client.v1.face_swap.create(
         assets=assets,
         start_seconds=start_seconds,
         end_seconds=end_seconds,
-        name="Tom Cruise Face Swap",
+        resolution=resolution,
+        name="Speaker Face Swap",
+        request_options={"additional_headers": {"Idempotency-Key": args[1]}},
     )
     save(project.id)
 elif len(args) == 2 and args[0] == "resume" and args[1].strip():
     save(args[1].strip())
 else:
-    raise SystemExit("Run without arguments to estimate, or use create or resume PROJECT_ID.")
+    raise SystemExit("Run the printed create command or use resume PROJECT_ID.")
 ```
 
 ```javascript Node.js
+import { randomBytes } from "node:crypto";
 import { Client } from "magic-hour";
 
 const assets = {
-  imageFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/tomcruise.png",
-  videoFilePath: "https://raw.githubusercontent.com/runshouse/Sample_Assets/main/obamamicdrop.mov",
+  imageFilePath: "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+  videoFilePath: "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
   videoSource: "file",
 };
 const startSeconds = 0;
 const endSeconds = 2;
+const resolution = "480p"; // "720p", "1080p" or "4k" with a credit pack or paid plan
 
 const token = process.env.MAGIC_HOUR_API_KEY;
 if (!token) throw new Error("Set MAGIC_HOUR_API_KEY first.");
@@ -225,6 +284,7 @@ const client = new Client({ token });
 
 async function save(projectId) {
   console.log(`Project ID: ${projectId}`);
+  console.log(`To resume: node swap-video.mjs resume ${projectId}`);
   const result = await client.v1.videoProjects.checkResult(
     { id: projectId },
     {
@@ -247,45 +307,41 @@ async function save(projectId) {
 const args = process.argv.slice(2);
 if (args.length === 0) {
   const quote = await client.v1.estimate.video.list({
-    tool: "face-swap", startSeconds, endSeconds,
+    tool: "face-swap", startSeconds, endSeconds, resolution,
   });
   console.log(`Estimated credits: ${quote.estimatedCredits}`);
-} else if (args.length === 1 && args[0] === "create") {
-  const project = await client.v1.faceSwap.create({
-    assets,
-    startSeconds,
-    endSeconds,
-    name: "Tom Cruise Face Swap",
-  });
+  console.log(`To create: node swap-video.mjs create swap-${randomBytes(16).toString("hex")}`);
+} else if (args.length === 2 && args[0] === "create" && /^swap-[0-9a-f]{32}$/.test(args[1])) {
+  const project = await client.v1.faceSwap.create(
+    { assets, startSeconds, endSeconds, resolution, name: "Speaker Face Swap" },
+    { additionalHeaders: { "Idempotency-Key": args[1] } }
+  );
   await save(project.id);
 } else if (args.length === 2 && args[0] === "resume" && args[1].trim()) {
   await save(args[1].trim());
 } else {
-  throw new Error("Run without arguments to estimate, or use create or resume PROJECT_ID.");
+  throw new Error("Run the printed create command or use resume PROJECT_ID.");
 }
 ```
 
 </CodeGroup>
 
-| Action | Python | Node.js |
-| --- | --- | --- |
-| Estimate only | `python swap-video.py` | `node swap-video.mjs` |
-| Submit the selected clip | `python swap-video.py create` | `node swap-video.mjs create` |
-| Retrieve an existing clip | `python swap-video.py resume PROJECT_ID` | `node swap-video.mjs resume PROJECT_ID` |
-
-With the quickstart's virtual environment, replace `python` with `.venv/bin/python`
-on macOS or Linux, or `.\.venv\Scripts\python.exe` in Windows PowerShell.
-
 ### Resume a download
 
-Save the video project ID printed before polling starts. The script polls for up to ten minutes
-and writes files to the current directory. If it stops, replace `PROJECT_ID` with that ID.
-The `resume` command checks the existing clip and retrieves available files. A face detection
-task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
+The script waits up to ten minutes and saves the video in the current directory.
+If the wait or download stops, run the printed `resume` command.
+If you only have the **video project ID**, replace `PROJECT_ID` in
+`.venv/bin/python swap-video.py resume PROJECT_ID` on macOS or Linux,
+`.\.venv\Scripts\python.exe swap-video.py resume PROJECT_ID` in Windows PowerShell,
+or `node swap-video.mjs resume PROJECT_ID` for Node.js.
+A face detection task ID belongs to [detection details](/api-reference/files/get-face-detection-details).
 
-If you never received a video ID, check [My Library](https://magichour.ai/my-library)
-before using `create` again. For automatic retries, [set an idempotency key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys)
-before you submit the clip.
+If the connection dropped before you got an ID, [check the original request key](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
+Within 24 hours, running the **same saved command** with the same script and account
+returns the original ID if accepted. It can start a paid job if the first request never
+arrived. A new estimate prints a different key. If you lost the command or 24 hours
+have passed, [look up the video by name](/integration/project-errors#find-a-missing-video-id)
+before submitting anything else.
 
 ## Pricing
 
@@ -315,15 +371,18 @@ your input. Use the live estimate endpoint to price your clip.
 ## Error Handling
 
 If a request fails before you get an ID, inspect the HTTP status and response body.
+For [HTTP 422 on an upload](/integration/inputs-and-outputs#fix-an-uploaded-file-after-http-422),
+match the path in `message` to the video or the replacement portrait.
+
 For an accepted project with `status="error"`, read `error.code` and `error.message`.
 A canceled job can have no error details.
 
 | Code | What to check |
 | --- | --- |
-| `no_source_face` | Use a clear, unobstructed replacement portrait. For selected people, check the `new_face` images. |
+| `no_source_face` | Read `error.message` to [identify the affected input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). If it's unclear, check the portrait (`image_file_path` or each `new_face`) and make sure the person is visible between `start_seconds` and `end_seconds`. |
 | `invalid_video_path` | Confirm the URL returns the file directly and stays available while Magic Hour fetches it. For private files, use the uploaded path. |
-| `invalid_video_file` | Check that the clip plays through the selected end time and uses a [supported format](/integration/inputs-and-outputs#supported-file-formats). |
-| `video_end_past_source` | Set `end_seconds` to the clip's length or less, or use a longer clip. |
+| `invalid_video_file` | [Check the length and playback](#check-the-exact-video-length). If you export a fresh MP4, upload it and rebuild any selected-face mappings from the new file. |
+| `video_end_past_source` | [Measure the uploaded clip](#check-the-exact-video-length). Reduce `end_seconds` or use a longer clip. |
 | `invalid_youtube_url` | [Replace the YouTube source with a video file](/integration/project-errors#replace-a-youtube-source). If you select faces, run detection again on that file. |
 
 <Tip>

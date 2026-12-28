@@ -16,6 +16,8 @@ The optional `style.language` defaults to `auto`. To set it explicitly, use a lo
 language name from the [endpoint reference](/api-reference/audio-projects/ai-voice-cloner).
 Set `style.speed` from 0.75 to 1.30. The default is 1.
 
+Results have no watermark on any plan, including Free.
+
 Use a recording you have permission to use. Obtain any rights and consents required for the voice under the [Terms of Service](https://magichour.ai/terms-of-service).
 
 ## How It Works
@@ -121,6 +123,9 @@ is audible from the beginning. Upload the trimmed file or use its new URL.
 [set your API key](/get-started/authentication#using-api-keys). Save a recording you have
 permission to use as `voice_sample.mp3` in your working directory, or substitute the
 [file path of a saved voice](#reuse-a-saved-voice-recording).
+
+**Using an M4A voice memo in Node.js?** [Upload it as audio](/integration/inputs-and-outputs#fix-an-unsupported-file-extension)
+and replace `"voice_sample.mp3"` with the quoted `file_path` the upload printed.
 
 The 73-character script below costs [8 credits](#api-pricing) per new project. To generate
 speech, run one example with `MAGIC_HOUR_PROJECT_ID` unset. Save the audio project ID
@@ -252,10 +257,12 @@ Use your narrator's authorized recording and change `style.prompt` to
 
 ### Combining with Lip Sync
 
-Use the file printed after `Saved:` to [sync the speech to a video](/tools/audio/voice-generator#combining-with-lip-sync).
-Clear `MAGIC_HOUR_PROJECT_ID` before starting Lip Sync. It creates a separate,
-[paid video project](/tools/video/lip-sync#pricing). Keep both project IDs so you
-can resume either download without repeating the other step.
+Use the audio project ID to [retrieve the finished speech](/integration/inputs-and-outputs#reuse-generated-speech-in-a-video).
+You can [animate a still portrait](/tools/video/talking-photo#make-a-photo-speak-a-script)
+or [sync the speech to a video](/tools/audio/voice-generator#combining-with-lip-sync).
+The Lip Sync `create` command starts a separate [paid video project](/tools/video/lip-sync#pricing).
+Keep the video ID for [Lip Sync downloads](/tools/video/lip-sync#resume-a-download)
+and the audio ID for the original speech.
 
 ## API pricing
 

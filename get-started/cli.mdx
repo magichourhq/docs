@@ -1,6 +1,6 @@
 ---
 title: Magic Hour CLI
-description: Preview a video request without a key, estimate credits, and download an image, video or audio project by ID from your terminal.
+description: Preview an image-to-video request, reuse an existing image by ID, estimate credits and download finished projects from your terminal.
 ---
 
 [Install `mh`](https://github.com/magichourhq/magic-hour-cli#install) on macOS, Linux or Windows.
@@ -31,6 +31,29 @@ enter it at a hidden prompt. Then run `mh whoami` to check the account, tier and
 **Seeing the wrong account?** A `MAGIC_HOUR_API_KEY` environment variable takes precedence
 over a saved login. Check which key your terminal or secret manager supplies without printing it.
 `mh logout` removes the saved key. It leaves the environment variable and the key itself active.
+
+## Preview a video from an existing image
+
+Already made an image in Magic Hour? Sign in and replace `IMAGE_PROJECT_ID` with
+[the ID from My Library](/integration/project-errors#find-a-project-id-in-my-library).
+This reads the existing project and previews the request without spending credits.
+
+```sh wrap
+mh image wait IMAGE_PROJECT_ID --format json | mh video generate --image - --prompt "Slow camera push. Keep the label still." --model ltx-2.5 --resolution 480p --duration 1 --audio=false --dry-run
+```
+
+`wait` passes the completed project to `--image -` as JSON. Look for the image URL
+in `body.assets.image_file_path`. Keep the preview private because the URL gives
+access to the image.
+
+- **`stdin project is not complete`**. A `--no-wait` result can still be queued.
+  Use its ID with `mh image wait` as shown above.
+- **`--image expects one output`**. [Download the images](#download-a-project-by-id)
+  and replace `bottle.png` in the [local preview](#preview-a-video-without-an-api-key)
+  with the path to the one you want.
+
+[Check the price](#estimate-credits-in-the-cli) first. To spend credits on the video,
+replace `--dry-run` with `--no-wait --format json` and save the **video** ID.
 
 ## Estimate credits in the CLI
 

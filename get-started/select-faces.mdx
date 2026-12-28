@@ -1,7 +1,7 @@
 ---
 title: Choose who to swap in a photo or video
 sidebarTitle: Select faces
-description: Preview detected faces, pair one person with a replacement portrait and prepare the assets for Face Swap Photo or Video before submitting a paid project.
+description: Preview faces for Face Swap Photo or Video, handle empty results and detection errors, and pair one person with a replacement portrait before paying for a swap.
 ---
 
 Use `individual-faces` when you want to change one person in a group. The default
@@ -49,8 +49,7 @@ fi
 ## Find the person in the previews
 
 [Get detection details](/api-reference/files/get-face-detection-details) using that ID.
-Repeat only this step while the status is `queued` or `rendering`. Wait a few seconds
-between requests. The list can grow during detection.
+Wait a few seconds between requests.
 
 ```bash Bash
 if result=$(curl --silent --show-error --fail-with-body --max-time 30 \
@@ -62,16 +61,32 @@ else
 fi
 ```
 
-When the status is `complete`, open each `url` privately and identify the person. Copy the
-**`path` from the same entry**. The preview URL is for viewing. The path identifies the
-selected face in the swap. The first entry might belong to someone else.
+An HTTP `200` means you retrieved the task. Check `status` before choosing a face.
 
-- If the person is missing, stop. Try a clearer target or a shorter clip containing that person.
-  Run detection again on the file you'll submit.
-- If the status is `error`, read `error.code` and `error.message`. A failed detection has no
-  selection to use.
-- Keep previews and signed links out of shared logs. The SDK mock server returns sample
-  paths and can't identify people in your file.
+| Detection result | What to do |
+| --- | --- |
+| `queued` or `rendering` | Keep checking the same ID, even if you already see some faces. |
+| `complete` with faces | Open each `faces[].url` privately. Copy the **`path` from the matching entry**. The first face may be someone else. |
+| `complete` with `faces: []` or the person missing | Stop polling. Choose a clearer target or trim the clip to show the person. Run detection on the new file and use that file for the swap. |
+| `error` | Stop polling. Read `error.code` and `error.message`. Don't submit a swap. |
+
+Keep previews and signed links out of shared logs. The SDK mock server returns sample
+paths and can't identify people in your file.
+
+### Face detection errors
+
+If the task reports `nsfw`, the content filter blocked detection. Use permitted media.
+If the decision looks wrong or the task reports `unknown_error`, send the detection ID
+to [support@magichour.ai](mailto:support@magichour.ai). A failed detection has no usable selection.
+
+If the request itself returns HTTP `422`, read the response's top-level `message`.
+
+- **On POST**, check `assets.target_file_path`. Use a
+  [direct file URL or a completed upload](/integration/inputs-and-outputs#how-to-provide-input-files).
+  Without a detection ID, there's nothing to poll.
+- **On GET**, use the detection ID returned by the POST with the same
+  account. A file path or a Face Swap project ID won't work. Keep the ID for support if
+  the request still fails.
 
 ## Prepare one replacement
 

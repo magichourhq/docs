@@ -72,6 +72,22 @@ In ChatGPT, [identify the source clip and the reference photo](/integration/mcp-
 
 With `gemini-omni-1.2`, `wan-3.0`, `happywan`, or `kling-4.0`, you can supply up to 10 reference images in `references`. Each entry in an API request requires `name` and `file_path`. Give each image a unique name, ignoring case. Leave out the `@` in the name and mention each image as `@name` in `style.prompt`. LTX does not support reference images.
 
+### Fix a speech edit error
+
+Google Omni 1.2 can’t change what people say in an existing video. A project can also return
+`unsupported_speech_edit` when the model mistakes a visual change for a dialogue edit.
+Choose the next step based on what you want to change.
+
+| Goal | Next step |
+| --- | --- |
+| Correct a product name or replace a line | Record the new line to fit the shot. Use [Lip Sync](/tools/video/lip-sync#replace-dialogue-in-the-same-language) with the clip in `assets.video_file_path` and the recording in `assets.audio_file_path`. Both can be in the same language. |
+| Translate the original speech | Use [Video Translator](/tools/video/video-translator#pick-one-complete-sentence) with the video and a `target_language` such as `"Spanish"`. You don't need a separate recording. |
+| Change only the picture | Keep the original soundtrack in your editor. Use a clip without speech or [choose a model](#models-and-limits) that supports your duration, resolution and reference images. Check the timing before restoring the soundtrack. |
+
+Before submitting a new job, check the [Lip Sync rate](/tools/video/lip-sync#pricing),
+[estimate the translation](/tools/video/video-translator#check-the-cost) or
+[price the visual edit](#check-the-cost). Save the new project ID separately.
+
 ## Code Example
 
 This example asks the model to turn the red kite yellow in Magic Hour's

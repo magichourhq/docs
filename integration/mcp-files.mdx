@@ -7,10 +7,13 @@ description: Attach files in ChatGPT, match video references, select one face in
 Choose the instructions for your input.
 
 - [ChatGPT attachment](#attach-files-in-chatgpt). Tell the assistant what each file is for.
+- [Video length](#check-the-length-of-an-attached-video). Check the end time and price before a Face Swap.
+- [Uploaded video](#turn-an-uploaded-video-into-a-project). Get a project ID to trim, inspect or assemble a clip.
 - [Video references](#make-a-video-from-several-references). Use a photo for appearance and a clip for motion.
 - [Face Swap in a group](#swap-one-face-in-a-group-with-mcp). Preview the faces and choose who to replace.
 - [File on your computer](#upload-a-local-file-from-another-mcp-client). Your client needs to send the bytes.
 - [Preset voice or saved recording](#choose-a-voice-for-speech). Find the voice ID or audio path to use.
+- [Finished voiceover](#use-a-finished-voiceover-in-a-video). Make a face speak or add narration to a clip.
 - [Saved character or brand kit](#find-a-saved-character-or-brand-kit). Pick one image or use the whole reference.
 - [URL or previous result](#reuse-a-file-without-uploading-it). You may already have a usable path.
 
@@ -21,11 +24,20 @@ there's no preview](/integration/model-context-protocol#why-did-mcp-return-a-lin
 ## Attach files in ChatGPT
 
 [Connect Magic Hour](/integration/model-context-protocol#chatgpt) and attach files you have permission to use.
-Each attachment can be up to **20 MiB**. The Magic Hour upload tools accept these formats.
+Magic Hour MCP applies these limits to files attached in ChatGPT.
 
-- For **images**, use PNG, JPEG or WebP.
-- For **video**, use MP4, MOV or WebM.
-- For **audio**, use MP3, WAV, M4A, FLAC, Ogg or WebM.
+| Input | Formats | Maximum per attachment |
+| --- | --- | ---: |
+| Image | PNG, JPEG, WebP | 20 MiB |
+| Audio | MP3, WAV, M4A, FLAC, Ogg, WebM | 20 MiB |
+| Video for `upload_chatgpt_media` | MP4, MOV, WebM | 200 MiB |
+| Video attached to `join_videos` | MP4, MOV, WebM | 40 MiB |
+
+For example, you can upload a 60 MiB MP4, but it's too large to attach directly to
+[`join_videos`](/integration/model-context-protocol#edit-finished-clips). That tool accepts
+up to five attachments and up to 200 MiB of source video in total. The [inline preview
+limit](/integration/model-context-protocol#why-did-mcp-return-a-link-instead-of-a-preview)
+applies to results.
 
 Use the file picker again if the assistant says it can no longer read the attachment.
 For a larger file, export a smaller copy or [upload through the API](/integration/inputs-and-outputs#upload-process).
@@ -45,7 +57,8 @@ and estimate the cost of one image. Don't generate yet.
 For attachments alone, `edit_image` takes an ordered list in `images`.
 To mix a new attachment with a URL or a saved item, call `upload_chatgpt_image` for
 each new photo. Put the resulting paths and URLs in `assets.image_file_paths`
-in the intended order and omit `images`.
+in the intended order and omit `images`. See the [two-photo request](/tools/image/image-editor#edit-one-photo-using-another)
+for an example that returns one edited image.
 
 ### Change clothes in a photo
 
@@ -74,9 +87,15 @@ second attachment as `last_frame`.
 - **Lip Sync** uses the original `video` and the new `audio` in `create_lip_sync_video`.
   For a still photo and a voice recording, use [Talking Photo](/tools/video/talking-photo)
   with `image` and `audio` in `create_talking_photo`.
+  If you generated the speech in Magic Hour, [reuse the recording](#use-a-finished-voiceover-in-a-video).
 - **Video Face Swap** uses the target `video` and a replacement portrait in
   `source_face` for `swap_face_in_video`. The default replaces every detected face.
   For a group, [select the people to replace](#swap-one-face-in-a-group-with-mcp).
+- **Character Replace** can change the whole person, including hair and clothing.
+  Use the source `video` and reference `character_image` in `replace_character_in_video`.
+  For one person in a group, choose `wan-animate` or `minimax-h3` in `replace`
+  mode and [mark the person on the source frame](/tools/video/character-replace#choose-a-point-on-the-speaker).
+  For automatic selection, [omit old points](/tools/video/character-replace#why-does-automatic-selection-return-422).
 
 For Lip Sync and Video Face Swap with an attached video, set `assets.video_source` to
 `file` and specify `start_seconds` and `end_seconds`. Check the [Lip Sync rates](/tools/video/lip-sync#pricing)
@@ -85,6 +104,39 @@ or [estimate a Face Swap](/integration/mcp-tools#video-mcp-tools) before startin
 If a tool needs a path, pass the attachment to `upload_chatgpt_media` as `file`.
 Set `media_type` to the **input** kind. For example, a voice recording uses
 `audio` even if you're creating a video.
+
+### Check the length of an attached video
+
+Attach the target clip in ChatGPT and ask for a quote before a Face Swap.
+
+```text wrap
+Check the attached video's length. Estimate a 480p Face Swap from
+second 2 to the end. Show me the time range and credits. Stop there.
+```
+
+1. Call `upload_chatgpt_media` with the attachment in `file` and `media_type: "video"`.
+   Keep its `file_path`. For MP4 and MOV, the response can also include `duration_seconds`.
+   If it's missing, check the file in a player before choosing the range.
+2. Use the end position in the file. For a 7.4-second video, these arguments to
+   `estimate_video` cover 5.4 seconds. The estimate is **150 credits** at 480p.
+
+```json wrap
+{
+  "tool": "face-swap",
+  "resolution": "480p",
+  "start_seconds": 2,
+  "end_seconds": 7.4
+}
+```
+
+When you're ready to swap, reuse that range and resolution in `swap_face_in_video`.
+Set `assets.video_source` to `"file"` and `assets.video_file_path` to the saved path.
+Omit the `video` attachment. Supply the replacement portrait or [selected faces](#swap-one-face-in-a-group-with-mcp).
+
+If the tool says **no video was started** because the end time exceeds the clip,
+reuse the path in the message, shorten the range and check the new price. If you
+already received a project ID, [check the existing project](/integration/model-context-protocol#reopen-an-existing-mcp-project)
+before submitting anything else.
 
 ## Swap one face in a group with MCP
 
@@ -101,10 +153,12 @@ the previews so I can choose who to replace. Don't start a swap yet.
 1. Call `detect_faces` with the attached `image` or `video`. For an uploaded file,
    use `assets.target_file_path`. If the tool is missing, [restore the full tool list](/integration/mcp-tools#use-a-smaller-tool-list).
 2. Pass the detection `id` to `get_face_detection_results`. Check the same ID while
-   the status is `queued` or `rendering`. The list can grow until `complete`.
-3. Open each `faces[].url` privately. Copy the `path` from the chosen preview's entry
-   into `original_face`. If the person is missing, [check the detection result](/get-started/select-faces#find-the-person-in-the-previews)
-   before continuing.
+   the status is `queued` or `rendering`, even if faces start appearing. On `error`,
+   stop and [check the detection error](/get-started/select-faces#face-detection-errors).
+3. Once the status is `complete`, open each `faces[].url` privately. Copy the `path`
+   from the chosen preview's entry into `original_face`. If `faces` is empty or the
+   person is missing, [choose a clearer target](/get-started/select-faces#find-the-person-in-the-previews).
+   Don't switch to `all-faces`. That would replace everyone.
 
 ### Map replacement portraits in ChatGPT
 
@@ -182,9 +236,9 @@ Call `estimate_video` with `tool: "text-to-video"` and `has_video_reference: tru
 when any reference is a video. For example, five seconds of HappyWan at 720p
 with audio off costs [1,200 credits with a video reference and 600 without one](/tools/video/text-to-video#price-a-video-reference).
 
-Check the supported media for your model under `references` in the
-[Text to Video API](/api-reference/video-projects/text-to-video).
-An estimate doesn't check access. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
+The estimate doesn't inspect your clips. Check the [reference duration limits](/tools/video/text-to-video#model-limits-for-references)
+and [supported media](/api-reference/video-projects/text-to-video#body-references) before you approve.
+Check access separately. HappyWan requires [Creator-level access](/api-reference/models#video-credit-costs).
 After approval, send the files and `references` to `create_video_from_text`.
 Leave `has_video_reference` out of the creation call.
 
@@ -197,6 +251,9 @@ in `references` and describe the change in `style.prompt`, for example
 `Replace the kite in the video with @kite. Keep the original camera motion.`
 
 ## Upload a local file from another MCP client
+
+In Claude Code or Cursor, use `get_upload_urls` for local files. The ChatGPT
+attachment tools and fields such as `video_index` don't appear in these clients.
 
 For a local video and audio track, call `get_upload_urls` with these inputs.
 Use a lowercase extension without the dot.
@@ -228,6 +285,24 @@ Use a lowercase extension without the dot.
 
 If the client can't send bytes, [upload with an SDK](/integration/inputs-and-outputs#sdk-upload-simplified)
 using the same account. The hosted server can't read a path on your computer.
+
+### Turn an uploaded video into a project
+
+Use `import_video` when you have a finished upload and the next tool needs
+a **video project ID**. Skip import for tools such as `create_lip_sync_video`
+that already take `assets.video_file_path`.
+
+1. On the [full tool list](/integration/mcp-tools#use-a-smaller-tool-list), call
+   `import_video` with the upload's `file_path` in `video_file_path`. Use a video
+   up to 200 MiB from the connected account. A local path or signed URL won't work.
+2. Save the returned `id`. If the status is `queued`, pass that ID to
+   `wait_for_video_project`. Wait for `complete` before editing.
+3. Use that ID to [inspect frames](/integration/mcp-tools#inspect-a-clip-before-editing),
+   trim a clip or [assemble a film](/integration/mcp-film#assemble-the-finished-clips).
+
+Import saves a video project in your library without spending credits. Reuse
+the same ID for later edits. If you already have a completed video project,
+you can skip both upload and import.
 
 ### Allow uploads from Claude
 
@@ -286,6 +361,39 @@ If your client lists the voices but lacks the estimate or cloning tool,
 Creating speech spends credits. Pass the returned project `id` to `wait_for_audio_project`.
 If you already have that ID, [retrieve the narration](/integration/model-context-protocol#reopen-an-existing-mcp-project)
 without creating it again.
+
+### Use a finished voiceover in a video
+
+If you already have a voiceover from Magic Hour, give your assistant the
+[audio project ID](/integration/model-context-protocol#find-an-image-or-audio-project-id).
+Replace `AUDIO_ID` in this prompt to check the recording first.
+
+```text wrap
+Look up Magic Hour audio project AUDIO_ID. I want a still portrait to speak
+the whole line. Tell me the recording length and what start and end times
+to use. Stop if the length is unknown. Don't create any media.
+```
+
+Call `wait_for_audio_project` with the audio ID. When `status` is `complete`,
+choose how to use the recording.
+
+| Goal | MCP tool | Input for the speech |
+| --- | --- | --- |
+| Animate a still portrait | `create_talking_photo` | Pass `downloads[0].url` as `assets.audio_file_path`. Supply the portrait as `image` in ChatGPT or use `assets.image_file_path` for an upload. |
+| Change a speaker's lip movements in a video | `create_lip_sync_video` | Pass `downloads[0].url` as `assets.audio_file_path`. Supply the source `video` in ChatGPT or [use an uploaded file](#upload-a-local-file-from-another-mcp-client). |
+| Replace the soundtrack from the start | [`add_sound_to_video`](/integration/mcp-tools#keep-dialogue-or-replace-the-sound) | Pass the audio ID as `audio_id`, the completed video ID as `id` and `original_sound: "replace"`. The track is trimmed or padded with silence to fit. |
+| Time narration to a scene or add captions | [`assemble_film`](/integration/mcp-tools#start-narration-and-text-on-the-second-clip) | Put the completed video IDs in `ids`. In each `narration` entry, set `id` to the audio ID and choose the clip and start time. |
+
+For a completed WAV recording, the wait result can include `duration_seconds`.
+If the line lasts 3.92 seconds, set `start_seconds` to `0` and `end_seconds`
+to `3.92` for the whole line in Talking Photo. If the length is missing, check
+the downloaded file in a media player. For Lip Sync, make sure the line fits
+the selected video clip.
+
+Keep signed URLs out of chat messages. Pass the full URL between tools and
+look up the same audio ID for a fresh link if it expires. Adding a track or
+assembling existing clips costs no credits. [Talking Photo](/tools/video/talking-photo#pricing)
+and [Lip Sync](/tools/video/lip-sync#pricing) each start a paid video project.
 
 ## Find a saved character or brand kit
 

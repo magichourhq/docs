@@ -259,12 +259,17 @@ def download_image(url, job_id):
         filepath = output_dir / filename
 
         with requests.get(url, stream=True, timeout=30) as response:
-            response.raise_for_status()
+            if response.status_code != 200:
+                raise RuntimeError(
+                    f"Download returned HTTP {response.status_code}. Resume job {job_id} for a fresh link."
+                )
             with TemporaryDirectory(dir=output_dir) as temp_dir:
                 partial_path = Path(temp_dir) / filename
                 with partial_path.open("wb") as output:
                     for chunk in response.iter_content(chunk_size=8192):
                         output.write(chunk)
+                if not partial_path.stat().st_size:
+                    raise RuntimeError(f"Empty download. Resume job {job_id}.")
                 partial_path.replace(filepath)
 
         file_size = filepath.stat().st_size
@@ -273,12 +278,9 @@ def download_image(url, job_id):
         print(f"✅ Downloaded: {filepath}")
         print(f"   Size: {file_size_mb:.2f} MB")
 
-    except requests.exceptions.RequestException as e:
-        print(f"❌ Download failed: {e}")
-        raise
-    except Exception as e:
-        print(f"❌ Unexpected error during download: {e}")
-        raise
+    except requests.RequestException:
+        # The original exception can include the signed URL.
+        raise RuntimeError(f"Download interrupted. Resume job {job_id}.") from None
 
 if __name__ == "__main__":
     main()
@@ -463,33 +465,22 @@ async function main() {
 async function downloadImage(url, jobId) {
   console.log("\n📥 Downloading result...");
 
-  try {
-    // Create outputs directory if it doesn't exist
-    mkdirSync("outputs", { recursive: true });
-
-    // Download the file
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    // Save with job ID in filename
-    const filename = `generated_image_${jobId}.png`;
-    const filepath = join("outputs", filename);
-
-    writeFileSync(filepath, buffer);
-
-    const fileSizeMB = (buffer.length / (1024 * 1024)).toFixed(2);
-
-    console.log(`✅ Downloaded: ${filepath}`);
-    console.log(`   Size: ${fileSizeMB} MB`);
-  } catch (error) {
-    console.log(`❌ Download failed: ${error.message}`);
-    throw error;
+  mkdirSync("outputs", { recursive: true });
+  const interrupted = () => {
+    throw new Error(`Download interrupted. Resume job ${jobId}.`);
+  };
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) }).catch(interrupted);
+  if (response.status !== 200) {
+    throw new Error(`Download returned HTTP ${response.status}. Resume job ${jobId} for a fresh link.`);
   }
+
+  const buffer = Buffer.from(await response.arrayBuffer().catch(interrupted));
+  if (!buffer.length) throw new Error(`Empty download. Resume job ${jobId}.`);
+
+  const filepath = join("outputs", `generated_image_${jobId}.png`);
+  writeFileSync(filepath, buffer);
+  console.log(`✅ Downloaded: ${filepath}`);
+  console.log(`   Size: ${(buffer.length / (1024 * 1024)).toFixed(2)} MB`);
 }
 
 // Run the main function
@@ -523,6 +514,10 @@ link](/api-reference/image-projects/get-image-details) and skips the create requ
 project has no file to recover. If the line has an empty value, the script stops before submitting
 a job. Remove the whole line only when you want to generate a new image.
 
+If the file host returns `403`, [get a fresh link for the same image](/integration/inputs-and-outputs#getting-fresh-download-urls).
+Keep the job ID and HTTP status for troubleshooting. Avoid logging the full download
+error because it can include a signed URL that gives access to the file.
+
 ## Understanding the Code
 
 Let's break down what each part does:
@@ -550,13 +545,9 @@ while attempt < max_attempts:
 
 ### 3. File Download
 
-```python
-response = requests.get(url, stream=True)
-```
-
-- Downloads the generated image from the provided URL
-- Uses streaming to handle large files efficiently
-- Saves to the `outputs/` directory with a unique filename
+The Python script streams the image to a temporary file. Node.js reads it into
+memory. Both check for HTTP `200` and a nonempty file before saving the image
+under `outputs/` with the job ID in its name.
 
 ### 4. Error Handling
 

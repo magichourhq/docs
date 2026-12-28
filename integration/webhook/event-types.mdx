@@ -93,7 +93,7 @@ Save the video to your storage before notifying the user.
 
 ### `video.errored`
 
-Read `payload.error.code` to decide what the user can fix.
+Read both `payload.error.code` and `payload.error.message` to decide what the user can fix.
 
 ```json
 {
@@ -112,8 +112,9 @@ Read `payload.error.code` to decide what the user can fix.
 
 | Code | Next step |
 | --- | --- |
-| `invalid_video_path` | Check that the URL still opens the video directly or use the path from a finished upload. |
-| `invalid_video_file` | Re-export the video as MP4 and upload the new file. |
+| `invalid_video_path` | If the message mentions MiniMax H3, [check reference lengths](/integration/project-errors#video-reference-errors). Otherwise, check the direct URL or use the path from a finished upload. |
+| `invalid_video_file` | Check playback through the requested end time. If the file is unreadable, export a fresh MP4 and upload it. |
+| `video_end_past_source` | [Measure the source clip](/tools/video/face-swap-video#check-the-exact-video-length) and shorten the range. A changed range is a [new request](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys). |
 | `invalid_youtube_url` | Magic Hour couldn’t fetch the YouTube source. [Switch to the right file for your tool](/integration/project-errors#replace-a-youtube-source). Use audio for the Animation soundtrack or a video file for the other supported tools. |
 
 ## Image Events
@@ -165,7 +166,7 @@ A single project can produce multiple images. Save each file in `payload.downloa
 ### `image.errored`
 
 A readable file can still fail a tool-specific check. For example, Face Swap needs a
-detectable face in the source image.
+detectable face in both the replacement portrait and the photo you're editing.
 
 ```json
 {
@@ -186,7 +187,7 @@ detectable face in the source image.
 | --- | --- |
 | `invalid_image_path` | Check that the URL opens the image directly or use the path from a finished upload. |
 | `invalid_image_file` | Save the image as JPG or PNG and upload it again. |
-| `no_source_face` | Choose a source photo with a clearly visible face. |
+| `no_source_face` | Read `payload.error.message`. If it doesn't identify the affected photo, [check both Face Swap inputs](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
 
 ## Audio Events
 
@@ -278,8 +279,9 @@ out of logs. A new generation isn't needed to refresh a link.
   fields. If no project was created, there's no webhook to wait for.
 - **Project failed.** Read `payload.error.message` and [look up `payload.error.code`](/integration/project-errors)
   when present.
-  For `nsfw`, stop and review the content guidelines. For an unrecognized code, keep the
-  project ID for support. Check `credits_charged` on the project for the updated charge.
+  For `nsfw`, stop automatic retries and [show the content filter's message](/integration/project-errors#why-did-my-project-return-nsfw).
+  For an unrecognized code, keep the project ID for support. Check `credits_charged` on
+  the project for the updated charge.
 - **Delivery failed.** A non-2xx response can trigger a [webhook retry](/integration/webhook/create-handler#retry-behavior).
   This redelivers the event. It doesn't restart generation. Acknowledge an `errored` event
   with 2xx once you've verified and durably saved it.

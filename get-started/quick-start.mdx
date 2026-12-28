@@ -1,7 +1,7 @@
 ---
 title: "Magic Hour API Quickstart"
 sidebarTitle: "Quick Start"
-description: "Generate and download your first Magic Hour image in the browser, from your terminal, or in code."
+description: "Get a Magic Hour API key, generate an image or video, and find runnable Node.js examples for text-to-video and image-to-video."
 ---
 
 ## Choose your path
@@ -47,15 +47,21 @@ Before generating, check [model credit costs](/api-reference/models), your
 
 <Note>
   The image example costs 5 credits. The face swap video example costs
-  175 credits at 480p. To check your key and balance without generating media, use
+  50 credits at 480p. To check your key and balance without generating media, use
   [Get Account Details](/api-reference/account/get-account-details).
 </Note>
 
-**Want to generate a video first?** Create a free API key below, then use the
-[Text-to-Video example](/tools/video/text-to-video#basic-text-to-video) if you're starting from a
-prompt or the [Image-to-Video recipe](/get-started/starter-recipes#choose-a-model-for-product-video)
-if you have a photo. Both examples make a five-second clip with LTX 2.5 at 480p for 120 credits.
-Those settings work on the Free plan when your account has enough credits.
+### Generate video with Node.js
+
+Create a free API key below and install the Magic Hour Node.js SDK with `npm install magic-hour`.
+Choose [text-to-video](/tools/video/text-to-video#node-sdk) for a prompt or
+[image-to-video](/tools/video/image-to-video#node-sdk) for a starting image.
+Each example estimates the credit cost before you submit, then shows how to save the MP4
+or resume the download with the same project ID. A five-second LTX 2.5 clip at 480p
+uses 120 credits and works on the Free plan if you have enough credits.
+
+For Python, use the [text-to-video example](/tools/video/text-to-video#python-sdk)
+or the [product-photo recipe](/get-started/starter-recipes#choose-a-model-for-product-video).
 
 ## 1. Create your API key
 
@@ -161,9 +167,9 @@ On Ubuntu/Debian, run `sudo apt-get install pkg-config libssl-dev`. See the
 [OpenSSL setup guide](https://docs.rs/openssl/latest/openssl/#automatic) for other Linux distributions.
 
 <Tip>
-  Want to test your integration without spending credits? The SDKs include a [mock
-  server](/integration/development-and-testing#mock-server-recommended-for-development) that returns
-  sample responses instantly.
+  To practice without an API key or credits, run the [mock server example](/integration/development-and-testing#mock-server-recommended-for-development).
+  The Python and Node.js examples below use the live API, even if you set
+  `ENV=development` or `NODE_ENV=development`.
 </Tip>
 
 ### Run Python examples from other guides
@@ -189,7 +195,7 @@ and spends credits. Save the ID as soon as it appears in your terminal.
 | Example | What you get | Credit estimate | Typical wait |
 | --- | --- | --- | --- |
 | Generate image | One widescreen image from a prompt | 5 credits | 5–30 seconds |
-| Face swap video | A 6.2-second clip from the sample video | 175 credits | 2–5 minutes |
+| Face swap video | A two-second clip with the speaker's face replaced | 50 credits | 2–5 minutes |
 
 Each example checks the [image](/api-reference/image-projects/get-image-details) or
 [video](/api-reference/video-projects/get-video-details) project until it finishes or the
@@ -231,7 +237,7 @@ See the [image generation guide](/tools/image/image-generator) for prompt exampl
 <CodeGroup>
 
 ```python Python SDK
-from magic_hour import Client
+from magic_hour import ApiError, Client
 import os
 
 token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
@@ -243,15 +249,38 @@ project_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
 if project_id == "":
     raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
 if project_id is None:
-    project = client.v1.ai_image_generator.create(
-        image_count=1,
-        model="z-image-turbo",
-        aspect_ratio="16:9",
-        resolution="640px",
-        style={
-            "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
-        },
-    )
+    try:
+        project = client.v1.ai_image_generator.create(
+            image_count=1,
+            model="z-image-turbo",
+            aspect_ratio="16:9",
+            resolution="640px",
+            style={
+                "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says 'Magic Hour'"
+            },
+        )
+    except ApiError as exc:
+        body = exc.body if isinstance(exc.body, dict) else {}
+        if exc.status_code != 402 or body.get("code") != "insufficient_credits":
+            raise
+
+        next_action = body.get("next_action")
+        action = next_action.get("type") if isinstance(next_action, dict) else None
+        step = body.get("message") or "Check your credit balance in Developer Hub."
+        if action == "check_balance":
+            step = "Wait for Auto Reload to finish."
+        elif action == "update_payment_method":
+            step += " Update your payment method in Auto Reload and turn it back on."
+        elif action == "buy_credits":
+            step += " Auto Reload hit its monthly limit. Buy a one-time credit pack."
+
+        cost = body.get("credits_required")
+        target = f"{cost} credits" if cost is not None else (
+            "the cost from GET /v1/estimate/image for these settings"
+        )
+        raise SystemExit(
+            f"{step}\nRetry only when GET /v1/account shows at least {target}."
+        ) from None
     project_id = project.id
 
 print(f"Project ID: {project_id}", flush=True)
@@ -630,12 +659,20 @@ file downloaded successfully to output.png
 
 </Tab>
 
-<Tab title="Face swap video (175 credits)">
+<Tab title="Face swap video (50 credits)">
 
-The sample uses seconds 2.3 to 8.5. [Face Swap Video](/tools/video/face-swap-video#pricing)
-rounds 6.2 seconds up to 7 and charges 25 credits per second at the default 480p.
-The [video estimate](/api-reference/video-projects/estimate-video-credits) is **175 credits**
-regardless of the source frame rate.
+Use [this portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+to replace the face in the first two seconds of [this speaker clip](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4).
+At 480p, [Face Swap Video](/tools/video/face-swap-video#pricing) costs 25 credits per
+started second. The [estimate](/api-reference/video-projects/estimate-video-credits)
+for this request is **2 × 25 = 50 credits**.
+If you see 450 credits on the [mock server](/integration/development-and-testing#why-does-the-mock-server-show-a-different-price),
+that's a sample value. The mock server doesn't charge your account.
+
+Already ran [the same example in the Face Swap guide](/tools/video/face-swap-video#basic-face-swap)?
+[Resume with your video project ID](#resume-an-existing-project) to download it again.
+For your own video, [check its length](/tools/video/face-swap-video#check-the-exact-video-length)
+before setting `end_seconds`.
 
 <CodeGroup>
 
@@ -653,14 +690,15 @@ if project_id == "":
     raise SystemExit("Set MAGIC_HOUR_PROJECT_ID to a saved ID or unset it to start a new project.")
 if project_id is None:
     project = client.v1.face_swap.create(
-        name="Swap Tom Cruise into Iron Man scene",
+        name="Speaker Face Swap",
         assets={
-            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+            "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
             "video_source": "file",
         },
-        start_seconds=2.3,
-        end_seconds=8.5,
+        start_seconds=0,
+        end_seconds=2,
+        resolution="480p",  # "720p", "1080p" or "4k" with a credit pack or paid plan
     )
     project_id = project.id
 
@@ -696,14 +734,15 @@ async function main() {
   }
   if (projectId === undefined) {
     const project = await client.v1.faceSwap.create({
-      name: "Swap Tom Cruise into Iron Man scene",
+      name: "Speaker Face Swap",
       assets: {
-        imageFilePath: "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-        videoFilePath: "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+        imageFilePath: "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+        videoFilePath: "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
         videoSource: "file",
       },
-      startSeconds: 2.3,
-      endSeconds: 8.5,
+      startSeconds: 0,
+      endSeconds: 2,
+      resolution: "480p", // "720p", "1080p" or "4k" with a credit pack or paid plan
     });
     projectId = project.id;
   }
@@ -765,14 +804,15 @@ func main() {
 	}
 	if !resume {
 		createRes, err := client.V1.FaceSwap.Create(face_swap.CreateRequest{
-			Name: nullable.NewValue("Swap Tom Cruise into Iron Man scene"),
+			Name: nullable.NewValue("Speaker Face Swap"),
 			Assets: types.V1FaceSwapCreateBodyAssets{
-				ImageFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/tom-cruise.png"),
-				VideoFilePath: nullable.NewValue("https://videos.magichour.ai/api-assets/sample/iron-man.mp4"),
+				ImageFilePath: nullable.NewValue("https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg"),
+				VideoFilePath: nullable.NewValue("https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4"),
 				VideoSource:   types.V1FaceSwapCreateBodyAssetsVideoSourceEnumFile,
 			},
-			StartSeconds: 2.3,
-			EndSeconds:   8.5,
+			StartSeconds: 0,
+			EndSeconds:   2,
+			Resolution:   nullable.NewValue(types.V1FaceSwapCreateBodyResolutionEnum480p),
 		})
 		if err != nil {
 			log.Fatal(err)
@@ -860,19 +900,20 @@ async fn main() {
                     .v1()
                     .face_swap()
                     .create(magic_hour::resources::v1::face_swap::CreateRequest {
-                        name: Some("Swap Tom Cruise into Iron Man scene".to_string()),
+                        name: Some("Speaker Face Swap".to_string()),
                         assets: magic_hour::models::V1FaceSwapCreateBodyAssets {
                             image_file_path: Some(
-                                "https://videos.magichour.ai/api-assets/sample/tom-cruise.png".to_string(),
+                                "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg".to_string(),
                             ),
                             video_file_path: Some(
-                                "https://videos.magichour.ai/api-assets/sample/iron-man.mp4".to_string(),
+                                "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4".to_string(),
                             ),
                             video_source: magic_hour::models::V1FaceSwapCreateBodyAssetsVideoSourceEnum::File,
                             ..Default::default()
                         },
-                        start_seconds: 2.3,
-                        end_seconds: 8.5,
+                        start_seconds: 0.0,
+                        end_seconds: 2.0,
+                        resolution: Some(magic_hour::models::V1FaceSwapCreateBodyResolutionEnum::Enum480p),
                         ..Default::default()
                     }),
             )
@@ -982,14 +1023,15 @@ if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
       --header "Content-Type: application/json" \
       --header "Authorization: Bearer $API_KEY" \
       --data '{
-        "name": "Swap Tom Cruise into Iron Man scene",
+        "name": "Speaker Face Swap",
         "assets": {
-            "image_file_path": "https://videos.magichour.ai/api-assets/sample/tom-cruise.png",
-            "video_file_path": "https://videos.magichour.ai/api-assets/sample/iron-man.mp4",
+            "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+            "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
             "video_source": "file"
         },
-        "start_seconds": 2.3,
-        "end_seconds": 8.5
+        "start_seconds": 0,
+        "end_seconds": 2,
+        "resolution": "480p"
       }') || {
         printf '%s\n' "$create_response" >&2
         exit 1
@@ -1041,6 +1083,9 @@ Python and Node.js print the project ID, final credit charge and saved file path
 Go, Rust and cURL save the clip as `output.mp4`. To check the final charge for any
 example, read `credits_charged` from [Get Video Details](/api-reference/video-projects/get-video-details)
 after the project is complete.
+
+Building an app? [Use this video ID in the server-side example](/integration/adding-api-to-your-app#use-a-video-you-already-made)
+to practice polling and downloading without paying for another Face Swap.
 
 </Tab>
 
@@ -1166,6 +1211,7 @@ before retrying.
 
 If the download stopped after saving some files, create a new empty directory and run
 `mh image download PROJECT_ID --output RECOVERY_DIR` with that directory's path.
+To animate one image, [preview a video using the same image ID](/get-started/cli#preview-a-video-from-an-existing-image).
 For video and audio, see [Download a project by ID](/get-started/cli#download-a-project-by-id).
 
 ## Troubleshooting
@@ -1192,11 +1238,11 @@ Use this table when the HTTP request itself failed.
 
 | Error Code | Meaning               | Solution                                                                                                                                   |
 | :--------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`      | Bad Request           | The response `message` names the invalid or missing field - fix it and resubmit                                                            |
+| `400`      | Bad Request           | Check `message`, then fix your JSON. Use `style.prompt` with `end_seconds` for [Text to Video](/api-reference/video-projects/text-to-video) or `image_count` for [AI Image Generator](/api-reference/image-projects/ai-image-generator). |
 | `401`      | Unauthorized          | Verify your API key is correct and sent as `Authorization: Bearer <key>`                                                                   |
 | `402`      | Payment Required      | Use the response `code` to add credits, start a subscription, or upgrade the plan                                                          |
 | `404`      | Not Found             | Check the route and project ID                                                                                                             |
-| `422`      | Unprocessable Entity  | Change the request values before retrying                                                                                                  |
+| `422`      | Unprocessable Entity  | Check `message` and correct the request. For an [uploaded file](/integration/inputs-and-outputs#fix-an-uploaded-file-after-http-422), match the path to your input. |
 | `500`      | Internal Server Error | Retry status reads for the same project ID. Before retrying a create request, check whether it was accepted; contact support if uncertain. |
 
 For a `402`, use the response's structured `code` to choose the next step.
@@ -1213,9 +1259,9 @@ For a `402`, use the response's structured `code` to choose the next step.
 
 Paid-plan models and settings require an eligible subscription. When buying credits or changing plans, sign in to the account that owns your API key. Use [Get account details](/api-reference/account/get-account-details) to confirm your balance and plan before retrying.
 
-**For persistent errors:** Contact [support@magichour.ai](mailto:support@magichour.ai) with your project ID.
+**For persistent errors:** Email [support@magichour.ai](mailto:support@magichour.ai) the endpoint and HTTP status. Include the project ID if you have one. Leave out your API key.
 
-<Check>🎉 Congratulations! You have successfully created your first Magic Hour project.</Check>
+<Check>Open the downloaded image or video to confirm your first run worked.</Check>
 
 ## Next Steps
 

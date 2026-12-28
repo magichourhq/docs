@@ -1,19 +1,23 @@
 ---
-title: "Bulk Face Swap API: Safe Batch Processing"
+title: "Bulk Face Swap API for photos"
 sidebarTitle: "Bulk Face Swap"
-description: "Process photo face swaps in a bounded batch with Python, JavaScript, or Bash while preserving project IDs and avoiding duplicate charges."
+description: "Run a batch face swap in Python, Node.js or Bash with uploaded photos or direct URLs. Start with one 10-credit swap and save each result by row."
 ---
 
-Use one permitted source face across a list of target photos while keeping a durable record of every
-request. This workflow fits opt-in event photos, personalized creative, and photo-editing products.
+Use one portrait to replace every detected face in up to 100 photos. Start with
+**one photo for 10 credits**. Check the saved image, then add the rest to the same list.
 
-Magic Hour processes one photo project per API request; there is no bulk face-swap endpoint. The
-runners below call the companion single-photo script sequentially, wait for each result, and stop on the
-first error. Start with one image before running a batch.
+The [batch runners](#run-a-bounded-batch) call `POST /v1/face-swap-photo` once per photo.
+They log the project ID, wait for the result and save the image before moving on to the
+next photo. They stop at the first error. There is no bulk endpoint.
 
 <CardGroup cols={2}>
-  <Card title="Face Swap API page" icon="code" href="https://magichour.ai/api/face-swap">
-    Explore Face Swap API capabilities and pricing
+  <Card
+    title="Upload local photos"
+    icon="code"
+    href="/integration/inputs-and-outputs#sdk-upload-simplified"
+  >
+    Run the upload example once for the portrait and once for the first target. Keep both paths.
   </Card>
   <Card
     title="Face Swap Photo reference"
@@ -26,16 +30,17 @@ first error. Start with one image before running a batch.
 
 ## Before you start
 
-1. [Create an API key](https://magichour.ai/developer?tab=api-keys) and set `MAGIC_HOUR_API_KEY`.
-2. Download the matching companion worker from this guide's [versioned source](https://github.com/magichourhq/docs/tree/77f017f65200e343cc3886b02b812428f51e303f/examples/bulk-face-swap):
-   `example.py`, `example.mjs`, or `example.sh`. These workers read `SOURCE_FACE_URL` and
-   `TARGET_IMAGE_URL`, print `PROJECT_ID` before polling, and save the photo when `OUTPUT_PATH` is set.
-3. Run that example with one source and one target. Confirm the output and credit charge before
-   continuing.
-4. Create `targets.txt` beside the script with one direct HTTPS target-image URL per line. Use 1-100
-   images for the first batch.
-5. Set `SOURCE_FACE_URL` to a clear source image you control. Only process images and likenesses you
-   have permission to use.
+1. [Create an API key](https://magichour.ai/developer?tab=api-keys) and
+   [set `MAGIC_HOUR_API_KEY`](/get-started/authentication#environment-variables).
+   [Check the price](#source-target-and-cost) and your [credit balance](/api-reference/account/get-account-details).
+2. Choose a clear portrait and one target photo. Only use images and likenesses you have permission
+   to process. For each image, use a [direct HTTPS link](/integration/inputs-and-outputs#url-requirements)
+   or the `file_path` from a [completed upload](/integration/inputs-and-outputs#upload-process) on the
+   same account. Use `upload_url` only to send the file. A local filename won't work here.
+3. Set the `SOURCE_FACE_URL` environment variable to the URL or `file_path` of the **portrait**.
+   Reuse it for the whole batch.
+4. In a new folder, create `targets.txt` with just the URL or `file_path` of the **first target photo**.
+   If you already processed a photo separately, leave it out. The runner has no record of that job.
 
 <Warning>
   Every fresh create request uses generation credits. A timed-out client can hide an accepted job;
@@ -46,24 +51,37 @@ first error. Start with one image before running a batch.
 
 `source_file_path` supplies the face identity. `target_file_path` supplies the scene and faces to
 replace. With `face_swap_mode: "all-faces"`, every detected target face receives the same identity.
-For different identities in a group photo, use [face detection](/api-reference/files/face-detection)
-and individual face mappings instead.
+To replace specific people in a group photo, [select faces and build a mapping](/get-started/select-faces)
+instead of using this runner.
 
 This batch omits `resolution`, so [each photo costs 10 credits](/tools/image/face-swap-photo#pricing).
-Ten completed photos cost 100 credits and 100 cost 1,000 credits. You also pay for
-completed images you decide not to use. Check current
-[billing options](/billing/overview) before scaling.
+Ten photos cost 100 credits, including the first one. You also pay for completed images you
+decide not to use. Check [billing options](/billing/overview) before scaling.
+
+This [estimate](/api-reference/image-projects/estimate-image-credits) returns `estimated_credits`
+for **one photo** without creating a project or spending credits. It doesn't check your files or balance.
+
+```bash
+curl -fsS 'https://api.magichour.ai/v1/estimate/image?tool=face-swap-photo' \
+  -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key first}"
+```
 
 ## Run a bounded batch
 
-Save the matching runner below as `batch.py`, `batch.mjs`, or `batch.sh`, then run it from the same
-folder as the single-photo example and `targets.txt`.
+Download the companion script for your language and save the matching runner below beside
+`targets.txt`. Run only the command in the last column. It calls the companion script for you.
+
+| Language | Companion script | Save the runner as | Run |
+| --- | --- | --- | --- |
+| Python 3.10+ | [example.py](https://raw.githubusercontent.com/magichourhq/docs/77f017f65200e343cc3886b02b812428f51e303f/examples/bulk-face-swap/example.py) | `batch.py` | `python3 batch.py` |
+| Node.js 20+ | [example.mjs](https://raw.githubusercontent.com/magichourhq/docs/77f017f65200e343cc3886b02b812428f51e303f/examples/bulk-face-swap/example.mjs) | `batch.mjs` | `node batch.mjs` |
+| Bash with curl 7.76+ and jq | [example.sh](https://raw.githubusercontent.com/magichourhq/docs/77f017f65200e343cc3886b02b812428f51e303f/examples/bulk-face-swap/example.sh) | `batch.sh` | `bash batch.sh` |
 
 <CodeGroup>
 
 ```python Python
 # Download this guide's companion example.py first.
-# targets.txt: one direct target image URL per line, up to 100 images.
+# targets.txt: one direct image URL or uploaded file_path per line, up to 100 images.
 import os
 from pathlib import Path
 import subprocess
@@ -150,7 +168,7 @@ for (const [index, target] of targets.entries()) {
 ```bash curl / Bash
 #!/usr/bin/env bash
 # Download this guide's companion example.sh first.
-# targets.txt: one direct target image URL per line. Run: bash batch.sh
+# targets.txt: one direct image URL or uploaded file_path per line. Run: bash batch.sh
 set -euo pipefail
 : "${SOURCE_FACE_URL:?Set SOURCE_FACE_URL}"
 : "${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}"
@@ -201,19 +219,28 @@ done < targets.txt
 
 ## Expected result
 
-Each row saves a photo such as `batch-logs/000.png`. The matching `.log` keeps the project ID and
-credit charge, or the error to review. The runner writes `.complete` only after the photo is saved. If
-the photo is missing, the runner stops so you can recover that project before continuing.
+Open `batch-logs/000.png` and check the project ID and credit charge in `batch-logs/000.log`.
+The runner writes `batch-logs/000.complete` only after saving the photo. If any file is missing,
+[recover the first item](#recover-an-interrupted-item) before adding more photos.
 
-To resume, use the same source face and keep `targets.txt` unchanged. The runner uses row numbers
-to find completed items. If you change either input, reconcile any pending jobs in the original folder
-before starting the new batch in a separate folder.
+### Add the remaining photos
+
+Keep the same source face, folder and first line. Append one new URL or `file_path` per line to
+`targets.txt`, up to 100 photos **including the first**. Run the same command again. The runner prints
+`batch-logs/000.log already complete` and starts the next photo at `001`.
+
+The runner tracks nonempty rows by position. It never compares files. Repeating a photo on a new row
+creates another paid project. Replacing or reordering rows can make it skip the wrong photo.
 
 ## Recover an interrupted item
 
-If a log contains a project ID, rerun the latest companion script with that `PROJECT_ID` and set
-`OUTPUT_PATH` to the row's missing photo. The script retrieves the same project and uses its current
-download URL. It does not create another project. For example, run this for row `001`:
+Keep the source face and `targets.txt` unchanged while you recover an interrupted batch in its
+original folder. Start a different batch in a new folder.
+
+If the log contains a project ID, pass that `PROJECT_ID` to the **companion script**. The batch
+runner ignores this variable. The companion retrieves the same project and saves the photo to
+`OUTPUT_PATH` without creating a new project. Replace every `001` below with the number from
+your log filename. For the first photo, use `000`.
 
 ```bash
 PROJECT_ID=YOUR_PROJECT_ID OUTPUT_PATH=batch-logs/001.png python3 example.py >> batch-logs/001.log 2>&1
@@ -227,8 +254,9 @@ is saved. For an interrupted row without a marker, create one without overwritin
 python3 -c 'from pathlib import Path; Path("batch-logs/001.complete").touch(exist_ok=False)'
 ```
 
-Replace `001` with the reconciled log index. The next batch run skips that item and continues. If the
-log has no project ID after a timeout, do not submit the request again. Email support@magichour.ai
+The next batch run skips that item and continues.
+
+If the log has no project ID after a timeout, do not submit the request again. Email support@magichour.ai
 with the `POST /v1/face-swap-photo` endpoint, request name, and UTC timestamp so the request can be
 traced first. Preserve the original logs; deleting them and rerunning the whole list can create
 duplicate charges.

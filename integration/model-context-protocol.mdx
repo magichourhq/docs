@@ -1,7 +1,7 @@
 ---
-title: Magic Hour MCP server for video and image generation
+title: Magic Hour MCP Server for Media AI
 sidebarTitle: Create media with MCP
-description: Connect the Magic Hour MCP server to ChatGPT, Claude, Codex or another client. Generate video, images, speech and music, and edit images and videos.
+description: Connect ChatGPT, Claude or Codex to https://mcp.magichour.ai/ to create images, video and audio, check credits and retrieve projects by ID.
 ---
 
 Model Context Protocol (MCP) lets AI assistants call external tools. Magic Hour MCP lets compatible
@@ -42,7 +42,7 @@ The current server builds tools from its bundled Magic Hour OpenAPI specificatio
 for the media workflow:
 
 - **Video:** talking photo, UGC ads from a prepared image and script, video editing, translation and upscaling,
-  animation, audio-to-video, subtitles, character replace, face swap, image-to-video, lip sync, text-to-video, and video-to-video
+  audio-to-video, subtitles, character replace, face swap, image-to-video, lip sync, text-to-video, and video-to-video
 - **Image:** generation and editing, clothes and face editing, GIFs, headshots, upscaling, memes,
   QR codes, body/face/head swaps, background removal, and photo colorization
 - **Audio:** generate music with optional lyrics, generate speech from text, or clone a voice from
@@ -51,8 +51,7 @@ for the media workflow:
 - **Workflow:** server health, account details, saved items, file-upload URLs, face detection,
   project status and deletion, render waiting, and secure retrieval of completed image, audio, and video files
 
-Magic Hour MCP reflects the API-backed tool catalog. It does not claim to expose every tool in the
-Magic Hour web app.
+Some API endpoints have no MCP tool. For example, [Animation is available through the API and SDKs](/integration/mcp-tools#why-is-animation-missing-from-mcp).
 
 ## Before you connect
 
@@ -134,9 +133,10 @@ Magic Hour creates a **ChatGPT connector** key automatically.
 In Claude on the web or desktop, sign in to Magic Hour without an API key.
 For the terminal setup, see [Claude Code](#claude-code).
 
-1. In Claude, open **Settings → Connectors**. Select **Add** and then
+1. Open [**Add Magic Hour to Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Magic%20Hour&connectorUrl=https%3A%2F%2Fmcp.magichour.ai%2F).
+   Claude fills in the name and URL. To enter them yourself, open **Settings → Connectors**, select **Add** and then
    [**Add custom connector**](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
-2. Enter `https://mcp.magichour.ai/`, continue and check that the name is `Magic Hour`.
+2. Check that the URL is `https://mcp.magichour.ai/` and the name is `Magic Hour`, then continue.
 3. Choose **OAuth**. If Claude asks how to identify the client, select
    **Automatic registration (DCR)**. Claude registers the client for you.
 4. Select **Add**, then **Connect**. Sign in to Magic Hour. Check the email and
@@ -379,11 +379,15 @@ This render uses credits and has its own project ID. If it times out,
 
 ## Edit finished clips
 
+If you have a `file_path` from an upload, [turn it into a video project](/integration/mcp-files#turn-an-uploaded-video-into-a-project)
+with `import_video`. If you already have a project ID, use `look_at_video` to
+[inspect timestamped frames](/integration/mcp-tools#inspect-a-clip-before-editing) before choosing a cut.
+
 To put the two ramen shots together, pass their completed video project IDs to `join_videos`
 in playback order. It joins 2–10 clips with hard cuts. The first clip sets the frame size and
 frame rate. The source videos can total up to 200 MiB.
 
-In ChatGPT, up to five of those clips can be attached videos of up to 20 MiB each. If you
+In ChatGPT, up to five of those clips can be attached videos of up to 40 MiB each. If you
 mix project IDs and attachments, the projects play first unless you set `videos_first` to `true`.
 
 `join_videos` and the edits below use no credits. Each saves a new video project and leaves
@@ -404,7 +408,8 @@ frame or changing the scene with `edit_video` costs credits.
 
 ## Plan and assemble a film
 
-Use `plan_film` to review the shots before generating anything. Pass a `story` with
+Use `plan_film` to [review the shots, captions and cost](/integration/mcp-film#plan-two-shots)
+before generating anything. Pass a `story` with
 `aspect_ratio`, a shared `look` and a list of `beats` in order. If `get_account_info`
 reports the Free tier, set `story.free` to `true`. This tells the planner to keep each generated
 clip within 10 seconds. Buying a qualifying credit pack can unlock longer generations without
@@ -417,9 +422,10 @@ For music attached in ChatGPT, set `story.own_music` to `true`.
 
 Planning and assembly use no credits. Generating clips, narration or music costs credits.
 Keep the project ID from each step so you can resume a job without paying for another render.
-Once the clips are complete, pass 1–10 video project IDs in order to `assemble_film`.
-You can [time narration and text to a cut](/integration/mcp-tools#start-narration-and-text-on-the-second-clip)
-and add music.
+The planner groups beats into up to 10 clips. [Check the clip count](/integration/mcp-film#how-many-clips-will-i-need)
+before filling in the IDs. For direct assembly, `assemble_film` accepts 1–12 completed
+video project IDs. You can [time narration and text to a cut](/integration/mcp-tools#start-narration-and-text-on-the-second-clip)
+or [caption dialogue you already know](/integration/mcp-film#caption-dialogue-in-a-finished-clip).
 Use the returned film ID with `wait_for_video_project`.
 
 ## Animate a product photo
@@ -510,6 +516,11 @@ using the same account.
 If you're calling MCP tools directly, use `id` to check status or wait.
 Use `project_id` to fetch a completed file in a client that supports inline media.
 
+**Missing the project lookup or download tool?** On the [core profile](/integration/mcp-tools#use-a-smaller-tool-list),
+use the matching wait tool even if the project has already finished. For a
+completed project, save the available files using `exact_download_urls`.
+Keep these signed links private.
+
 - **Image.** Check with `get_image_project`, wait with `wait_for_image_project`
   or download with `fetch_image_download`.
 - **Video.** Check with `get_video_project`, wait with `wait_for_video_project`
@@ -532,7 +543,8 @@ same chat. You can review or discard it before sending. Generating a new result 
 - **Video.** Choose **Edit Video** to describe an edit. Open **More** for actions
   such as **Add Subtitles** or **Translate**. You can also [open the video on the web](#open-a-chatgpt-video-in-magic-hour).
 - **Audio.** For a generated song, choose **Create a Music Video** and describe
-  the visuals. For speech, **Make a Talking Photo** asks for a portrait.
+  the visuals. For speech, **Make a Talking Photo** asks for a portrait. If you
+  have an audio ID, [check the length and reuse that recording](/integration/mcp-files#use-a-finished-voiceover-in-a-video).
 
 ### Open a ChatGPT video in Magic Hour
 
@@ -596,6 +608,10 @@ Match the name and creation time before calling `get_video_project` with the sel
 For only the newest finished video, use `status: "complete"` and `limit: 1`.
 Listing uses no generation credits.
 
+If `list_video_projects` is missing, [copy the video ID from My Library](/integration/project-errors#find-a-project-id-in-my-library)
+and pass it to `wait_for_video_project` as `id`. The `list_saved_items` tool lists
+saved inputs such as reference photos and voices. It can't find a finished video.
+
 ### Refresh a download link
 
 If a link expires, open the same completed project to get a current signed URL while
@@ -626,14 +642,14 @@ links, [check file availability](/integration/inputs-and-outputs#getting-fresh-d
   return up to **8 MiB** inline per call. A smaller `max_bytes` lowers that limit.
   If the file is too large for an inline preview, the tool returns the original download link.
 
-The preview limit is separate from the [20 MiB ChatGPT attachment limit](/integration/mcp-files#attach-files-in-chatgpt).
+The preview limit is separate from the [upload limits by file type](/integration/mcp-files#attach-files-in-chatgpt).
 For larger results, [download directly to disk](/integration/inputs-and-outputs#streaming-downloads)
 with the same project ID. You don't need to run the job again.
 
 ## Using input files
 
-- **ChatGPT** accepts [attachments up to 20 MiB each](/integration/mcp-files#attach-files-in-chatgpt)
-  through Magic Hour. Say which file to edit and which to use as a reference.
+- **ChatGPT**. Magic Hour MCP accepts [image and audio uploads up to 20 MiB each and video uploads up to 200 MiB](/integration/mcp-files#attach-files-in-chatgpt).
+  For `join_videos`, each attached clip can be up to 40 MiB. Say which file to edit and which to use as a reference.
   See how to [edit two photos](/integration/mcp-files#edit-multiple-photos-in-chatgpt)
   or [match a video to an audio track or face](/integration/mcp-files#match-a-video-to-an-audio-track-or-a-face).
 - **Other clients** can [upload local files](/integration/mcp-files#upload-a-local-file-from-another-mcp-client).

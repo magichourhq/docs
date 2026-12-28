@@ -32,11 +32,14 @@ and ask for the price before starting a try-on.
 
 ## How It Works
 
-1. **Provide a person image** - Upload an image of the person you want to dress
-2. **Provide a garment image** - Upload an image of the clothing item you want to try on
+1. Put the photo of the person in `assets.person_file_path`.
+2. Put the clothing photo in `assets.garment_file_path`.
 3. Set the garment type to `upper_body`, `lower_body`, or `entire_outfit`.
-4. **API generates the result** - AI applies the garment to the person realistically
-5. **Download the result** - Retrieve your image with the new outfit
+4. Save the project ID and [download the result](#resume-a-download) when it's ready.
+
+If the project reports `invalid_image_path`, [check both photos](/integration/inputs-and-outputs#check-an-image-path).
+For example, if the person photo is an upload and the garment is a previous result,
+keep the person's `file_path` and refresh the garment's download URL if it expired.
 
 ## Use Cases
 
