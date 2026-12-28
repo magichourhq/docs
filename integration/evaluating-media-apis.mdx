@@ -149,30 +149,36 @@ the same workload as another provider. Use them for planning, then measure your 
 
 ## Example: compare lip-sync configurations
 
-Start with a video and replacement audio of similar duration. Include clear front-facing speech,
-a slight head turn, pauses, and visible mouth closures in your test set. If your product requires
-multiple speakers or frequent cuts, test those as separate cases.
+Start with a speaker video and replacement audio. Check timing, mouth closures and identity on a
+head turn. Test cuts and multiple speakers separately. Count only clips you would ship.
 
-Review mouth timing, face texture, identity, and temporal stability. A job that completes but
-introduces unacceptable face changes is a rejected output in the scorecard.
+**Try one full clip.** Free Lip Sync is limited to 10 seconds. At
+[Lite 480p](/tools/video/lip-sync#pricing), a 20-second clip costs 500 credits (25 per started
+second). A [\$10 pack](/billing/overview#credit-packs) unlocks 20-second jobs and covers eight
+such attempts. If all eight are charged and you keep five, you spent \$2 per usable clip.
 
-For Magic Hour, record `style.generation_mode`, `resolution` and the clip duration. The
-[Lip Sync rate](/tools/video/lip-sync#pricing) applies to each started second. If you set
-`max_fps_limit`, record it for the quality comparison. It does not change the price.
-Check the project's `credits_charged` for the amount paid. Convert credits using your own
-billing arrangement before comparing them with another provider's dollar price.
+**Budget for 300 jobs.** You need 150,000 credits for 300 attempts at these settings. At standard
+US prices, [Creator annual](/billing/subscription-pricing) (\$144 for 144,000 credits) plus two
+\$10 packs gives you 152,000 credits for \$164 upfront. Only the subscription renews. For a
+one-time purchase, [38 packs of 4,000 credits](https://magichour.ai/pricing?section=credit-pack&quantity_max=38#credit-pack)
+give you 152,000 credits for \$304 at the 20% volume discount.
 
-For example, if a pilot spends USD 12 on 20 submitted jobs and accepts 8 outputs, its generation cost
-per accepted output is USD 1.50. This is an arithmetic illustration, not measured provider performance.
+These prices assume a zero balance and exclude tax. For your own quote, match
+`style.generation_mode`, `resolution` and duration. Record `max_fps_limit` for quality
+comparison and check final `credits_charged` per job.
 
 ## Check production requirements separately
 
-Before choosing a provider, verify its current documentation for authentication, model access,
-concurrency, rate limits, webhook signatures, failure billing, retention, commercial terms, and
-output formats. Record the source URL and the date checked for each fact. Leave unavailable facts
-unknown rather than assuming support.
+**Can I run five jobs at once?** You can submit five API jobs together.
+[Web plan limits](/billing/overview#subscription-plans) don't apply and jobs can queue. Use the
+[published median](/api-reference/processing-times) for planning. If all five must finish by a
+deadline, measure time to the last download in a representative batch before committing.
 
-For Magic Hour, start with:
+**What do I keep?** Save each project ID and download the finished video before its link expires.
+If a link expires, [retrieve the same project](/integration/inputs-and-outputs) for a fresh link.
+For a DPA, a specific deletion window or a delivery commitment,
+[check what Magic Hour offers](https://magichour.ai/trust#api-buyers) and confirm your requirements
+before buying.
 
 - [Authentication](/get-started/authentication) and [input/output handling](/integration/inputs-and-outputs).
 - [Billing options](/billing/overview), [model costs](/api-reference/models), and [resolution limits](/billing/resolution-limits).
