@@ -11,8 +11,11 @@ python3 -m pip install 'semantic-kernel==1.47.0'
 project_id=COMPLETED_IMAGE_PROJECT_ID
 source="magic-hour-${project_id}.source.png"
 output="magic-hour-${project_id}.png"
-mh image download "$project_id" --output "$source" &&
-  python3 recover_image.py "$source" "$output"
+(
+  umask 077 &&
+    mh image download "$project_id" --output "$source" &&
+    python3 recover_image.py "$source" "$output"
+)
 ```
 
 Use the ID of a completed project in your account with one PNG. Open the final PNG. To reopen it through Semantic Kernel, run the Python command again with the same two filenames.
