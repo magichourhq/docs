@@ -31,7 +31,8 @@ details, and temporary download URLs private.
 python recover-image.py
 ```
 
-DSPy's `Tool.from_mcp_tool` converts discovered tools into native DSPy tools.
+Convert only `get_account_info` and `wait_for_image_project` into native DSPy tools.
+This keeps a schema change in an unrelated tool from blocking recovery.
 Calling `.acall()` directly invokes the selected tool without an LM or agent choosing
 what to call. Discovery alone does not validate your key; the example checks account
 field types before reporting authorization.
@@ -71,8 +72,9 @@ async def main():
                             session, tool, result_mode="structured"
                         )
                         for tool in available.tools
+                        if tool.name in {"get_account_info", "wait_for_image_project"}
                     }
-                    print({"tool_count": len(tools)})
+                    print({"tool_count": len(available.tools)})
                     phase = "account"
                     account = await tools["get_account_info"].acall()
                     if isinstance(account, str):
@@ -129,11 +131,9 @@ require separate application logic and are outside its scope.
 
 ## Scope and verification
 
-Native validation with Python 3.12, DSPy 3.4.1, and MCP 2.3.0 converted 48 tools,
-verified account field types, and recovered the saved image project with status
-`complete`. The exact runnable example exited successfully with no stderr; its client
-contexts closed and the process ended. No model, creation, or media-download call was
-made. Discovery does not mean all 48 tools were executed.
+The number of available tools can change. Look for `'account_authenticated': True`,
+then check that the printed ID matches your saved project. A status of `complete`
+means the image is ready. The script leaves it in Magic Hour.
 
 See [Magic Hour MCP](/integration/model-context-protocol), our
 [privacy policy](https://magichour.ai/privacy-policy), and
