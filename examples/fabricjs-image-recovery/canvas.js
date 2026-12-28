@@ -67,6 +67,14 @@ byId('insert').addEventListener('click', async () => {
       fill: '#415a73',
     });
     canvas.add(image, headline, caption);
+    const frameSize = canvas.getWidth() - 2 * image.left;
+    if (Math.max(image.getScaledWidth(), image.getScaledHeight()) > frameSize) {
+      image.scale(frameSize / Math.max(image.width, image.height));
+      canvas.centerObject(image);
+      // Use the same precision for the first export and the reopened canvas.
+      const { left, top, scaleX, scaleY } = image.toObject();
+      image.set({ left, top, scaleX, scaleY });
+    }
     canvas.setActiveObject(image);
     canvas.requestRenderAll();
     setLoaded('Product card ready. Double-click text to edit.');
