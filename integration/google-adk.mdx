@@ -55,11 +55,12 @@ def payload(result):
 async def check_project(api_key, project_id):
     service = InMemorySessionService()
     session = await service.create_session(app_name="magic_hour", user_id="local_user")
-    context = ToolContext(
-        InvocationContext(
-            session_service=service, session=session, invocation_id="check_project"
-        )
+    invocation = InvocationContext(
+        session_service=service, session=session, invocation_id="check_project"
     )
+    # ADK uses the call ID when a tool returns a UI widget.
+    account_context = ToolContext(invocation, function_call_id="check_account")
+    project_context = ToolContext(invocation, function_call_id="get_project")
     toolset = McpToolset(
         connection_params=StreamableHTTPConnectionParams(
             url="https://mcp.magichour.ai/",
@@ -72,11 +73,11 @@ async def check_project(api_key, project_id):
     try:
         tools = {tool.name: tool for tool in await toolset.get_tools()}
         print(f"Discovered {len(tools)} tools.")
-        payload(await tools["get_account_info"].run_async(args={}, tool_context=context))
+        payload(await tools["get_account_info"].run_async(args={}, tool_context=account_context))
         print("Magic Hour API authorization confirmed.")
         project = payload(
             await tools["get_image_project"].run_async(
-                args={"id": project_id}, tool_context=context
+                args={"id": project_id}, tool_context=project_context
             )
         )
         if project.get("id") != project_id or not isinstance(project.get("status"), str):
