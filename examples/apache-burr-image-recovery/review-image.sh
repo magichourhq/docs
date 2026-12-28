@@ -12,7 +12,7 @@ if ! mkdir .retrieval-attempt; then
 fi
 env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME="$HOME" \
     MAGIC_HOUR_IMAGE_PROJECT_ID="$1" MAGIC_HOUR_API_KEY_FILE="$2" \
-    timeout 45s /usr/bin/python3 -I -B ../bentoml/recover_magic_hour.py
+    timeout 45s .venv/bin/python -I -S -B ../bentoml/recover_magic_hour.py
 mkdir -p input
 ln output/magic-hour-image.png input/Magic-Hour-source.png
 python3 -B run.py prepare
