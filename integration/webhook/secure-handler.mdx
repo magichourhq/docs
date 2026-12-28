@@ -334,6 +334,11 @@ if timestamp_age > 300:
 
 ## Complete Secure Handler Implementation
 
+Run one example at a time with `MAGIC_HOUR_WEBHOOK_SECRET` set to a local test secret. Each example listens on port 8000.
+
+- For Python, install `fastapi` and `uvicorn`, save the file as `webhook_server.py` and run `python webhook_server.py`.
+- For Node.js, install `express`, save the file as `webhook_server.mjs` and run `node webhook_server.mjs`. If you use TypeScript, also install `@types/express` and `@types/node`.
+
 <CodeGroup>
 
 ```python Python (FastAPI - Complete)
@@ -447,8 +452,8 @@ if __name__ == "__main__":
 ```
 
 ```typescript Node.js (Express)
-const express = require("express");
-const crypto = require("crypto");
+import express from "express";
+import crypto from "node:crypto";
 
 const app = express();
 
@@ -458,16 +463,12 @@ app.use(express.text({ type: "application/json" }));
 
 const webhookSecret = process.env.MAGIC_HOUR_WEBHOOK_SECRET;
 
-function computeSignature(signedPayload) {
-  return crypto.createHmac("sha256", webhookSecret).update(signedPayload).digest("hex");
-}
-
 app.post("/webhook", (req, res) => {
   // Get headers
   const signature = req.headers["magic-hour-event-signature"];
   const timestamp = req.headers["magic-hour-event-timestamp"];
 
-  if (!signature || !timestamp) {
+  if (typeof signature !== "string" || !signature || !timestamp) {
     return res.status(401).json({ error: "Missing security headers" });
   }
 
@@ -491,7 +492,10 @@ app.post("/webhook", (req, res) => {
 
   // Create signed payload and verify signature
   const signedPayload = `${timestamp}.${rawBody}`;
-  const computedSignature = computeSignature(signedPayload);
+  const computedSignature = crypto
+    .createHmac("sha256", webhookSecret)
+    .update(signedPayload)
+    .digest("hex");
 
   // Constant-time comparison
   const signatureBuffer = Buffer.from(signature);
@@ -505,7 +509,7 @@ app.post("/webhook", (req, res) => {
 
   // Now it's safe to parse the JSON
   const event = JSON.parse(rawBody);
-  const { type, payload } = event;
+  const { type } = event;
 
   // Process webhook event
   console.log(`✅ Verified webhook: ${type}`);
@@ -517,6 +521,8 @@ app.post("/webhook", (req, res) => {
 
   res.status(200).json({ success: true });
 });
+
+app.listen(8000, "127.0.0.1");
 ```
 
 ```python Colab/Jupyter
@@ -600,7 +606,7 @@ print("📝 Remember to set your WEBHOOK_SECRET variable above")
 
 ## Testing Your Secure Handler
 
-Test signature verification with a sample webhook:
+Start a handler from the previous section, then run these tests in a second terminal. The cURL request should return HTTP 401. For the Python test, install `requests` and set `MAGIC_HOUR_WEBHOOK_SECRET` to the same local test secret as the handler. Expect HTTP 200 for the signed `audio.started` event.
 
 <CodeGroup>
 
@@ -614,6 +620,7 @@ curl -X POST http://localhost:8000/webhook \
 ```
 
 ```python Python Test Script
+import os
 import requests
 import hmac
 import hashlib
@@ -621,9 +628,22 @@ import time
 import json
 
 def create_test_webhook():
-    webhook_secret = "your-webhook-secret"
+    webhook_secret = os.environ["MAGIC_HOUR_WEBHOOK_SECRET"]
     timestamp = str(int(time.time()))
-    payload = {"type": "test.event", "payload": {"test": True}}
+    payload = {
+        "type": "audio.started",
+        "payload": {
+            "id": "cuid-example",
+            "name": "Local webhook test",
+            "type": "VOICE_GENERATOR",
+            "status": "rendering",
+            "created_at": "2026-01-01T00:00:00.000Z",
+            "enabled": True,
+            "credits_charged": 0,
+            "downloads": [],
+            "error": None,
+        },
+    }
     payload_json = json.dumps(payload, separators=(',', ':'))
 
     # Create signature
@@ -636,17 +656,19 @@ def create_test_webhook():
 
     # Send test webhook
     response = requests.post(
-        "http://localhost:8000/webhook",
+        "http://127.0.0.1:8000/webhook",
         data=payload_json.encode("utf-8"),
         headers={
             "Content-Type": "application/json",
             "magic-hour-event-signature": signature,
             "magic-hour-event-timestamp": timestamp
-        }
+        },
+        timeout=10,
     )
 
     print(f"Status: {response.status_code}")
-    print(f"Response: {response.json()}")
+    response.raise_for_status()
+    print(f"Response: {response.text}")
 
 create_test_webhook()
 ```
