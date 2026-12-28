@@ -520,32 +520,72 @@ error because it can include a signed URL that gives access to the file.
 
 ## Understanding the Code
 
-Let's break down what each part does:
+These two Python blocks show how the tutorial creates a job and waits for a download
+link. Put them in the same file in your tutorial folder. If you already ran the full
+script, [set `MAGIC_HOUR_PROJECT_ID`](#resume-an-existing-job) first to reuse that job.
 
 ### 1. Job Creation
 
-```python
-create_response = client.v1.ai_image_generator.create(...)
-```
+Without a saved ID, this step creates a new image and spends credits. Save the
+printed ID before you run the file again.
 
-- Sends a request to Magic Hour to start generating an image
-- Returns the project `id` and `credits_charged` immediately
-- The actual generation happens asynchronously on Magic Hour's servers
+```python
+import os
+from dotenv import load_dotenv
+from magic_hour import Client
+
+load_dotenv()
+client = Client(token=os.environ["MAGIC_HOUR_API_KEY"])
+job_id = os.getenv("MAGIC_HOUR_PROJECT_ID")
+
+if job_id is None:
+    create_response = client.v1.ai_image_generator.create(
+        image_count=1,
+        model="z-image-turbo",
+        aspect_ratio="16:9",
+        resolution="640px",
+        style={
+            "prompt": "A serene mountain landscape at sunset with vibrant colors",
+            "tool": "ai-anime-generator",
+        },
+        name="Tutorial Image",
+    )
+    job_id = create_response.id
+    print("Credits charged:", create_response.credits_charged)
+else:
+    job_id = job_id.strip()
+    if not job_id:
+        raise ValueError("Enter a saved job ID or remove MAGIC_HOUR_PROJECT_ID to start a new job.")
+
+print("Job ID:", job_id, flush=True)
+```
 
 ### 2. Status Polling
 
-```python
-while attempt < max_attempts:
-    status_response = client.v1.image_projects.get(id=job_id)
-```
+Add this block below the first one. It checks the same ID up to 60 times and keeps
+the signed link in `download_url` so it stays out of the logs.
 
-- Checks up to 60 times, waiting three seconds between checks
-- Downloads the first file once the job is complete and a link is available
-- Stops on a failed, canceled or deleted job
+```python
+import time
+
+for attempt in range(60):
+    image = client.v1.image_projects.get(id=job_id)
+    if not image.enabled:
+        raise RuntimeError(f"Job {job_id} was deleted.")
+    if image.status in ("error", "canceled"):
+        raise RuntimeError(f"Job {job_id} ended with status {image.status}.")
+    if image.status == "complete" and image.downloads:
+        download_url = image.downloads[0].url
+        print("Image ready:", job_id)
+        break
+    time.sleep(3)
+else:
+    raise TimeoutError(f"No download yet. Set MAGIC_HOUR_PROJECT_ID to {job_id} and rerun this file.")
+```
 
 ### 3. File Download
 
-The Python script streams the image to a temporary file. Node.js reads it into
+In the full tutorial, the Python script streams the image to a temporary file. Node.js reads it into
 memory. Both check for HTTP `200` and a nonempty file before saving the image
 under `outputs/` with the job ID in its name.
 
