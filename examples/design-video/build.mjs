@@ -4,6 +4,10 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname } from "node:path";
+if (process.argv.includes("--release") && !process.env.FRAMER_PLUGIN_ID)
+  throw new Error(
+    "Set FRAMER_PLUGIN_ID from the authorized publisher's Framer project before preparing a release."
+  );
 process.chdir(dirname(fileURLToPath(import.meta.url)));
 const html = (title) =>
   `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="app.css"></head><body><div id="root"></div><script type="module" src="app.js"></script></body></html>`;
@@ -79,10 +83,6 @@ const { build: viteBuild } = await import("vite");
 await viteBuild({ configFile: resolve("framer/vite.config.ts") });
 const framer = JSON.parse(await readFile("framer/framer.json", "utf8"));
 if (process.env.FRAMER_PLUGIN_ID) framer.id = process.env.FRAMER_PLUGIN_ID;
-if (process.argv.includes("--release") && !process.env.FRAMER_PLUGIN_ID)
-  throw new Error(
-    "Set FRAMER_PLUGIN_ID from the authorized publisher's Framer project before preparing a release."
-  );
 await writeFile("framer/dist/framer.json", JSON.stringify(framer, null, 2) + "\n");
 await copyFile("framer/icon.svg", "framer/dist/icon.svg");
 const adobe = JSON.parse(await readFile("adobe-express/manifest.json", "utf8"));
