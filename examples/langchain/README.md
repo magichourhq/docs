@@ -76,7 +76,13 @@ Downloads preserve the provider's signed URL exactly and receive no API-key head
 
 ## Embed in your application
 
+After setup, save this as `generate.mjs` next to `workflow.mjs`. Running
+`node generate.mjs` submits one paid image request if the estimate is at most
+five credits. The example saves the accepted project ID and prints a recovery
+command before polling.
+
 ```js
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { connectMagicHour, estimateCredits, mediaWorkflow } from "./workflow.mjs";
 
 const adapter = connectMagicHour(process.env.MAGIC_HOUR_API_KEY);
@@ -84,22 +90,28 @@ try {
   const tools = await adapter.listTools();
   const mode = "generate";
   if ((await estimateCredits(tools, mode)) > 5) throw new Error("Over the five-credit limit.");
+  await mkdir("outputs", { recursive: true, mode: 0o700 });
+  const directory = await mkdtemp("outputs/run-");
+  const projectFile = `${directory}/project.json`;
   const graph = mediaWorkflow({
     tools,
     saveProject: async (record) => {
-      // Await your durable database write here before polling starts.
-      await yourProjectStore.insert(record);
+      await writeFile(projectFile, JSON.stringify(record), { flag: "wx", mode: 0o600 });
+      console.log(`node run.mjs --resume ${projectFile}`);
     },
   });
   const result = await graph.invoke({ mode, prompt: "A blue mug" });
-  // result.projectId, result.creditsCharged, result.outputUrls
+  console.log(`Project ${result.projectId} is ready.`);
+  // Use result.outputUrls in your application before the links expire.
 } finally {
   await adapter.close();
 }
 ```
 
-Choose your own limit before invoking the graph. To recover a saved project, skip
-the estimate and pass the saved `mode` and `projectId` to `graph.invoke`.
+Run the printed command to download the image or resume an interrupted wait.
+It uses the saved ID. Running `generate.mjs` again starts a new job. In your
+application, you can store the same record in a database and pass its `mode`
+and `projectId` to `graph.invoke` to resume.
 
 Keep the adapter open while its tools are used. The graph has one create node and
 no edge back to it. Do not wrap the whole graph in an automatic retry policy.
