@@ -44,7 +44,7 @@ if [ -z "${PROJECT_ID:-}" ]; then
     "$API/face-swap-photo" \
     -H "Authorization: Bearer $MAGIC_HOUR_API_KEY" \
     -H "Content-Type: application/json" --data "$payload")
-  PROJECT_ID=$(printf '%s' "$job" | jq -er '.id')
+  PROJECT_ID=$(printf '%s' "$job" | jq -ej '.id')
 fi
 printf 'PROJECT_ID=%s\n' "$PROJECT_ID"
 
@@ -76,7 +76,7 @@ while [ "$SECONDS" -lt "$deadline" ]; do
       continue ;;
     *) printf 'HTTP %s: %s\n' "$http_status" "$result" >&2; exit 1 ;;
   esac
-  if ! status=$(printf '%s' "$result" | jq -er '.status'); then
+  if ! status=$(printf '%s' "$result" | jq -ej '.status'); then
     remaining=$((deadline - SECONDS))
     [ "$remaining" -gt 0 ] || break
     if [ "$delay" -lt "$remaining" ]; then sleep "$delay"; else sleep "$remaining"; fi
@@ -92,7 +92,7 @@ while [ "$SECONDS" -lt "$deadline" ]; do
           printf 'OUTPUT_PATH must be a file path\n' >&2
           exit 1
         fi
-        download_url=$(printf '%s' "$result" | jq -er '.downloads[0].url')
+        download_url=$(printf '%s' "$result" | jq -ej '.downloads[0].url')
         partial_path=$(mktemp "$OUTPUT_PATH.XXXXXX")
         if ! content_type=$(curl --fail --silent --max-time 60 --output "$partial_path" \
           --write-out '%{content_type}' "$download_url") ||

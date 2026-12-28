@@ -512,7 +512,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     --data "$body")
 
   # Send the file without the API key.
-  url=$(jq -er '.items[0].upload_url | strings | select(length > 0)' <<< "$response")
+  url=$(jq -ej '.items[0].upload_url | strings | select(length > 0)' <<< "$response")
   code=$(curl --silent --show-error --upload-file "$file" \
     --output /dev/null --write-out '%{http_code}' "$url")
   if [[ "$code" != 2?? ]]; then

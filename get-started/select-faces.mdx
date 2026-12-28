@@ -39,7 +39,7 @@ if response=$(curl --silent --show-error --fail-with-body --max-time 30 \
   'https://api.magichour.ai/v1/face-detection' \
   -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set your API key}" \
   -H 'Content-Type: application/json' --data "$body"); then
-  detection_id=$(jq -er '.id // error("Missing detection ID")' <<< "$response") &&
+  detection_id=$(jq -ej '.id // error("Missing detection ID")' <<< "$response") &&
   printf 'Detection ID: %s\n' "$detection_id"
 else
   printf '%s\n' "$response" >&2

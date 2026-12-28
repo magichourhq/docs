@@ -334,7 +334,7 @@ for path in result.downloaded_paths:
   details=$(curl --fail --silent --show-error \
     -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY}" \
     "https://api.magichour.ai/v1/image-projects/$project_id")
-  url=$(jq -er 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details") || {
+  url=$(jq -ej 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details") || {
     echo "No download for $project_id. Check image details." >&2
     exit 1
   }

@@ -17,7 +17,7 @@ full response, including private download links.
     -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}")
   jq '{id, status, enabled, credits_charged}
       + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
-  if url=$(jq -er 'select(.status == "complete" and .enabled)
+  if url=$(jq -ej 'select(.status == "complete" and .enabled)
       | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
     folder=$(mktemp -d ./video.XXXXXXXX)
     curl -fsSL --globoff --max-time 300 --output "$folder/video.part" "$url"
