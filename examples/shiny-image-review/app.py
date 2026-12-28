@@ -3,6 +3,7 @@ from tempfile import NamedTemporaryFile
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from shiny import App, reactive, render, req, ui
+from starlette.exceptions import HTTPException
 
 app_ui = ui.page_fluid(
     ui.h2("Approve a saved Magic Hour image"),
@@ -10,7 +11,7 @@ app_ui = ui.page_fluid(
     ui.output_text("review_state"),
     ui.output_image("preview", height="448px"),
     ui.input_action_button("approve", "Approve preview"),
-    ui.download_button("download_approved", "Download approved PNG"),
+    ui.output_ui("download_control", inline=True),
 )
 
 
@@ -53,11 +54,21 @@ def server(input, output, session):
             return "Choose a readable PNG."
         return "Preview approved." if approved.get() == png else "Preview ready for review."
 
-    @render.download(filename="magic-hour-shiny-approved.png", media_type="image/png")
+    def approved_png():
+        png = preview_png() if input.source() else None
+        return png if png == approved.get() else None
+
+    @render.ui
+    def download_control():
+        req(approved_png())
+        return ui.download_button("download_approved", "Download approved PNG")
+
+    @render.download_button(filename="magic-hour-shiny-approved.png", media_type="image/png")
     def download_approved():
-        png = preview_png()
-        req(png and approved.get() == png)
-        yield png
+        png = approved_png()
+        if png is None:
+            raise HTTPException(status_code=403)
+        return [png]
 
 
 app = App(app_ui, server)
