@@ -180,13 +180,16 @@ try {
         )
       )
     );
-    if (platform === "canva")
-      assert(
-        events.some(
-          (e) =>
-            e.event === "canva.upload" && e.aiDisclosure === "app_generated" && e.thumbnailIsDataURL
-        )
+    if (platform === "canva") {
+      const uploads = events.filter((e) => e.event === "canva.upload");
+      assert.deepEqual(
+        uploads.map((e) => e.type),
+        ["image", "video"]
       );
+      assert(uploads.every((e) => e.aiDisclosure === "app_generated"));
+      assert(uploads[0].previewIsDataURL);
+      assert(uploads[1].usesPreview && uploads[1].signedUrlIsHttps);
+    }
     const id = await page.getByLabel("Video project ID", { exact: true }).inputValue();
     const dimensions = await page
       .locator("video")
@@ -196,7 +199,7 @@ try {
       path: resolve(output, `${platform}-${live ? "live" : "controlled"}.png`),
       fullPage: true,
     });
-    const persistent = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    const persistent = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
     assert(!persistent.includes(key));
     if (!live) {
       assert.equal(posts, 1);
@@ -220,7 +223,13 @@ try {
       await page.getByRole("button", { name: "Generate video", exact: true }).click();
       await page.getByRole("button", { name: "Stop waiting", exact: true }).waitFor();
       await page.getByLabel("Video project ID", { exact: true }).waitFor({ state: "attached" });
-      await page.waitForFunction(() => localStorage.length > 0);
+      await page.waitForFunction(
+        (framer) =>
+          Object.values(framer ? sessionStorage : localStorage).includes(
+            "controlled-video-project"
+          ),
+        platform === "framer"
+      );
       await page.getByRole("button", { name: "Stop waiting", exact: true }).click();
       await page.getByRole("status").filter({ hasText: "controlled-video-project" }).waitFor();
       pending = false;
