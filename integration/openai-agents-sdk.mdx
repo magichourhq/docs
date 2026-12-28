@@ -116,7 +116,11 @@ configuration and can spend provider tokens as well as Magic Hour credits when g
 are called.
 
 Generation sends authorized prompts and media to Magic Hour and spends credits. Persist every
-accepted project ID before waiting; recover it instead of repeating a paid creation. See
-[Magic Hour MCP](/integration/model-context-protocol) for uploads, generation, and download rules,
+accepted project ID before waiting; recover it instead of repeating a paid creation. If the
+connection drops before you receive a project ID,
+[check the original request key and project history](/integration/model-context-protocol#recover-a-timed-out-mcp-request)
+before submitting another generation.
+
+See [Magic Hour MCP](/integration/model-context-protocol) for uploads, generation, and download rules,
 our [privacy policy](https://magichour.ai/privacy-policy), and the
 [official SDK transport source](https://github.com/openai/openai-agents-python/blob/v0.24.0/src/agents/mcp/server.py).
