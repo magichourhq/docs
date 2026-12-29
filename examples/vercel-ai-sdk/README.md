@@ -94,4 +94,4 @@ npm run example
 npm run example -- --video
 ```
 
-The test suite uses actual AI SDK entrypoints with controlled HTTP. Live image generation and a real binary-upload image-to-video run also passed. See [validation](../../integration/creative-integrations-validation.md).
+The test suite uses actual AI SDK entrypoints with controlled HTTP. Live image generation and a real binary-upload image-to-video run also passed.

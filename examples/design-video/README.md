@@ -49,5 +49,3 @@ MAGIC_HOUR_TEST_KEY_FILE=/absolute/private/api-key-file npm run test:ui -- --liv
 ```
 
 Each live platform run creates one one-second image-to-video project. Accepted IDs are written immediately to `artifacts/browser/receipts.json` for recovery. After an interrupted run, pass `MAGIC_HOUR_RESUME_RECEIPTS=/absolute/path/receipts.json` and a fresh output directory to retrieve existing IDs instead of creating another generation. `MAGIC_HOUR_TEST_PLATFORMS=canva` limits a diagnostic run to one host. Screenshots clear the key field. Receipts omit credentials and signed URLs. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an already installed browser.
-
-See [validation](../../integration/design-video-integrations-validation.md) for actual results and remaining release gates.

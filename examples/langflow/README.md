@@ -56,7 +56,7 @@ If waiting or downloading fails, copy `projectId` from the saved file and run `-
 .venv/bin/ruff check magic_hour.py example.py tests
 ```
 
-The automated compatibility tests instantiate the actual lfx component and check inputs, credential rotation, cache isolation, parent discovery delegation, and Tool Mode configuration. The hosted MCP server was also tested with an authenticated image generation and completion retrieval; see [validation](../../integration/creative-integrations-validation.md). The component was then verified in the full Langflow 1.12.7 editor: a global secret refreshed 46 tools, selecting image-project retrieval created its dynamic ID field, and Run component returned the completed project in the output inspector. A portable imported copy also passed the authenticated flow-run API. Upstream component-catalog acceptance remains pending.
+The automated compatibility tests instantiate the actual lfx component and check inputs, credential rotation, cache isolation, parent discovery delegation, and Tool Mode configuration. The hosted MCP server was also tested with an authenticated image generation and completion retrieval. The component was then verified in the full Langflow 1.12.7 editor: a global secret refreshed 46 tools, selecting image-project retrieval created its dynamic ID field, and Run component returned the completed project in the output inspector. A portable imported copy also passed the authenticated flow-run API. Upstream component-catalog acceptance remains pending.
 
 ## Importable editor example
 
