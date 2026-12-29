@@ -75,7 +75,8 @@ the same ID again, move any copy you want to keep or
 If the project is still running, check again later using the same recovery button and ID.
 
 For a completed project, the flow downloads only `downloads[0].url` over HTTPS
-without sending your API key. It writes the response only on HTTP 200.
+without sending your API key. It saves the file only when the server returns
+HTTP 200 with a nonempty body. An empty response leaves any existing file intact.
 Look for **Saved file path only** in the Debug sidebar, then open the file at that path.
 
 The flow uses a `.png` filename and saves the original bytes. It doesn't convert
@@ -94,7 +95,7 @@ check the download and file steps below.
 | --- | --- |
 | `http_error` | The API returned a non-success HTTP status. Check the ID and account access before retrying a GET. |
 | `download_unavailable` | The project is complete but has no usable HTTPS download URL. Recover the same ID again to check for an available download. |
-| `download_failed` | The media server returned a non-200 status. `download_http_status` identifies the response; recover the same ID to obtain a current download. |
+| `download_failed` | Check `download_http_status`. A 200 here means the response was empty. Recover the same project ID to get a fresh link. |
 | `request_or_file_error` | A request or file write failed. `source` identifies the node; check connectivity or the configured directory and permissions. |
 
 Keep Debug nodes limited to their configured summary or file path. Full-message
@@ -103,14 +104,14 @@ URLs. A provider failure does not trigger a replacement generation.
 
 ## Verified behavior
 
-An actual Node-RED editor run imported and deployed this flow, then created one
-image for 5 Magic Hour credits. A separate recovery GET retrieved the same accepted
+A Node-RED editor run with the [original flow](https://github.com/magichourhq/docs/blob/f2120da1a8930b0f44eba4c2bd38fbb4fa7c0adb/examples/node-red/generate-and-recover-image.json)
+created one image for 5 Magic Hour credits. A separate recovery GET retrieved the same accepted
 project ID, downloaded the completed image without authentication, and saved the
 640×640 PNG through the native file node. The saved PNG passed a full image decode.
 
 The tested runtime stored the API token as an encrypted native credential. Its
-editor export omitted credentials and signed download URLs; all 16 operational
-nodes matched the downloadable flow. No chat model or custom Node-RED package was used.
+editor export omitted credentials and signed download URLs. No chat model or
+custom Node-RED package was used.
 
 ![Node-RED's actual Magic Hour flow with complete status, credit summary, and saved PNG path in Debug](https://github.com/magichourhq/docs/releases/download/docs-render-proof-20261023/node-red-px622-canvas.png)
 

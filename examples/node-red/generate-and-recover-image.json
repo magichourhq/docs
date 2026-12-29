@@ -335,14 +335,12 @@
     "id": "mh-media-ok",
     "type": "switch",
     "z": "mh-flow",
-    "name": "Write only HTTP 200",
-    "property": "statusCode",
-    "propertyType": "msg",
+    "name": "Write nonempty HTTP 200",
+    "property": "statusCode = 200 and payload.length > 0",
+    "propertyType": "jsonata",
     "rules": [
       {
-        "t": "eq",
-        "v": "200",
-        "vt": "num"
+        "t": "true"
       },
       {
         "t": "else"
