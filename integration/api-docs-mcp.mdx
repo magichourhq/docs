@@ -153,8 +153,8 @@ project details out of the search query.
 curl -fsSG 'https://docs.magichour.ai/.well-known/search' --data-urlencode 'q=Estimate video credits'
 ```
 
-Follow the **Source** link in the Markdown results. For the full page, open
-[the video estimate reference as Markdown](https://docs.magichour.ai/api-reference/video-projects/estimate-video-credits.md).
+Follow the **Source** link on `docs.magichour.ai` with cURL's `-H 'Accept: text/markdown'` option.
+You can also open [the video estimate reference as Markdown](https://docs.magichour.ai/api-reference/video-projects/estimate-video-credits.md).
 
 ## Magic Hour docs skill for coding agents
 
@@ -191,8 +191,9 @@ For photo animation or other media workflows, [choose a cookbook skill](/integra
 Give your coding assistant this integration brief.
 
 ```text wrap
-Integrate Magic Hour using https://docs.magichour.ai/llms.txt and
-https://docs.magichour.ai/api-reference/openapi.json as the API contract.
+For one endpoint, use its Markdown link in https://docs.magichour.ai/llms.txt
+For imports, cross-endpoint checks or missing pages, use
+https://docs.magichour.ai/api-reference/openapi.json
 Read the quickstart, models, and development-and-testing guides first.
 Use the current Python or Node SDK. Keep MAGIC_HOUR_API_KEY server-side.
 First verify authentication and balance with GET /v1/account (no generation).
