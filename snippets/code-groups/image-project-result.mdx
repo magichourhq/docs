@@ -12,10 +12,14 @@ at the prompt. This step uses no additional generation credits.
   jq '{status, enabled, credits_charged}
       + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
   if url=$(jq -er 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
+    jq -es 'length == 1 and .[0].enabled == true' <<< "$details" >/dev/null
     folder=$(mktemp -d ./result.XXXXXXXX)
-    curl -fsSL --max-time 120 --remove-on-error --globoff \
-      --output-dir "$folder" --remote-name "$url"
+    file=$(curl -fsSL --max-time 120 --remove-on-error --globoff \
+      --output-dir "$folder" --remote-name --write-out '%{filename_effective}' "$url")
+    test -s "$file" || { echo "Empty download. Check this ID again." >&2; exit 1; }
     printf 'Saved in %s\n' "$folder"
+  else
+    exit 1
   fi
 )
 ```
