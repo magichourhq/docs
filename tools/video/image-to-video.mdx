@@ -367,7 +367,16 @@ For example, the five-second `ltx-2.5` request at `480p` without audio above use
 
 ## Resolution Limits
 
-Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your account’s access. For example, `kling-3.0` supports 4k. If you omit both `resolution` and the legacy quality settings, the API uses `720p` when the model supports it and the model’s lowest supported resolution otherwise. On Free before a qualifying purchase, leaving `model` unset or set to `default` uses `480p` instead. When you choose a model explicitly, pass a supported resolution such as `480p` for `ltx-2.5`. See [Resolution Limits](/billing/resolution-limits) for tier details.
+Supported resolutions are 360p, 480p, 720p, 1080p, and 4k, depending on the model and your account's access. For example, `kling-3.0` supports 4k.
+
+If you omit `resolution` and the legacy quality settings, Free accounts use `480p` before a
+qualifying credit pack purchase or successful Auto Reload, even if you name a model. The
+model must support `480p`. With Creator-level access or higher, the API uses `720p` when
+supported and the model's lowest supported resolution otherwise.
+
+To keep an estimate's settings after buying credits, send the `model` and `resolution`
+from the [estimate response](/api-reference/video-projects/estimate-video-credits) in the
+create request. See [Resolution Limits](/billing/resolution-limits) for tier details.
 
 <Tip>
   **Try this in our Google Colab Cookbook:** [Run this API with sample
