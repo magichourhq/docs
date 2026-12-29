@@ -79,8 +79,9 @@ on the item itself. Pass that path once in `assets.image_file_paths`.
 - **Single image.** Include `@name` in `style.prompt` to use the image as a reference. Put the
   mention first or after a space. For example, `My Dog` becomes `@MyDog`. Match the capitalization,
   start at the first letter, and keep only A–Z, a–z, 0–9, hyphens, and underscores.
-- **Edit a photo directly.** Use its individual `assets[].file_path` without the mention. For a
-  collection, this lets you edit one photo without using the whole collage.
+- **Edit a photo directly.** Copy the photo's `items[].assets[].file_path` from List saved items
+  into the edit request's `assets.image_file_paths`. Omit `@name` from `style.prompt` to edit
+  just that photo, even in a collection.
 
 The request accepts up to 10 images in total, including up to 5 saved references. The selected
 model can have lower limits or exclude a reference type. If a saved item is missing, check the
