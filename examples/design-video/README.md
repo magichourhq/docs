@@ -1,6 +1,6 @@
 # Magic Hour video integrations
 
-Development integrations for **Framer (PX-578)**, **Adobe Express (PX-577)**, and **Canva (PX-466)**. Generate a short video from an image or creative brief, preview the completed MP4, and explicitly add it to the design. They reuse the public API transport from `../vercel-ai-sdk/src/client.ts`.
+Development integrations for **Framer**, **Adobe Express**, and **Canva**. Generate a short video from an image or creative brief, preview the completed MP4, and explicitly add it to the design. They reuse the public API transport from `../vercel-ai-sdk/src/client.ts`.
 
 These are development implementations, not published marketplace listings. Actual editor installation and marketplace review require the authorized platform accounts. Browser tests simulate editor APIs; they do not prove installed-editor behavior.
 
