@@ -286,10 +286,10 @@ while time.monotonic() < deadline:
         error_code = getattr(err, "code", "unknown")
         error_msg = getattr(err, "message", "Unknown error")
 
-        if error_code == "invalid_file_format":
-            print("❌ Unsupported file format. Check supported formats.")
-        elif error_code == "file_too_large":
-            print("❌ File too large. Reduce file size or upgrade tier.")
+        if error_code in ("invalid_image_file", "invalid_video_file", "invalid_audio_file"):
+            print("❌ Media file could not be processed. Export a valid supported file and upload again.")
+        elif error_code == "invalid_input":
+            print("❌ Invalid input or settings. Check the model's required inputs and limits.")
         else:
             print(f"❌ Error ({error_code}): {error_msg}")
 
@@ -326,11 +326,13 @@ while (Date.now() < deadline) {
 
     // Handle specific error codes
     switch (errorCode) {
-      case "invalid_file_format":
-        console.log("❌ Unsupported file format. Check supported formats.");
+      case "invalid_image_file":
+      case "invalid_video_file":
+      case "invalid_audio_file":
+        console.log("❌ Media file could not be processed. Export a valid supported file and upload again.");
         break;
-      case "file_too_large":
-        console.log("❌ File too large. Reduce file size or upgrade tier.");
+      case "invalid_input":
+        console.log("❌ Invalid input or settings. Check the model's required inputs and limits.");
         break;
       default:
         console.log(`❌ Error (${errorCode}): ${errorMsg}`);
@@ -355,11 +357,12 @@ if (!downloadUrl) {
 
 | Error Code             | Meaning                    | Solution                             |
 | :--------------------- | :------------------------- | :----------------------------------- |
-| `no_source_face` | A face couldn't be detected | Read the message and [check the affected Face Swap input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
-| `invalid_file_format`  | Unsupported file type      | Check supported formats list         |
-| `file_too_large`       | File exceeds size limit    | Compress file or upgrade tier        |
-| `invalid_parameters`   | Invalid request parameters | Check API reference for valid values |
-| `unknown_error`        | Unexpected error           | Contact support with job ID          |
+| `no_source_face`       | A face couldn't be detected                  | Read the message and [check the affected Face Swap input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
+| `invalid_image_file`   | Image file could not be decoded or processed | Export the image as JPEG or PNG and upload again. See [Project Errors](/integration/project-errors#files-and-links). |
+| `invalid_video_file`   | Video file could not be decoded or processed | Verify playback through `end_seconds`, export a fresh MP4 and upload again. |
+| `invalid_audio_file`   | Audio file could not be decoded or processed | Verify the recording, export a fresh MP3 and upload again. |
+| `invalid_input`        | Input or model settings are invalid          | Check the selected model's required inputs and limits in [Project Errors](/integration/project-errors#prompts-settings-and-content). |
+| `unknown_error`        | Unexpected error                             | Contact support with job ID          |
 
 <Note>
   Creation charges credits up front. If generation fails, those credits are refunded. A client-side
