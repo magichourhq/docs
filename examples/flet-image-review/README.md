@@ -20,7 +20,9 @@ Open `http://127.0.0.1:8765` and choose **Load Magic Hour image**. Open the orig
 
 ## Linux desktop
 
-On a graphical Ubuntu 24.04 ARM64 session with GTK 3, add the official desktop packages to the same environment.
+Use a graphical Ubuntu 24.04 ARM64 session with GTK 3, libsecret, EGL, and OpenGL ES. On a minimal Ubuntu installation, make sure the `libgtk-3-0t64`, `libsecret-1-0`, `libegl1`, and `libgles2` packages are installed. For Mesa software rendering, also install `libegl-mesa0` and `libgl1-mesa-dri`.
+
+Add the official desktop packages to the same Python environment.
 
 ```bash
 .venv/bin/pip install flet-cli==1.1.2 flet-desktop==1.1.2
