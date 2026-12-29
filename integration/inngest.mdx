@@ -27,13 +27,12 @@ curl -fSLO https://raw.githubusercontent.com/magichourhq/inngest-js/05ced85364ea
 curl -fSLO https://raw.githubusercontent.com/magichourhq/inngest-js/05ced85364eaddd4d22c6953ac4035c82f4ee3d7/examples/with-magic-hour/index.mjs
 curl -fSLO https://raw.githubusercontent.com/magichourhq/inngest-js/05ced85364eaddd4d22c6953ac4035c82f4ee3d7/examples/with-magic-hour/functions.mjs
 curl -fSLO https://raw.githubusercontent.com/magichourhq/inngest-js/05ced85364eaddd4d22c6953ac4035c82f4ee3d7/examples/with-magic-hour/README.md
-pnpm install
+pnpm install --ignore-scripts
 ```
 
-The upstream example does not commit a lockfile. Normal dependency installation
-emitted seven OpenTelemetry peer-version warnings. No overrides, forced peer
-resolution or warning suppression were applied. Review these warnings when
-changing dependency versions.
+This example runs without dependency install scripts. Skipping them prevents
+pnpm 12 from stopping with `ERR_PNPM_IGNORED_BUILDS` for `protobufjs`. The
+example has no lockfile, so peer dependency warnings can change over time.
 
 ## Start the app and Dev Server
 
