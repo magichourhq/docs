@@ -27,8 +27,10 @@ rates for requests without audio or a video reference.
 
 <Note>
   With no resolution or legacy quality override, Text to Video and Image to Video use `480p`
-  for the default model on Free before a qualifying purchase. With Creator-level access or higher,
-  the default is `720p`. For a specific model, pass a supported resolution explicitly.
+  on Free before a qualifying purchase, even if you name a model. The model must support `480p`.
+  With Creator-level access or higher, these APIs use `720p` when supported and the model's
+  lowest supported resolution otherwise. To keep an estimate's settings after buying credits,
+  send its `model` and `resolution` in the create request.
   Image `auto` is deprecated and maps to a resolution the model and your account both support.
 </Note>
 
