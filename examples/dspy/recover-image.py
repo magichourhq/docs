@@ -32,8 +32,9 @@ async def main():
                             session, tool, result_mode="structured"
                         )
                         for tool in available.tools
+                        if tool.name in {"get_account_info", "wait_for_image_project"}
                     }
-                    print({"tool_count": len(tools)})
+                    print({"tool_count": len(available.tools)})
                     phase = "account"
                     account = await tools["get_account_info"].acall()
                     if isinstance(account, str):
