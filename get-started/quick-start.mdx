@@ -417,7 +417,7 @@ func main() {
 
 			resp, err := (&http.Client{Timeout: 120 * time.Second}).Get(url)
 			if err != nil {
-				log.Fatal(err)
+				log.Fatalf("Download failed for project %s. Check your connection and retrieve the same project for a fresh link.", projectID)
 			}
 			defer resp.Body.Close()
 
@@ -839,7 +839,7 @@ func main() {
 
 			resp, err := (&http.Client{Timeout: 120 * time.Second}).Get(url)
 			if err != nil {
-				log.Fatal(err)
+				log.Fatalf("Download failed for project %s. Check your connection and retrieve the same project for a fresh link.", projectID)
 			}
 			defer resp.Body.Close()
 
