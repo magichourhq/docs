@@ -18,15 +18,19 @@ This directory preserves the earlier implementation. The instructions, supported
 npm install https://github.com/magichourhq/docs/releases/download/ai-sdk-provider-v0.1.1/magichourhq-ai-sdk-provider-0.1.1.tgz ai@7.0.148
 ```
 
-To build a local tarball instead:
+To build the package locally, start at the root of the docs repository.
 
 ```sh
 cd examples/vercel-ai-sdk
 npm ci
 npm run build
 npm pack
-# In your consuming project:
-npm install /absolute/path/to/magichourhq-ai-sdk-provider-0.1.1.tgz ai@7.0.148
+```
+
+Copy `magichourhq-ai-sdk-provider-0.1.1.tgz` into your application's root directory. From that directory, install the package.
+
+```sh
+npm install ./magichourhq-ai-sdk-provider-0.1.1.tgz ai@7.0.148
 ```
 
 The previous [version 0.1.0 GitHub archive](https://github.com/magichourhq/docs/releases/tag/ai-sdk-provider-v0.1.0) remains available unchanged. That archive uses the old import name, `@magichour/ai-sdk-provider`; the examples below use the current company scope.
@@ -85,13 +89,23 @@ Image metadata is available at `providerMetadata.magichour.images[0]` (`projectI
 
 ### Checks and example
 
+In `examples/vercel-ai-sdk`, install the dependencies and run the checks. These commands spend no API credits.
+
 ```sh
+npm ci
 npm run check
 npm test
 npm run build
-# With MAGIC_HOUR_API_KEY set; each invocation spends credits:
-npm run example
+```
+
+Set `MAGIC_HOUR_API_KEY` and choose **one** example. Each run spends credits.
+
+For an image and a video, run the following command once. It creates `magic-hour-image.png` and animates that image into `magic-hour-video.mp4`.
+
+```sh
 npm run example -- --video
 ```
+
+For an image only, run `npm run example` instead. Running both commands charges you for two images and overwrites the first PNG.
 
 The test suite uses actual AI SDK entrypoints with controlled HTTP. Live image generation and a real binary-upload image-to-video run also passed. See [validation](../../integration/creative-integrations-validation.md).
