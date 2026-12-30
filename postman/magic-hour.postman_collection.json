@@ -2,7 +2,7 @@
   "info": {
     "name": "Magic Hour — Generate and retrieve AI media",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Generate images, edit product photos, animate images, swap faces and lip-sync video. Start with a single image, then retrieve its result. Set api_key as a local secret in your environment; never publish it. Each generation request consumes credits. Send generation requests individually; do not run the entire collection. Source: https://docs.magichour.ai/api-reference/openapi.json (retrieved 2026-09-07T09:47:30.379Z)."
+    "description": "Generate images, edit product photos, animate images, swap faces and lip-sync video. Check your API key and credit balance first. Then generate a single image and retrieve its result. Set api_key as a local secret in your environment; never publish it. Each generation request consumes credits. Send generation requests individually; do not run the entire collection. Source: https://docs.magichour.ai/api-reference/openapi.json (retrieved 2026-09-07T09:47:30.379Z)."
   },
   "auth": {
     "type": "bearer",
@@ -21,6 +21,43 @@
     }
   ],
   "item": [
+    {
+      "name": "00 — Check API key and credits",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/v1/account",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "description": "Verify your API key and see your credit balance before creating a project. This request uses no credits."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get(\"api_key\")) { console.error(\"Set api_key locally in the selected environment.\"); pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"API key accepted\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.test(\"Credit balance returned\", () => pm.expect(pm.response.json().credits).to.be.a(\"number\"));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "01 — Generate one image",
       "request": {

@@ -3,7 +3,7 @@ title: "Postman Collection"
 description: "Import ready-to-run Magic Hour API flows for generation, polling, uploads, and downloads."
 ---
 
-Use the official Postman collection to explore nine requests without rebuilding
+Use the official Postman collection to explore ten requests without rebuilding
 authentication, request bodies, project-ID capture, or status checks yourself.
 
 <CardGroup cols={2}>
@@ -12,7 +12,7 @@ authentication, request bodies, project-ID capture, or status checks yourself.
     icon="download"
     href="/postman/magic-hour.postman_collection.json"
   >
-    Nine requests in Postman Collection v2.1 format
+    Ten requests in Postman Collection v2.1 format
   </Card>
   <Card
     title="Download Environment Template"
@@ -43,7 +43,7 @@ the project is complete.
 
 The [official Magic Hour workspace on Postman](https://www.postman.com/magichourhq/magic-hour-api)
 includes starter workflows and a separate API reference. The download above
-contains nine starter requests. To use the public collection, fork it into your own
+contains ten starter requests. To use the public collection, fork it into your own
 workspace. Then import the blank environment template above and configure your local credentials
 as described below.
 
@@ -69,6 +69,12 @@ in [Authentication](/get-started/authentication).
 </Warning>
 
 ## First safe run
+
+Send **00 — Check API key and credits** from the downloaded collection. A
+`200` response confirms your key and shows your `credits` balance. This request
+uses no credits.
+
+When you are ready to use credits for an image:
 
 1. Send **01 — Generate one image** once. It uses a small default example and
    saves `image_project_id`.
