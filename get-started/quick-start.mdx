@@ -6,6 +6,9 @@ description: "Get a Magic Hour API key, generate an image or video, and find run
 
 ## Choose your path
 
+[Save a sample image without an API key or credits](/integration/overview#testing-without-credits)
+using the Python or Node.js SDK with the mock server. It downloads a fixed sample image.
+
 <CardGroup cols={3}>
   <Card
     title="Try the API in your browser"
@@ -33,8 +36,9 @@ description: "Get a Magic Hour API key, generate an image or video, and find run
 Prefer your terminal? [Preview an image request](#generate-from-your-terminal) without a key
 or [estimate a video with the CLI](/get-started/cli#estimate-credits-in-the-cli).
 
-Already have a project ID? [Resume the SDK or cURL example](#resume-an-existing-project)
-or [download your image with the CLI](#resume-a-cli-image) without starting a new generation.
+Already have a project ID? [Download the result with the CLI](/get-started/cli#download-a-project-by-id)
+or [resume the SDK or cURL example](#resume-an-existing-project). Use the original ID
+so you can recover the result without starting a new generation.
 
 Before generating, check [model credit costs](/api-reference/models), your
 [credit balance](/api-reference/account/get-account-details), and [API billing options](/billing/overview).
@@ -167,7 +171,6 @@ On Ubuntu/Debian, run `sudo apt-get install pkg-config libssl-dev`. See the
 [OpenSSL setup guide](https://docs.rs/openssl/latest/openssl/#automatic) for other Linux distributions.
 
 <Tip>
-  To practice without an API key or credits, run the [mock server example](/integration/development-and-testing#mock-server-recommended-for-development).
   The Python and Node.js examples below use the live API, even if you set
   `ENV=development` or `NODE_ENV=development`.
 </Tip>
