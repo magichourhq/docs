@@ -603,8 +603,8 @@ if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
         exit 1
     }
 
-    project_id=$(echo "$create_response" | jq -er '.id')
-    credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
+    project_id=$(echo "$create_response" | jq -ej '.id')
+    credits_charged=$(echo "$create_response" | jq -j '.credits_charged')
 
     echo "queued image with id $project_id, spent $credits_charged credits"
 else
@@ -616,10 +616,10 @@ deadline=$((SECONDS + 180))
 while (( SECONDS < deadline )); do
     status_response=$(curl -fsS --max-time 15 "$STATUS_URL/$project_id" --header "Authorization: Bearer $API_KEY")
 
-    status=$(echo "$status_response" | jq -r '.status')
+    status=$(echo "$status_response" | jq -j '.status')
 
     if [ "$status" == "complete" ]; then
-        download_url=$(jq -er '.downloads[0].url | strings | select(length > 0)' <<< "$status_response") || {
+        download_url=$(jq -ej '.downloads[0].url | strings | select(length > 0)' <<< "$status_response") || {
             echo "No download URL for project $project_id. Retrieve that project again." >&2
             exit 1
         }
@@ -1037,8 +1037,8 @@ if [ -z "${MAGIC_HOUR_PROJECT_ID+x}" ]; then
         exit 1
     }
 
-    project_id=$(echo "$create_response" | jq -er '.id')
-    credits_charged=$(echo "$create_response" | jq -r '.credits_charged')
+    project_id=$(echo "$create_response" | jq -ej '.id')
+    credits_charged=$(echo "$create_response" | jq -j '.credits_charged')
 
     echo "queued face swap video with id $project_id, spent $credits_charged credits."
 else
@@ -1050,12 +1050,12 @@ deadline=$((SECONDS + 600))
 while (( SECONDS < deadline )); do
     status_response=$(curl -fsS --max-time 15 "$STATUS_URL/$project_id" --header "Authorization: Bearer $API_KEY")
 
-    status=$(echo "$status_response" | jq -r '.status')
+    status=$(echo "$status_response" | jq -j '.status')
 
     if [ "$status" == "complete" ]; then
-        credits_charged=$(echo "$status_response" | jq -r '.credits_charged')
-        fps=$(echo "$status_response" | jq -r '.fps')
-        download_url=$(jq -er '.downloads[0].url | strings | select(length > 0)' <<< "$status_response") || {
+        credits_charged=$(echo "$status_response" | jq -j '.credits_charged')
+        fps=$(echo "$status_response" | jq -j '.fps')
+        download_url=$(jq -ej '.downloads[0].url | strings | select(length > 0)' <<< "$status_response") || {
             echo "No download URL for project $project_id. Retrieve that project again." >&2
             exit 1
         }
