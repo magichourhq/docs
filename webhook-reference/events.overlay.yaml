@@ -1,0 +1,367 @@
+overlay: 1.0.0
+info:
+  title: Incoming webhook payloads
+  version: 1.0.0
+extends: ./openapi.json
+actions:
+  # The language menu opens on the JSON received by the webhook handler.
+  # Mintlify builds the outgoing request samples separately from the media type example.
+  - target: $.paths['/video.started'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "video.started",
+              "payload": {
+                "id": "cuid-example",
+                "status": "rendering",
+                "error": null,
+                "downloads": [],
+                "type": "FACE_SWAP",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "width": 1200,
+                "height": 674,
+                "start_seconds": 0,
+                "end_seconds": 5,
+                "credits_charged": 450,
+                "fps": 30
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: video.started
+              payload:
+                id: cuid-example
+                status: rendering
+                downloads: []
+                error: null
+                type: "FACE_SWAP"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 450
+                width: 1200
+                height: 674
+                fps: 30
+                start_seconds: 0
+                end_seconds: 5
+  - target: $.paths['/video.completed'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "video.completed",
+              "payload": {
+                "id": "cuid-example",
+                "status": "complete",
+                "error": null,
+                "downloads": [
+                  {
+                    "url": "https://d28dkohlqf5vwj.cloudfront.net/api-assets/examples/face-swap-compressed.mp4",
+                    "expires_at": "2099-01-01T00:00:00.000Z"
+                  }
+                ],
+                "type": "FACE_SWAP",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "width": 1200,
+                "height": 674,
+                "start_seconds": 0,
+                "end_seconds": 5,
+                "credits_charged": 450,
+                "fps": 30
+              }
+            }
+  - target: $.paths['/video.errored'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "video.errored",
+              "payload": {
+                "id": "cuid-example",
+                "status": "error",
+                "error": {
+                  "code": "invalid_video_file",
+                  "message": "We couldn't process your video. It may be in an unsupported format or encoded in a way we can't read. Try re-exporting it as MP4 and uploading again."
+                },
+                "downloads": [],
+                "type": "FACE_SWAP",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "width": 1200,
+                "height": 674,
+                "start_seconds": 0,
+                "end_seconds": 5,
+                "credits_charged": 0,
+                "fps": 30
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: video.errored
+              payload:
+                id: cuid-example
+                status: error
+                downloads: []
+                error:
+                  code: invalid_video_file
+                  message: >-
+                    We couldn't process your video. It may be in an unsupported format or encoded in a way we can't read. Try re-exporting it as MP4 and uploading again.
+                type: "FACE_SWAP"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 0
+                width: 1200
+                height: 674
+                fps: 30
+                start_seconds: 0
+                end_seconds: 5
+  - target: $.paths['/image.started'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "image.started",
+              "payload": {
+                "id": "cuid-example",
+                "status": "rendering",
+                "error": null,
+                "downloads": [],
+                "type": "AI_IMAGE",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "image_count": 1,
+                "credits_charged": 5
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: image.started
+              payload:
+                id: cuid-example
+                status: rendering
+                downloads: []
+                error: null
+                type: "AI_IMAGE"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 5
+                image_count: 1
+  - target: $.paths['/image.completed'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "image.completed",
+              "payload": {
+                "id": "cuid-example",
+                "status": "complete",
+                "error": null,
+                "downloads": [
+                  {
+                    "url": "https://d28dkohlqf5vwj.cloudfront.net/api-assets/playground/image-perfume.png",
+                    "expires_at": "2099-01-01T00:00:00.000Z"
+                  }
+                ],
+                "type": "AI_IMAGE",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "image_count": 1,
+                "credits_charged": 5
+              }
+            }
+  - target: $.paths['/image.errored'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "image.errored",
+              "payload": {
+                "id": "cuid-example",
+                "status": "error",
+                "error": {
+                  "code": "no_source_face",
+                  "message": "Please use an image with a detectable face"
+                },
+                "downloads": [],
+                "type": "FACE_SWAP",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "image_count": 1,
+                "credits_charged": 0
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: image.errored
+              payload:
+                id: cuid-example
+                status: error
+                downloads: []
+                error:
+                  code: no_source_face
+                  message: >-
+                    Please use an image with a detectable face
+                type: "FACE_SWAP"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 0
+                image_count: 1
+  - target: $.paths['/audio.started'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "audio.started",
+              "payload": {
+                "id": "cuid-example",
+                "status": "rendering",
+                "error": null,
+                "downloads": [],
+                "type": "VOICE_GENERATOR",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "credits_charged": 2
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: audio.started
+              payload:
+                id: cuid-example
+                status: rendering
+                downloads: []
+                error: null
+                type: "VOICE_GENERATOR"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 2
+  - target: $.paths['/audio.completed'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "audio.completed",
+              "payload": {
+                "id": "cuid-example",
+                "status": "complete",
+                "error": null,
+                "downloads": [
+                  {
+                    "url": "https://docs.magichour.ai/get-started/images/voicegeneratorexample1.mp3",
+                    "expires_at": "2099-01-01T00:00:00.000Z"
+                  }
+                ],
+                "type": "VOICE_GENERATOR",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "credits_charged": 2,
+                "duration_seconds": 3.92
+              }
+            }
+  - target: $.paths['/audio.errored'].post
+    update:
+      x-codeSamples:
+        - lang: JSON
+          label: Payload
+          source: |-
+            {
+              "type": "audio.errored",
+              "payload": {
+                "id": "cuid-example",
+                "status": "error",
+                "error": {
+                  "code": "audio_too_short",
+                  "message": "Your uploaded audio is too short. Please upload a longer clip."
+                },
+                "downloads": [],
+                "type": "VOICE_CLONER",
+                "name": "Example Name",
+                "created_at": "2023-11-07T05:31:56Z",
+                "enabled": true,
+                "credits_charged": 0
+              }
+            }
+      requestBody:
+        content:
+          application/json:
+            example:
+              type: audio.errored
+              payload:
+                id: cuid-example
+                status: error
+                downloads: []
+                error:
+                  code: audio_too_short
+                  message: >-
+                    Your uploaded audio is too short. Please upload a longer clip.
+                type: "VOICE_CLONER"
+                name: "Example Name"
+                created_at: "2023-11-07T05:31:56Z"
+                enabled: true
+                credits_charged: 0
+  # The event can arrive late. Use the project status at delivery time.
+  - target: $.paths.*.post
+    update:
+      x-codeSamples:
+        - lang: Handle in JS
+          label: Handle in JS
+          source: |-
+            // Call after verifying and saving the event.
+            function nextStep({ payload }) {
+              const { id, status, error, downloads } = payload;
+
+              if (status === "error") {
+                return { id, action: "stop", error };
+              }
+              if (status === "canceled") {
+                return { id, action: "stop" };
+              }
+              if (status !== "complete") {
+                return { id, action: "wait" };
+              }
+              if (!downloads.length) {
+                return { id, action: "check" };
+              }
+              return { id, action: "save", downloads };
+            }
