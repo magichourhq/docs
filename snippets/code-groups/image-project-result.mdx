@@ -15,10 +15,13 @@ at the prompt. This step uses no additional generation credits.
     folder=$(mktemp -d ./result.XXXXXXXX)
     name=$(basename "${url%%\?*}")
     name=${name:-output.png}
+    jq -es 'length == 1 and .[0].enabled == true' <<< "$details" >/dev/null
     curl -fsSL --globoff --max-time 120 --output "$folder/$name.part" "$url"
     test -s "$folder/$name.part" || { echo "Empty download. Check this ID again." >&2; exit 1; }
     mv "$folder/$name.part" "$folder/$name"
     printf 'Saved %s/%s\n' "$folder" "$name"
+  else
+    exit 1
   fi
 )
 ```

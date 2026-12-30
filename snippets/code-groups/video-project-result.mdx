@@ -20,10 +20,13 @@ full response, including private download links.
   if url=$(jq -ej 'select(.status == "complete" and .enabled)
       | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
     folder=$(mktemp -d ./video.XXXXXXXX)
+    jq -es 'length == 1 and .[0].enabled == true' <<< "$details" >/dev/null
     curl -fsSL --globoff --max-time 300 --output "$folder/video.part" "$url"
     test -s "$folder/video.part" || { echo "Empty download. Check this ID again." >&2; exit 1; }
     mv "$folder/video.part" "$folder/video.mp4"
     printf 'Saved %s/video.mp4\n' "$folder"
+  else
+    exit 1
   fi
 )
 ```
