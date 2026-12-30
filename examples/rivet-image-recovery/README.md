@@ -11,7 +11,7 @@ npm install @ironclad/rivet-core@1.25.0 @ironclad/rivet-node@1.25.0
 project_id=COMPLETED_IMAGE_PROJECT_ID
 source="magic-hour-${project_id}.source.png"
 output="magic-hour-${project_id}.png"
-mh image download "$project_id" --output "$source" &&
+(umask 077 && mh image download "$project_id" --output "$source") &&
   node recover-image.mjs "$source" "$output"
 ```
 

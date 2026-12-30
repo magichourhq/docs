@@ -11,11 +11,14 @@ at the prompt. This step uses no additional generation credits.
     -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}")
   jq '{status, enabled, credits_charged}
       + (if .status == "error" then {error_code: .error.code} else {} end)' <<< "$details"
-  if url=$(jq -ej 'select(.status == "complete") | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
+  if url=$(jq -ej 'select(.status == "complete" and .enabled) | .downloads[0].url | strings | select(length > 0)' <<< "$details"); then
     folder=$(mktemp -d ./result.XXXXXXXX)
-    curl -fsSL --max-time 120 --remove-on-error --globoff \
-      --output-dir "$folder" --remote-name "$url"
-    printf 'Saved in %s\n' "$folder"
+    name=$(basename "${url%%\?*}")
+    name=${name:-output.png}
+    curl -fsSL --globoff --max-time 120 --output "$folder/$name.part" "$url"
+    test -s "$folder/$name.part" || { echo "Empty download. Check this ID again." >&2; exit 1; }
+    mv "$folder/$name.part" "$folder/$name"
+    printf 'Saved %s/%s\n' "$folder" "$name"
   fi
 )
 ```

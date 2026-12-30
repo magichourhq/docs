@@ -286,10 +286,10 @@ while time.monotonic() < deadline:
         error_code = getattr(err, "code", "unknown")
         error_msg = getattr(err, "message", "Unknown error")
 
-        if error_code == "invalid_file_format":
-            print("❌ Unsupported file format. Check supported formats.")
-        elif error_code == "file_too_large":
-            print("❌ File too large. Reduce file size or upgrade tier.")
+        if error_code in ("invalid_image_file", "invalid_video_file", "invalid_audio_file"):
+            print("❌ Media file could not be processed. Export a valid supported file and upload again.")
+        elif error_code == "invalid_input":
+            print("❌ Invalid input or settings. Check the model's required inputs and limits.")
         else:
             print(f"❌ Error ({error_code}): {error_msg}")
 
@@ -326,11 +326,13 @@ while (Date.now() < deadline) {
 
     // Handle specific error codes
     switch (errorCode) {
-      case "invalid_file_format":
-        console.log("❌ Unsupported file format. Check supported formats.");
+      case "invalid_image_file":
+      case "invalid_video_file":
+      case "invalid_audio_file":
+        console.log("❌ Media file could not be processed. Export a valid supported file and upload again.");
         break;
-      case "file_too_large":
-        console.log("❌ File too large. Reduce file size or upgrade tier.");
+      case "invalid_input":
+        console.log("❌ Invalid input or settings. Check the model's required inputs and limits.");
         break;
       default:
         console.log(`❌ Error (${errorCode}): ${errorMsg}`);
@@ -355,11 +357,12 @@ if (!downloadUrl) {
 
 | Error Code             | Meaning                    | Solution                             |
 | :--------------------- | :------------------------- | :----------------------------------- |
-| `no_source_face` | A face couldn't be detected | Read the message and [check the affected Face Swap input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
-| `invalid_file_format`  | Unsupported file type      | Check supported formats list         |
-| `file_too_large`       | File exceeds size limit    | Compress file or upgrade tier        |
-| `invalid_parameters`   | Invalid request parameters | Check API reference for valid values |
-| `unknown_error`        | Unexpected error           | Contact support with job ID          |
+| `no_source_face`       | A face couldn't be detected                  | Read the message and [check the affected Face Swap input](/integration/project-errors#which-face-swap-input-needs-a-clearer-face). |
+| `invalid_image_file`   | Image file could not be decoded or processed | Export the image as JPEG or PNG and upload again. See [Project Errors](/integration/project-errors#files-and-links). |
+| `invalid_video_file`   | Video file could not be decoded or processed | Verify playback through `end_seconds`, export a fresh MP4 and upload again. |
+| `invalid_audio_file`   | Audio file could not be decoded or processed | Verify the recording, export a fresh MP3 and upload again. |
+| `invalid_input`        | Input or model settings are invalid          | Check the selected model's required inputs and limits in [Project Errors](/integration/project-errors#prompts-settings-and-content). |
+| `unknown_error`        | Unexpected error                             | Contact support with job ID          |
 
 <Note>
   Creation charges credits up front. If generation fails, those credits are refunded. A client-side
@@ -387,6 +390,8 @@ if (!downloadUrl) {
 Adjust polling frequency based on content type:
 
 ```python
+import time
+
 def get_poll_interval(project_type, duration=None):
     """Return appropriate polling interval in seconds"""
 
@@ -435,57 +440,72 @@ def wait_for_completion(client, job_id, timeout_minutes=10):
 
 ### Unit Testing
 
-Test your integration logic without hitting the API:
+Check that your code uses the ID returned by the create call. Save this as `test_image.py`
+and run `python -m unittest test_image.py`. This test uses only the Python standard library.
+It makes no network requests.
 
 ```python
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
+
+
+def generate_image(client, prompt):
+    job = client.v1.ai_image_generator.create(
+        image_count=1,
+        model="z-image-turbo",
+        aspect_ratio="1:1",
+        resolution="640px",
+        style={"prompt": prompt},
+    )
+    return client.v1.image_projects.get(id=job.id)
+
 
 class TestMagicHourIntegration(unittest.TestCase):
+    def test_successful_image_generation(self):
+        client = Mock()
+        create = client.v1.ai_image_generator.create
+        get = client.v1.image_projects.get
+        create.return_value.id = "test123"
+        get.return_value = Mock(id="test123", status="complete")
 
-    @patch('magic_hour.Client')
-    def test_successful_image_generation(self, mock_client):
-        # Mock the API responses
-        mock_create = Mock(return_value=Mock(id="test123", credits_charged=5))
-        mock_status = Mock(return_value=Mock(
-            status="complete",
-            downloads=[Mock(url="https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg")]
-        ))
+        result = generate_image(client, "test prompt")
 
-        mock_client.v1.ai_image_generator.create = mock_create
-        mock_client.v1.image_projects.get = mock_status
-
-        # Test your integration function
-        result = generate_image(mock_client, "test prompt")
-
-        # Verify calls were made
-        mock_create.assert_called_once()
-        mock_status.assert_called_once()
-
-        # Verify result
+        create.assert_called_once()
+        get.assert_called_once_with(id="test123")
         self.assertEqual(result.id, "test123")
+        self.assertEqual(result.status, "complete")
 ```
 
 ### Integration Testing with Mock Server
+
+[Install the Python SDK](/get-started/quick-start#install-the-sdk), save this as `test_mock.py`,
+and run `python test_mock.py` in that environment. The script submits a sample prompt to
+the mock server and prints the project ID and status. It uses no live API key or credits.
 
 ```python
 from magic_hour import Client
 from magic_hour.environment import Environment
 
+
 def test_with_mock_server():
-    client = Client(
-        token="test-key",
-        environment=Environment.MOCK_SERVER
+    client = Client(token="mock", environment=Environment.MOCK_SERVER)
+    result = client.v1.ai_image_generator.create(
+        image_count=1,
+        model="z-image-turbo",
+        aspect_ratio="1:1",
+        resolution="640px",
+        style={"prompt": "Simple test"},
     )
+    assert result.id
+    assert result.credits_charged > 0  # The mock returns sample credit data.
 
-    # Test the full workflow
-    result = client.v1.ai_image_generator.create(...)
-    assert result.id is not None
-    assert result.credits_charged > 0
-
-    # Test status checking
     status = client.v1.image_projects.get(id=result.id)
     assert status.status in ["queued", "rendering", "complete"]
+    print(f"Project {result.id}: {status.status}")
+
+
+if __name__ == "__main__":
+    test_with_mock_server()
 ```
 
 ### Production Testing

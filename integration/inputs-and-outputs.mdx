@@ -260,25 +260,47 @@ in place of `python` for both `upload.py` and `swap.py`.
 <CodeGroup>
 
 ```python Python (upload.py)
+import logging
 import os
+
+import httpx
 from magic_hour import Client
 
 token = os.getenv("MAGIC_HOUR_API_KEY", "").strip()
 if not token:
     raise SystemExit("Set MAGIC_HOUR_API_KEY in this terminal.")
 client = Client(token=token)
-file_path = client.v1.files.upload_file("image.jpg")
+# Keep signed storage URLs out of the terminal, including on older SDKs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+try:
+    file_path = client.v1.files.upload_file("image.jpg")
+except httpx.HTTPStatusError as exc:
+    raise SystemExit(f"Upload failed with HTTP {exc.response.status_code}.") from None
+except httpx.RequestError:
+    raise SystemExit("Upload interrupted. Check your connection.") from None
 print(file_path)
 ```
 
 ```javascript Node.js (upload.mjs)
-import { Client } from "magic-hour";
+import magicHour from "magic-hour";
 
+const { default: Client, ApiError } = magicHour;
 const token = process.env.MAGIC_HOUR_API_KEY;
 if (!token) throw new Error("Set MAGIC_HOUR_API_KEY.");
 const client = new Client({ token });
-const filePath = await client.v1.files.uploadFile("image.jpg");
-console.log(filePath);
+
+try {
+  const filePath = await client.v1.files.uploadFile("image.jpg");
+  console.log(filePath);
+} catch (error) {
+  if (error instanceof ApiError) {
+    throw new Error(`Upload request failed with HTTP ${error.response.status}.`);
+  }
+  if (error.name === "FetchError") {
+    throw new Error("Upload interrupted. Check your connection.");
+  }
+  throw error;
+}
 ```
 
 </CodeGroup>
@@ -344,8 +366,9 @@ print(f"Image project ID: {result.id}")
 ```
 
 ```javascript Node.js (swap.mjs)
-import { Client } from "magic-hour";
+import magicHour from "magic-hour";
 
+const { default: Client, ApiError } = magicHour;
 const filePath = process.argv[2];
 if (!filePath?.startsWith("api-assets/")) {
   throw new Error("Pass the file_path printed by upload.mjs.");
@@ -353,14 +376,22 @@ if (!filePath?.startsWith("api-assets/")) {
 const token = process.env.MAGIC_HOUR_API_KEY;
 if (!token) throw new Error("Set MAGIC_HOUR_API_KEY.");
 const client = new Client({ token });
-const result = await client.v1.faceSwapPhoto.create({
-  assets: {
-    sourceFilePath: filePath,
-    targetFilePath:
-      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
-  },
-});
-console.log("Image project ID:", result.id);
+
+try {
+  const result = await client.v1.faceSwapPhoto.create({
+    assets: {
+      sourceFilePath: filePath,
+      targetFilePath:
+        "https://upload.wikimedia.org/wikipedia/commons/e/ec/Chris_Cassidy_-_Official_NASA_Astronaut_Portrait_in_EMU_%28cropped%29.jpg",
+    },
+  });
+  console.log("Image project ID:", result.id);
+} catch (error) {
+  if (error instanceof ApiError) {
+    throw new Error(`Face Swap request failed with HTTP ${error.response.status}.`);
+  }
+  throw error;
+}
 ```
 
 </CodeGroup>

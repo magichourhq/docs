@@ -237,18 +237,35 @@ creates another paid project. Replacing or reordering rows can make it skip the 
 Keep the source face and `targets.txt` unchanged while you recover an interrupted batch in its
 original folder. Start a different batch in a new folder.
 
-If the log contains a project ID, pass that `PROJECT_ID` to the **companion script**. The batch
-runner ignores this variable. The companion retrieves the same project and saves the photo to
-`OUTPUT_PATH` without creating a new project. Replace every `001` below with the number from
-your log filename. For the first photo, use `000`.
+Set `PROJECT_ID` to the ID in the interrupted item's log. If there's no ID, stop here
+and follow the instructions below to contact support.
 
-```bash
-PROJECT_ID=YOUR_PROJECT_ID OUTPUT_PATH=batch-logs/001.png python3 example.py >> batch-logs/001.log 2>&1
+Run the **companion script** for your language in Bash. The batch runner ignores `PROJECT_ID`.
+Replace `001` with the number from your log filename (`000` for the first photo). These commands
+require a project ID, append to the same log and save the photo without creating another project.
+
+<CodeGroup>
+
+```bash Python
+PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID from the saved log}" OUTPUT_PATH=batch-logs/001.png \
+  python3 example.py >> batch-logs/001.log 2>&1
 ```
 
-Use `node example.mjs` or `bash example.sh` for the other companion scripts. Open the saved photo
-and confirm it matches the target. If the old runner already wrote a marker, reuse it once the photo
-is saved. For an interrupted row without a marker, create one without overwriting an existing one:
+```bash Node.js
+PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID from the saved log}" OUTPUT_PATH=batch-logs/001.png \
+  node example.mjs >> batch-logs/001.log 2>&1
+```
+
+```bash cURL
+PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID from the saved log}" OUTPUT_PATH=batch-logs/001.png \
+  bash example.sh >> batch-logs/001.log 2>&1
+```
+
+</CodeGroup>
+
+Open the saved photo and confirm it matches the target. If the old runner already wrote a marker,
+reuse it once the photo is saved. For an interrupted row without a marker, create one without
+overwriting an existing one:
 
 ```bash
 python3 -c 'from pathlib import Path; Path("batch-logs/001.complete").touch(exist_ok=False)'
