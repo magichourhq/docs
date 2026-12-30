@@ -62,6 +62,10 @@ IFS= read -rs -p "Image URL or file_path: " ad_image &&
 
 Run this once when you’re ready to **spend credits**. Save the returned project `id`.
 
+For the JSON body, replace the image path and spoken line with your own.
+
+<CodeGroup>
+
 ```bash Create the ad
 ad_body=$(jq -n --arg image "${ad_image:?Enter your image first.}" \
   --arg line "${ad_script:?Enter your script first.}" '{
@@ -77,6 +81,20 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-ugc-ad' 
   -H "Content-Type: application/json" \
   --data-binary @- <<< "$ad_body"
 ```
+
+```json JSON body wrap
+{
+  "assets": {
+    "image_file_path": "YOUR_IMAGE_URL_OR_FILE_PATH"
+  },
+  "script": "YOUR_SPOKEN_LINE",
+  "model": "ltx-2.5",
+  "resolution": "480p",
+  "end_seconds": 5
+}
+```
+
+</CodeGroup>
 
 ## Save the result
 

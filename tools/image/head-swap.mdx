@@ -94,6 +94,8 @@ head_swap_key=$(uuidgen) && printf 'Request key: %s\n' "$head_swap_key"
 
 The next request **spends 10 credits**. Run it once in the same terminal.
 
+<CodeGroup>
+
 ```bash Create
 curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/head-swap' \
   -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
@@ -108,6 +110,19 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/head-swap' 
     }
   }'
 ```
+
+```json JSON body wrap
+{
+  "name": "My Head Swap image",
+  "resolution": "640px",
+  "assets": {
+    "body_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/red-jacket-portrait.jpg",
+    "head_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/woman-park.jpg"
+  }
+}
+```
+
+</CodeGroup>
 
 ### Save the result
 

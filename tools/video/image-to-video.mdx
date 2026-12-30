@@ -325,6 +325,8 @@ reveal_request_id=$(uuidgen) && printf 'Request key: %s\n' "$reveal_request_id"
 
 The next command **spends credits**. Save the returned project `id`.
 
+<CodeGroup>
+
 ```bash Create the video
 curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/image-to-video' \
   -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
@@ -345,6 +347,25 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/image-to-vi
     }
   }'
 ```
+
+```json JSON body wrap
+{
+  "name": "Product reveal",
+  "model": "kling-3.0",
+  "resolution": "720p",
+  "end_seconds": 5,
+  "audio": false,
+  "assets": {
+    "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/start.jpg",
+    "end_image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/products/first-last-frame-to-video/product-reveal/end.jpg"
+  },
+  "style": {
+    "prompt": "One continuous, locked-off product shot. The slate-blue box lid lifts straight up slowly to reveal the copper perfume cylinder inside. Hold the final composition for a moment. Keep the box, camera, pedestal, shadows and cream background completely stable. No cuts, camera movement, text, logo, or hands."
+  }
+}
+```
+
+</CodeGroup>
 
 If the API rejected the end frame, check [model, resolution and duration support](#model-selection)
 before trying a corrected request with a new key.

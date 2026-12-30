@@ -67,6 +67,10 @@ IFS= read -rs -p "Video URL or file_path: " upscale_video &&
 
 Run this once when you’re ready to **spend credits**. Save the returned project `id`.
 
+For the JSON body, replace the video path with your own.
+
+<CodeGroup>
+
 ```bash Upscale to 1080p
 upscale_body=$(jq -n --arg video "${upscale_video:?Enter your video first.}" '{
   "assets": {"video_file_path": $video},
@@ -80,6 +84,19 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-video-up
   -H "Content-Type: application/json" \
   --data-binary @- <<< "$upscale_body"
 ```
+
+```json JSON body wrap
+{
+  "assets": {
+    "video_file_path": "YOUR_VIDEO_URL_OR_FILE_PATH"
+  },
+  "start_seconds": 0,
+  "end_seconds": 5,
+  "resolution": "1080p"
+}
+```
+
+</CodeGroup>
 
 ## Save the result
 
