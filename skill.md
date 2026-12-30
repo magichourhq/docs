@@ -9,7 +9,12 @@ description: Connect Magic Hour MCP or plugins, integrate the REST API, estimate
 
 - **Look up API details.** Use the [Markdown index](https://docs.magichour.ai/llms.txt) or the
   [API Docs MCP](https://docs.magichour.ai/integration/api-docs-mcp.md) at `https://docs.magichour.ai/mcp`.
-  Search with `search_magic_hour_api_docs` and [verify fields and paths](https://docs.magichour.ai/integration/api-docs-mcp.md#find-an-exact-field-or-path-with-mcp).
+  If you know the HTTP method and path template, find the exact reference with
+  `query_docs_filesystem_magic_hour_api_docs`. For example, pass
+  `rg -l -F -x 'REST Endpoint GET /v1/account' /api-reference` as the `command`.
+  Keep placeholders such as `{id}` and read the matching page. For natural-language
+  questions or an exact lookup with no match, use `search_magic_hour_api_docs` and
+  [verify fields and paths](https://docs.magichour.ai/integration/api-docs-mcp.md#find-an-exact-field-or-path-with-mcp).
   Keep private data out of public queries.
 - **Use an assistant.** Reuse the Magic Hour connection or
   [choose a client and sign-in method](https://docs.magichour.ai/integration/model-context-protocol.md#connect-a-client)
