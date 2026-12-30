@@ -89,6 +89,8 @@ audio_video_request_id=$(uuidgen) && printf 'Request key: %s\n' "$audio_video_re
 Run this request in the same terminal when you’re ready to **spend credits**.
 Save the returned `id`. If you change the input, use a new key.
 
+<CodeGroup>
+
 ```bash cURL
 curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/audio-to-video' \
   -H "Authorization: Bearer ${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first.}" \
@@ -107,6 +109,23 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/audio-to-vi
     }
   }'
 ```
+
+```json JSON body wrap
+{
+  "name": "Garden story",
+  "start_seconds": 0,
+  "end_seconds": 5,
+  "resolution": "480p",
+  "assets": {
+    "audio_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/speech-6s.mp3"
+  },
+  "style": {
+    "prompt": "A woman in a coat talks warmly to the camera in a sunny garden"
+  }
+}
+```
+
+</CodeGroup>
 
 For your own track, use a [direct file URL or uploaded path](/integration/inputs-and-outputs)
 in `assets.audio_file_path`. To set the first frame, add `assets.image_file_path`.

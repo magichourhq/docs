@@ -213,7 +213,8 @@ For cURL, use Bash with cURL 7.76 or later and `jq` installed, and set `MAGIC_HO
   resolution fields used below. Go and Rust use the manual create/poll/download pattern shown below.
 </Note>
 
-1. **Choose an example tab**, then copy the code from your preferred language tab below.
+1. **Choose an example tab**, then copy the code for your language. To use your own HTTP client,
+   copy just the **JSON body** and skip the steps to save and run a script.
 
 <Tabs>
 
@@ -658,6 +659,18 @@ while (( SECONDS < deadline )); do
 done
 echo "Stopped waiting for project $project_id. Check its status before submitting another job." >&2
 exit 1
+```
+
+```json JSON body wrap
+{
+  "image_count": 1,
+  "model": "z-image-turbo",
+  "aspect_ratio": "16:9",
+  "resolution": "640px",
+  "style": {
+    "prompt": "Epic anime art of wizard casting a cosmic spell in the sky that says \"Magic Hour\""
+  }
+}
 ```
 
 </CodeGroup>
@@ -1113,6 +1126,20 @@ while (( SECONDS < deadline )); do
 done
 echo "Stopped waiting for project $project_id. Check its status before submitting another job." >&2
 exit 1
+```
+
+```json JSON body wrap
+{
+  "name": "Speaker Face Swap",
+  "assets": {
+    "image_file_path": "https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg",
+    "video_file_path": "https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4",
+    "video_source": "file"
+  },
+  "start_seconds": 0,
+  "end_seconds": 2,
+  "resolution": "480p"
+}
 ```
 
 </CodeGroup>

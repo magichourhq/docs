@@ -31,6 +31,10 @@ Run this once. At the prompt, paste the **target** file path or URL, including a
 [Face detection](/api-reference/files/face-detection) takes `target_file_path` for both photos
 and videos. Save the detection ID.
 
+For the JSON body, replace the target path with your own.
+
+<CodeGroup>
+
 ```bash Bash
 unset detection_id result response
 read -r -p "Target file_path or URL: " target &&
@@ -45,6 +49,16 @@ else
   printf '%s\n' "$response" >&2
 fi
 ```
+
+```json JSON body wrap
+{
+  "assets": {
+    "target_file_path": "YOUR_TARGET_URL_OR_FILE_PATH"
+  }
+}
+```
+
+</CodeGroup>
 
 ## Find the person in the previews
 

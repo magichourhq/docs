@@ -62,6 +62,10 @@ IFS= read -rs -p "Video URL or file_path: " dub_video &&
 
 Run this once when you’re ready to **spend credits**. Save the returned project `id`.
 
+For the JSON body, replace the video path with your own.
+
+<CodeGroup>
+
 ```bash Dub the selected sentence
 dub_body=$(jq -n --arg video "${dub_video:?Enter your video first.}" '{
   "assets": {"video_file_path": $video},
@@ -76,6 +80,20 @@ curl -sS --fail-with-body --max-time 60 'https://api.magichour.ai/v1/ai-video-tr
   -H "Content-Type: application/json" \
   --data-binary @- <<< "$dub_body"
 ```
+
+```json JSON body wrap
+{
+  "assets": {
+    "video_file_path": "YOUR_VIDEO_URL_OR_FILE_PATH"
+  },
+  "target_language": "Spanish",
+  "start_seconds": 2,
+  "end_seconds": 7,
+  "resolution": "480p"
+}
+```
+
+</CodeGroup>
 
 ## Save the result
 

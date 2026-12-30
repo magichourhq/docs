@@ -407,7 +407,8 @@ before the first request](/integration/adding-api-to-your-app#safe-retries-with-
 
 ### Manual Upload Process
 
-The examples upload an MP4 video. In Go and Rust, replace `/path/to/file/video.mp4`
+The scripts upload an MP4 video. **JSON body** shows just the request for an upload URL.
+In Go and Rust, replace `/path/to/file/video.mp4`
 with your local file. For Bash, install cURL and jq, set
 `MAGIC_HOUR_API_KEY` and put `video.mp4` in the current directory. For a photo or audio
 recording, [change the filename and media type](#fix-an-unsupported-file-extension).
@@ -554,6 +555,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   # Print the path only after storage accepts the file.
   jq -er '.items[0].file_path | strings | select(length > 0)' <<< "$response"
 )
+```
+
+```json JSON body wrap
+{
+  "items": [
+    {
+      "type": "video",
+      "extension": "mp4"
+    }
+  ]
+}
 ```
 
 </CodeGroup>
