@@ -82,7 +82,8 @@ test("Adobe stable export explicitly captures current page with export intent an
   await host.insertVideo(result);
 });
 test("Canva waits for asset ingestion, discloses generated AI, and retries insertion using cached ref", async () => {
-  let uploads = 0,
+  const uploads: string[] = [];
+  let previewReady = false,
     ingested = false,
     adds = 0;
   const add = async (input: any) => {
@@ -93,11 +94,26 @@ test("Canva waits for asset ingestion, discloses generated AI, and retries inser
   const api: any = {
     features: { isSupported: () => true },
     asset: {
+      getTemporaryUrl: async (input: any) => {
+        assert.equal(previewReady, true);
+        assert.deepEqual(input, { type: "image", ref: "preview" });
+        return { url: "https://canva.example/preview.jpg" };
+      },
       upload: async (input: any) => {
-        uploads++;
+        uploads.push(input.type);
         assert.equal(input.aiDisclosure, "app_generated");
+        if (input.type === "image") {
+          assert.match(input.url, /^data:image\/jpeg/);
+          assert.equal(input.thumbnailUrl, input.url);
+          return {
+            ref: "preview",
+            whenUploaded: async () => {
+              previewReady = true;
+            },
+          };
+        }
         assert.equal(input.url, result.url);
-        assert.match(input.thumbnailImageUrl, /^data:image/);
+        assert.equal(input.thumbnailImageUrl, "https://canva.example/preview.jpg");
         return {
           ref: "native-video-ref",
           whenUploaded: async () => {
@@ -120,7 +136,7 @@ test("Canva waits for asset ingestion, discloses generated AI, and retries inser
   );
   await host.insertVideo(result);
   await host.insertVideo(result);
-  assert.equal(uploads, 1);
+  assert.deepEqual(uploads, ["image", "video"]);
   assert.equal(adds, 2);
 });
 test("Canva uses cursor insertion in a context without point insertion", async () => {
@@ -129,7 +145,10 @@ test("Canva uses cursor insertion in a context without point insertion", async (
   let cursorCalled = false;
   const api: any = {
     features: { isSupported: (f: any) => f !== point },
-    asset: { upload: async () => ({ ref: "r", whenUploaded: async () => {} }) },
+    asset: {
+      upload: async () => ({ ref: "r", whenUploaded: async () => {} }),
+      getTemporaryUrl: async () => ({ url: "https://canva.example/preview.jpg" }),
+    },
     design: {
       selection: { registerOnChange: () => () => {} },
       addElementAtPoint: point,

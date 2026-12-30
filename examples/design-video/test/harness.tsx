@@ -28,6 +28,13 @@ const record = (event: string, data: Record<string, unknown> = {}) =>
   window.__host.events.push({ event, ...data });
 if (platform === "framer") {
   const host = framerHost({
+    getCurrentUser: async () => ({
+      id: "user",
+      apiVersion1Id: "old-user",
+      name: "Test User",
+      initials: "TU",
+    }),
+    getProjectInfo: async () => ({ id: "project", apiVersion1Id: "old-project", name: "Test" }),
     getPluginData: async () => store.load(),
     setPluginData: async (_, id) => store.save(id),
     getImage: async () =>
@@ -91,15 +98,20 @@ if (platform === "framer") {
   const api: any = {
     features: { isSupported: () => true },
     asset: {
-      getTemporaryUrl: async () => ({ url: location.origin + "/source.png" }),
+      getTemporaryUrl: async ({ ref }: { ref: string }) => ({
+        url:
+          ref === "preview" ? "https://canva.example/preview.jpg" : location.origin + "/source.png",
+      }),
       upload: async (input: any) => {
         record("canva.upload", {
+          type: input.type,
           aiDisclosure: input.aiDisclosure,
-          thumbnailIsDataURL: input.thumbnailImageUrl.startsWith("data:image/"),
+          previewIsDataURL: input.url.startsWith("data:image/jpeg"),
+          usesPreview: input.thumbnailImageUrl === "https://canva.example/preview.jpg",
           signedUrlIsHttps: input.url.startsWith("https://"),
         });
         return {
-          ref: "test-canva-video-ref",
+          ref: input.type === "image" ? "preview" : "test-canva-video-ref",
           whenUploaded: async () => {
             record("canva.ingested");
           },
