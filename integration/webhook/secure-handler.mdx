@@ -189,95 +189,85 @@ signed_payload = f"{timestamp}.{payload_string}"
 
 **Algorithm**: HMAC-SHA256 (Hash-based Message Authentication Code with SHA-256)
 
+These examples sign the same test message with `demo-only` so you can compare the results offline.
+Each prints the same 64-character hex string. For a real delivery, pass the signed payload from the
+previous step and your server's `MAGIC_HOUR_WEBHOOK_SECRET` to the function. Never log that signature.
+
 <CodeGroup>
 
 ```python Python
-import hmac
 import hashlib
-import os
+import hmac
 
-# Get your webhook secret from environment variable
-webhook_secret = os.getenv("MAGIC_HOUR_WEBHOOK_SECRET")
 
 def compute_signature(signed_payload: str, secret: str) -> str:
-    """
-    Compute HMAC-SHA256 signature
-
-    Args:
-        signed_payload: The timestamp.payload string
-        secret: Your webhook secret from Magic Hour
-
-    Returns:
-        64-character hexadecimal signature string
-    """
     return hmac.new(
-        secret.encode('utf-8'),      # Convert secret to bytes
-        signed_payload.encode('utf-8'),  # Convert payload to bytes
-        hashlib.sha256                # Use SHA256 hash
-    ).hexdigest()                     # Return as hex string
+        secret.encode("utf-8"), signed_payload.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
 
-# Usage
-expected_signature = compute_signature(signed_payload, webhook_secret)
+
+if __name__ == "__main__":
+    sample = '1729314984.{"type":"test.event","payload":{"test":true}}'
+    print(compute_signature(sample, "demo-only"))
 ```
 
 ```typescript Node.js
-const crypto = require("crypto");
+import { createHmac } from "node:crypto";
 
-function computeSignature(signedPayload: string, webhookSecret: string): string {
-  return crypto.createHmac("sha256", webhookSecret).update(signedPayload, "utf8").digest("hex");
+export function computeSignature(signedPayload: string, webhookSecret: string): string {
+  return createHmac("sha256", webhookSecret).update(signedPayload, "utf8").digest("hex");
 }
 
-// Usage
-const webhookSecret = process.env.MAGIC_HOUR_WEBHOOK_SECRET;
-const signature = computeSignature(signedPayload, webhookSecret);
+const sample = '1729314984.{"type":"test.event","payload":{"test":true}}';
+console.log(computeSignature(sample, "demo-only"));
 ```
 
 ```go Go
 package main
 
 import (
-    "crypto/hmac"
-    "crypto/sha256"
-    "encoding/hex"
-    "os"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 )
 
 func computeSignature(signedPayload, webhookSecret string) string {
-    mac := hmac.New(sha256.New, []byte(webhookSecret))
-    mac.Write([]byte(signedPayload))
-    return hex.EncodeToString(mac.Sum(nil))
+	mac := hmac.New(sha256.New, []byte(webhookSecret))
+	mac.Write([]byte(signedPayload))
+	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// Usage
 func main() {
-    webhookSecret := os.Getenv("MAGIC_HOUR_WEBHOOK_SECRET")
-    signature := computeSignature(signedPayload, webhookSecret)
+	sample := `1729314984.{"type":"test.event","payload":{"test":true}}`
+	fmt.Println(computeSignature(sample, "demo-only"))
 }
 ```
 
 ```rust Rust
-use hmac::{Hmac, Mac};
+use hmac::{digest::KeyInit, Hmac, Mac};
 use sha2::Sha256;
-use std::env;
 
 type HmacSha256 = Hmac<Sha256>;
 
 fn compute_signature(signed_payload: &str, webhook_secret: &str) -> String {
-    let mut mac = HmacSha256::new_from_slice(webhook_secret.as_bytes())
-        .expect("HMAC can take key of any size");
+    let mut mac = <HmacSha256 as KeyInit>::new_from_slice(webhook_secret.as_bytes())
+        .expect("HMAC accepts keys of any length");
     mac.update(signed_payload.as_bytes());
     hex::encode(mac.finalize().into_bytes())
 }
 
-// Usage
 fn main() {
-    let webhook_secret = env::var("MAGIC_HOUR_WEBHOOK_SECRET")
-        .expect("MAGIC_HOUR_WEBHOOK_SECRET must be set");
-    let signature = compute_signature(&signed_payload, &webhook_secret);
+    let sample = r#"1729314984.{"type":"test.event","payload":{"test":true}}"#;
+    println!("{}", compute_signature(sample, "demo-only"));
 }
 ```
 
 </CodeGroup>
+
+Run `python3 example.py`, `node example.ts` (Node.js 22.23.4 or later) or `go run main.go`.
+For Rust, run `cargo new signature`, switch to the `signature` directory and run
+`cargo add hmac sha2 hex`. Replace `src/main.rs` with the example and run `cargo run`.
 
 </Step>
 
@@ -727,19 +717,41 @@ logger.warning("Webhook verification failed", extra={
 ```
 
 ### 4. Rate Limiting
+This FastAPI example checks the signature with the Python SDK and returns HTTP 429 after
+100 requests per minute from the same client IP. Choose a limit that fits your webhook traffic.
 
-Protect against abuse:
+Install the dependencies in a virtual environment.
+
+```bash
+python -m pip install 'magic-hour>=0.105.4' fastapi slowapi uvicorn
+```
+
+Set `MAGIC_HOUR_WEBHOOK_SECRET` and save the handler as `webhook.py`. Run it locally with
+`python -m uvicorn webhook:app --host 127.0.0.1 --port 8000`. Stop any previous example server
+before starting this one.
 
 ```python
+from fastapi import FastAPI, HTTPException, Request
+from magic_hour import webhooks
 from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
+app = FastAPI()
 limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 
 @app.post("/webhook")
-@limiter.limit("100/minute")  # Max 100 webhooks per minute per IP
+@limiter.limit("100/minute")
 async def webhook_handler(request: Request):
-    # ... verification logic
+    try:
+        webhooks.construct_event(await request.body(), request.headers)
+    except webhooks.WebhookVerificationError as exc:
+        raise HTTPException(status_code=401, detail="Invalid webhook") from exc
+
+    return {"success": True}
 ```
 
 ## Troubleshooting
@@ -767,17 +779,22 @@ async def webhook_handler(request: Request):
 
 ### Debug Mode
 
-Log whether the required headers were present and whether the signature matched:
+Call this helper with the signature and timestamp headers, the unchanged body as bytes, and your signing
+secret. It logs the verification result. Use the handler's timestamp check before accepting an event.
 
 ```python
+import hashlib
+import hmac
+
+
 def debug_signature_verification(signature, timestamp, raw_payload, secret):
     if not signature or not timestamp:
         print("Webhook signature or timestamp header missing")
         return False
 
-    signed_payload = f"{timestamp}.{raw_payload.decode('utf-8')}"
-    expected = hmac.new(secret.encode(), signed_payload.encode(), hashlib.sha256).hexdigest()
-    matches = hmac.compare_digest(signature, expected)
+    signed_payload = timestamp.encode("utf-8") + b"." + raw_payload
+    expected = hmac.new(secret.encode("utf-8"), signed_payload, hashlib.sha256).hexdigest()
+    matches = hmac.compare_digest(signature.encode("utf-8"), expected.encode("utf-8"))
     print(f"Webhook signature matched: {matches}")
     return matches
 ```
