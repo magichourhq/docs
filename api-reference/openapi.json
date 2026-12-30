@@ -1764,6 +1764,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/files/upload-urls\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"items\\\":[{\\\"type\\\":\\\"video\\\",\\\"extension\\\":\\\"mp4\\\"},{\\\"type\\\":\\\"audio\\\",\\\"extension\\\":\\\"mp3\\\"}]}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"items\": [\n    {\n      \"type\": \"video\",\n      \"extension\": \"mp4\"\n    },\n    {\n      \"type\": \"audio\",\n      \"extension\": \"mp3\"\n    }\n  ]\n}"
           }
         ]
       }
@@ -2348,6 +2352,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/face-detection\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"confidence_score\\\":0.5,\\\"assets\\\":{\\\"target_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"confidence_score\": 0.5,\n  \"assets\": {\n    \"target_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -3555,6 +3563,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-talking-photo\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Talking Photo video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"audio_file_path\\\":\\\"api-assets/id/1234.mp3\\\"},\\\"style\\\":{\\\"generation_mode\\\":\\\"realistic\\\",\\\"prompt\\\":\\\"A person smiling and speaking naturally to the camera\\\"},\\\"resolution\\\":\\\"480p\\\"}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Talking Photo video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\",\n    \"audio_file_path\": \"api-assets/id/1234.mp3\"\n  },\n  \"style\": {\n    \"generation_mode\": \"realistic\",\n    \"prompt\": \"A person smiling and speaking naturally to the camera\"\n  },\n  \"resolution\": \"480p\"\n}"
           }
         ]
       }
@@ -3862,6 +3874,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-ugc-ad\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/image.jpg\\\"},\\\"script\\\":\\\"Meet your new everyday essential.\\\",\\\"end_seconds\\\":4,\\\"model\\\":\\\"ltx-2.5\\\",\\\"resolution\\\":\\\"480p\\\"}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/image.jpg\"\n  },\n  \"script\": \"Meet your new everyday essential.\",\n  \"end_seconds\": 4,\n  \"model\": \"ltx-2.5\",\n  \"resolution\": \"480p\"\n}"
           }
         ]
       }
@@ -4234,6 +4250,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-video-editor\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Video Editor video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"model\\\":\\\"ltx-2.5\\\",\\\"resolution\\\":\\\"480p\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Change the car color to blue\\\"},\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Video Editor video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"model\": \"ltx-2.5\",\n  \"resolution\": \"480p\",\n  \"style\": {\n    \"prompt\": \"Change the car color to blue\"\n  },\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  }\n}"
           }
         ]
       }
@@ -4603,6 +4623,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-video-translator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Video Translator video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"target_language\\\":\\\"Spanish\\\",\\\"resolution\\\":\\\"480p\\\",\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Video Translator video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"target_language\": \"Spanish\",\n  \"resolution\": \"480p\",\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  }\n}"
           }
         ]
       }
@@ -4912,6 +4936,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-video-upscaler\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Video Upscaler video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"resolution\\\":\\\"1080p\\\",\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Video Upscaler video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"resolution\": \"1080p\",\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  }\n}"
           }
         ]
       }
@@ -5692,6 +5720,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/animation\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Animation video\\\",\\\"fps\\\":12,\\\"end_seconds\\\":5,\\\"height\\\":512,\\\"width\\\":512,\\\"style\\\":{\\\"art_style\\\":\\\"Painterly Illustration\\\",\\\"art_style_custom\\\":\\\"Watercolor painting with soft pastel colors\\\",\\\"camera_effect\\\":\\\"Simple Zoom In\\\",\\\"prompt_type\\\":\\\"custom\\\",\\\"prompt\\\":\\\"Cyberpunk city\\\",\\\"transition_speed\\\":5},\\\"assets\\\":{\\\"audio_source\\\":\\\"file\\\",\\\"audio_file_path\\\":\\\"api-assets/id/1234.mp3\\\",\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Animation video\",\n  \"fps\": 12,\n  \"end_seconds\": 5,\n  \"height\": 512,\n  \"width\": 512,\n  \"style\": {\n    \"art_style\": \"Painterly Illustration\",\n    \"art_style_custom\": \"Watercolor painting with soft pastel colors\",\n    \"camera_effect\": \"Simple Zoom In\",\n    \"prompt_type\": \"custom\",\n    \"prompt\": \"Cyberpunk city\",\n    \"transition_speed\": 5\n  },\n  \"assets\": {\n    \"audio_source\": \"file\",\n    \"audio_file_path\": \"api-assets/id/1234.mp3\",\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -6018,6 +6050,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/audio-to-video\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Audio to Video video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"resolution\\\":\\\"480p\\\",\\\"assets\\\":{\\\"audio_file_path\\\":\\\"api-assets/id/1234.mp3\\\",\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"},\\\"style\\\":{\\\"prompt\\\":\\\"Car driving through a city\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Audio to Video video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"resolution\": \"480p\",\n  \"assets\": {\n    \"audio_file_path\": \"api-assets/id/1234.mp3\",\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  },\n  \"style\": {\n    \"prompt\": \"Car driving through a city\"\n  }\n}"
           }
         ]
       }
@@ -6383,6 +6419,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/auto-subtitle-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Auto Subtitle video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"},\\\"style\\\":{\\\"template\\\":\\\"karaoke\\\",\\\"custom_config\\\":{\\\"font\\\":\\\"Noto Sans\\\",\\\"font_size\\\":24,\\\"font_style\\\":\\\"normal\\\",\\\"text_color\\\":\\\"#FFFFFF\\\",\\\"highlighted_text_color\\\":\\\"#FFD700\\\",\\\"stroke_color\\\":\\\"#000000\\\",\\\"stroke_width\\\":1,\\\"vertical_position\\\":\\\"bottom\\\",\\\"horizontal_position\\\":\\\"center\\\"}}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Auto Subtitle video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  },\n  \"style\": {\n    \"template\": \"karaoke\",\n    \"custom_config\": {\n      \"font\": \"Noto Sans\",\n      \"font_size\": 24,\n      \"font_style\": \"normal\",\n      \"text_color\": \"#FFFFFF\",\n      \"highlighted_text_color\": \"#FFD700\",\n      \"stroke_color\": \"#000000\",\n      \"stroke_width\": 1,\n      \"vertical_position\": \"bottom\",\n      \"horizontal_position\": \"center\"\n    }\n  }\n}"
           }
         ]
       }
@@ -6760,6 +6800,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/character-replace\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Character Replace video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"model\\\":\\\"wan-animate\\\",\\\"resolution\\\":\\\"480p\\\",\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\",\\\"image_file_path\\\":\\\"api-assets/id/5678.png\\\"},\\\"style\\\":{\\\"mode\\\":\\\"replace\\\",\\\"selection_mode\\\":\\\"auto\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Character Replace video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"model\": \"wan-animate\",\n  \"resolution\": \"480p\",\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\",\n    \"image_file_path\": \"api-assets/id/5678.png\"\n  },\n  \"style\": {\n    \"mode\": \"replace\",\n    \"selection_mode\": \"auto\"\n  }\n}"
           }
         ]
       }
@@ -7139,6 +7183,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/face-swap\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Face Swap video\\\",\\\"resolution\\\":\\\"480p\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"style\\\":{\\\"version\\\":\\\"default\\\"},\\\"assets\\\":{\\\"face_swap_mode\\\":\\\"all-faces\\\",\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"video_source\\\":\\\"file\\\",\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Face Swap video\",\n  \"resolution\": \"480p\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"style\": {\n    \"version\": \"default\"\n  },\n  \"assets\": {\n    \"face_swap_mode\": \"all-faces\",\n    \"image_file_path\": \"api-assets/id/1234.png\",\n    \"video_source\": \"file\",\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  }\n}"
           }
         ]
       }
@@ -7498,6 +7546,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/image-to-video\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Image to Video video\\\",\\\"end_seconds\\\":5,\\\"model\\\":\\\"ltx-2.5\\\",\\\"resolution\\\":\\\"480p\\\",\\\"audio\\\":true,\\\"style\\\":{\\\"prompt\\\":\\\"a dog running\\\"},\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"end_image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Image to Video video\",\n  \"end_seconds\": 5,\n  \"model\": \"ltx-2.5\",\n  \"resolution\": \"480p\",\n  \"audio\": true,\n  \"style\": {\n    \"prompt\": \"a dog running\"\n  },\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\",\n    \"end_image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -7847,6 +7899,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/lip-sync\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Lip Sync video\\\",\\\"resolution\\\":\\\"480p\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"max_fps_limit\\\":12,\\\"assets\\\":{\\\"audio_file_path\\\":\\\"api-assets/id/1234.mp3\\\",\\\"video_source\\\":\\\"file\\\",\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"},\\\"style\\\":{\\\"generation_mode\\\":\\\"lite\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Lip Sync video\",\n  \"resolution\": \"480p\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"max_fps_limit\": 12,\n  \"assets\": {\n    \"audio_file_path\": \"api-assets/id/1234.mp3\",\n    \"video_source\": \"file\",\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  },\n  \"style\": {\n    \"generation_mode\": \"lite\"\n  }\n}"
           }
         ]
       }
@@ -8226,6 +8282,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/text-to-video\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"end_seconds\\\":5,\\\"aspect_ratio\\\":\\\"16:9\\\",\\\"model\\\":\\\"ltx-2.5\\\",\\\"resolution\\\":\\\"480p\\\",\\\"style\\\":{\\\"prompt\\\":\\\"a dog running\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"end_seconds\": 5,\n  \"aspect_ratio\": \"16:9\",\n  \"model\": \"ltx-2.5\",\n  \"resolution\": \"480p\",\n  \"style\": {\n    \"prompt\": \"a dog running\"\n  }\n}"
           }
         ]
       }
@@ -9046,6 +9106,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/video-to-video\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Video to Video video\\\",\\\"start_seconds\\\":0,\\\"end_seconds\\\":5,\\\"height\\\":704,\\\"fps\\\":30,\\\"width\\\":1024,\\\"fps_resolution\\\":\\\"HALF\\\",\\\"style\\\":{\\\"art_style\\\":\\\"3D Render\\\",\\\"version\\\":\\\"default\\\",\\\"prompt_type\\\":\\\"default\\\",\\\"prompt\\\":\\\"A cinematic scene with warm lighting\\\",\\\"model\\\":\\\"default\\\"},\\\"assets\\\":{\\\"video_source\\\":\\\"file\\\",\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Video to Video video\",\n  \"start_seconds\": 0,\n  \"end_seconds\": 5,\n  \"height\": 704,\n  \"fps\": 30,\n  \"width\": 1024,\n  \"fps_resolution\": \"HALF\",\n  \"style\": {\n    \"art_style\": \"3D Render\",\n    \"version\": \"default\",\n    \"prompt_type\": \"default\",\n    \"prompt\": \"A cinematic scene with warm lighting\",\n    \"model\": \"default\"\n  },\n  \"assets\": {\n    \"video_source\": \"file\",\n    \"video_file_path\": \"api-assets/id/1234.mp4\"\n  }\n}"
           }
         ]
       }
@@ -9871,6 +9935,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-clothes-changer\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Clothes Changer image\\\",\\\"assets\\\":{\\\"person_file_path\\\":\\\"api-assets/id/model.png\\\",\\\"garment_file_path\\\":\\\"api-assets/id/outfit.png\\\",\\\"garment_type\\\":\\\"entire_outfit\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Clothes Changer image\",\n  \"assets\": {\n    \"person_file_path\": \"api-assets/id/model.png\",\n    \"garment_file_path\": \"api-assets/id/outfit.png\",\n    \"garment_type\": \"entire_outfit\"\n  }\n}"
           }
         ]
       }
@@ -10297,6 +10365,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-face-editor\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Face Editor image\\\",\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"},\\\"style\\\":{\\\"enhance_face\\\":false,\\\"eyebrow_direction\\\":0,\\\"eye_gaze_horizontal\\\":0,\\\"eye_gaze_vertical\\\":0,\\\"eye_open_ratio\\\":0,\\\"lip_open_ratio\\\":0,\\\"head_roll\\\":0,\\\"mouth_grim\\\":0,\\\"mouth_pout\\\":0,\\\"mouth_purse\\\":0,\\\"mouth_smile\\\":0,\\\"mouth_position_horizontal\\\":0,\\\"mouth_position_vertical\\\":0,\\\"head_pitch\\\":0,\\\"head_yaw\\\":0}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Face Editor image\",\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  },\n  \"style\": {\n    \"enhance_face\": false,\n    \"eyebrow_direction\": 0,\n    \"eye_gaze_horizontal\": 0,\n    \"eye_gaze_vertical\": 0,\n    \"eye_open_ratio\": 0,\n    \"lip_open_ratio\": 0,\n    \"head_roll\": 0,\n    \"mouth_grim\": 0,\n    \"mouth_pout\": 0,\n    \"mouth_purse\": 0,\n    \"mouth_smile\": 0,\n    \"mouth_position_horizontal\": 0,\n    \"mouth_position_vertical\": 0,\n    \"head_pitch\": 0,\n    \"head_yaw\": 0\n  }\n}"
           }
         ]
       }
@@ -10592,6 +10664,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-gif-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My AI GIF gif\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Cute dancing cat, pixel art\\\"},\\\"output_format\\\":\\\"gif\\\"}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My AI GIF gif\",\n  \"style\": {\n    \"prompt\": \"Cute dancing cat, pixel art\"\n  },\n  \"output_format\": \"gif\"\n}"
           }
         ]
       }
@@ -10943,6 +11019,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-image-editor\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My AI Image Editor image\\\",\\\"image_count\\\":1,\\\"model\\\":\\\"flux-2-klein\\\",\\\"aspect_ratio\\\":\\\"1:1\\\",\\\"resolution\\\":\\\"640px\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Give me sunglasses\\\"},\\\"assets\\\":{\\\"image_file_paths\\\":[\\\"api-assets/id/1234.png\\\",\\\"saved-items/id/item-id/collage-3c1b71cc-4a48-44f9-9230-a2870083ea12.jpg\\\"]}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My AI Image Editor image\",\n  \"image_count\": 1,\n  \"model\": \"flux-2-klein\",\n  \"aspect_ratio\": \"1:1\",\n  \"resolution\": \"640px\",\n  \"style\": {\n    \"prompt\": \"Give me sunglasses\"\n  },\n  \"assets\": {\n    \"image_file_paths\": [\n      \"api-assets/id/1234.png\",\n      \"saved-items/id/item-id/collage-3c1b71cc-4a48-44f9-9230-a2870083ea12.jpg\"\n    ]\n  }\n}"
           }
         ]
       }
@@ -11241,6 +11321,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-headshot-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My AI Headshot image\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Professional studio headshot with soft lighting and a neutral background\\\"},\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My AI Headshot image\",\n  \"style\": {\n    \"prompt\": \"Professional studio headshot with soft lighting and a neutral background\"\n  },\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -11619,6 +11703,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-image-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My AI Image image\\\",\\\"image_count\\\":1,\\\"model\\\":\\\"z-image-turbo\\\",\\\"aspect_ratio\\\":\\\"1:1\\\",\\\"resolution\\\":\\\"640px\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Cool image\\\",\\\"tool\\\":\\\"ai-anime-generator\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My AI Image image\",\n  \"image_count\": 1,\n  \"model\": \"z-image-turbo\",\n  \"aspect_ratio\": \"1:1\",\n  \"resolution\": \"640px\",\n  \"style\": {\n    \"prompt\": \"Cool image\",\n    \"tool\": \"ai-anime-generator\"\n  }\n}"
           }
         ]
       }
@@ -11933,6 +12021,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-image-upscaler\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Image Upscaler image\\\",\\\"scale_factor\\\":2,\\\"style\\\":{\\\"mode\\\":\\\"preserve\\\"},\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Image Upscaler image\",\n  \"scale_factor\": 2,\n  \"style\": {\n    \"mode\": \"preserve\"\n  },\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -12334,6 +12426,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-meme-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Funny Meme\\\",\\\"style\\\":{\\\"topic\\\":\\\"When the code finally works\\\",\\\"template\\\":\\\"Drake Hotline Bling\\\",\\\"searchWeb\\\":false}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Funny Meme\",\n  \"style\": {\n    \"topic\": \"When the code finally works\",\n    \"template\": \"Drake Hotline Bling\",\n    \"searchWeb\": false\n  }\n}"
           }
         ]
       }
@@ -12625,6 +12721,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-qr-code-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My QR Code image\\\",\\\"content\\\":\\\"https://magichour.ai\\\",\\\"style\\\":{\\\"art_style\\\":\\\"Watercolor\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My QR Code image\",\n  \"content\": \"https://magichour.ai\",\n  \"style\": {\n    \"art_style\": \"Watercolor\"\n  }\n}"
           }
         ]
       }
@@ -12925,6 +13025,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/body-swap\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Body Swap image\\\",\\\"resolution\\\":\\\"640px\\\",\\\"assets\\\":{\\\"person_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"scene_file_path\\\":\\\"api-assets/id/5678.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Body Swap image\",\n  \"resolution\": \"640px\",\n  \"assets\": {\n    \"person_file_path\": \"api-assets/id/1234.png\",\n    \"scene_file_path\": \"api-assets/id/5678.png\"\n  }\n}"
           }
         ]
       }
@@ -13264,6 +13368,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/face-swap-photo\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Face Swap image\\\",\\\"resolution\\\":\\\"640px\\\",\\\"assets\\\":{\\\"face_swap_mode\\\":\\\"all-faces\\\",\\\"source_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"target_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Face Swap image\",\n  \"resolution\": \"640px\",\n  \"assets\": {\n    \"face_swap_mode\": \"all-faces\",\n    \"source_file_path\": \"api-assets/id/1234.png\",\n    \"target_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -13564,6 +13672,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/head-swap\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Head Swap image\\\",\\\"resolution\\\":\\\"640px\\\",\\\"assets\\\":{\\\"body_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"head_file_path\\\":\\\"api-assets/id/5678.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Head Swap image\",\n  \"resolution\": \"640px\",\n  \"assets\": {\n    \"body_file_path\": \"api-assets/id/1234.png\",\n    \"head_file_path\": \"api-assets/id/5678.png\"\n  }\n}"
           }
         ]
       }
@@ -13856,6 +13968,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/image-background-remover\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Background Remover image\\\",\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\",\\\"background_image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Background Remover image\",\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\",\n    \"background_image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -14144,6 +14260,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/photo-colorizer\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Photo Colorizer image\\\",\\\"assets\\\":{\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Photo Colorizer image\",\n  \"assets\": {\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ]
       }
@@ -14975,6 +15095,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-music-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Music Generator audio\\\",\\\"duration\\\":120,\\\"style\\\":{\\\"prompt\\\":\\\"Dreamy synthwave with warm bass and soft vocals\\\",\\\"instrumental\\\":false,\\\"lyrics\\\":\\\"City lights are fading...\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Music Generator audio\",\n  \"duration\": 120,\n  \"style\": {\n    \"prompt\": \"Dreamy synthwave with warm bass and soft vocals\",\n    \"instrumental\": false,\n    \"lyrics\": \"City lights are fading...\"\n  }\n}"
           }
         ]
       }
@@ -15374,6 +15498,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-voice-cloner\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Voice Cloner audio\\\",\\\"assets\\\":{\\\"audio_file_path\\\":\\\"api-assets/id/1234.mp3\\\"},\\\"style\\\":{\\\"language\\\":\\\"spanish\\\",\\\"speed\\\":1.15,\\\"prompt\\\":\\\"Hello, this is my cloned voice.\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Voice Cloner audio\",\n  \"assets\": {\n    \"audio_file_path\": \"api-assets/id/1234.mp3\"\n  },\n  \"style\": {\n    \"language\": \"spanish\",\n    \"speed\": 1.15,\n    \"prompt\": \"Hello, this is my cloned voice.\"\n  }\n}"
           }
         ]
       }
@@ -17516,6 +17644,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/ai-voice-generator\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Voice Generator audio\\\",\\\"style\\\":{\\\"prompt\\\":\\\"Hello, how are you?\\\",\\\"voice_name\\\":\\\"Elon Musk\\\",\\\"language\\\":\\\"spanish\\\",\\\"speed\\\":1.15}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Voice Generator audio\",\n  \"style\": {\n    \"prompt\": \"Hello, how are you?\",\n    \"voice_name\": \"Elon Musk\",\n    \"language\": \"spanish\",\n    \"speed\": 1.15\n  }\n}"
           }
         ]
       }
