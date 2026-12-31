@@ -226,7 +226,14 @@ in Node.js) to select a complete phrase within the recording.
 
 ## Pricing
 
-Talking Photo pricing depends on generation mode and output duration, `end_seconds` minus `start_seconds`. See the [per-mode credit rates](/api-reference/models#duration-based-endpoints). The create response reports estimated `credits_charged`; read the completed job for the final amount.
+Talking Photo pricing depends on generation mode, `resolution`, and output duration (`end_seconds` minus `start_seconds`) at 24 fps. See [duration-based endpoints](/api-reference/models#duration-based-endpoints) for all video tools.
+
+| `resolution` | `prompted` per second | `realistic` per second | Plan requirement |
+| --- | ---: | ---: | --- |
+| `480p` | 24 credits | 48 credits | All tiers |
+| `720p` | 48 credits | 72 credits | Paid subscription, qualifying credit pack, or Auto Reload |
+
+For example, a 10-second `480p` clip costs **240 credits** in `prompted` mode or **480 credits** in `realistic` mode. On the [\$19/month Creator plan](/billing/subscription-pricing) (12,000 credits/month), that is about **\$0.38** (`prompted`) or **\$0.76** (`realistic`) per 10 seconds (\$0.24 / \$0.48 on annual Creator, or \$0.60 / \$1.20 on a one-time \$10 / 4,000-credit pack). The create response reports estimated `credits_charged`; read the completed job for the final amount.
 
 ## Resolution Limits
 
