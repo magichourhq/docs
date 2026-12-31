@@ -271,12 +271,16 @@ An HTTP 422 response rejects the request before you get a video ID.
 
 ## Pricing
 
-The same two seconds at 720p estimate **192 credits** with Wan Animate. A 15-second
-clip at 720p estimates **1,440 credits**. Use a source long enough for the range you
-request. Match the model, resolution and time range in the estimate and the paid request.
+Character Replace bills by `model`, `resolution`, and rendered clip duration (`replace` mode rates below; in `animate` mode, `kling-3.0` is 100 credits/s at 720p).
 
-The create response reports an estimate. Read `credits_charged` on the completed project
-for the final cost based on rendered frames. See [rates by model and resolution](/api-reference/models#character-replace).
+| `model` | 480p / sec | 720p / sec | 1080p / sec | 10s at 720p (Creator annual / \$10 US pack) |
+| :------ | ---------: | ---------: | ----------: | -----------------------------------------: |
+| `wan-animate` | 48 | 96 | — | 960 credits (\$0.96 / \$2.40) |
+| `minimax-h3` | 48 | 96 | 144 | 960 credits (\$0.96 / \$2.40) |
+| `kling-3.0` | — | 108 | 148 | 1,080 credits (\$1.08 / \$2.70) |
+| `kling-4.0` | — | 100 | 148 | 1,000 credits (\$1.00 / \$2.50) |
+
+For example, two seconds at 720p estimate **192 credits** with `wan-animate`, and 15 seconds at 720p estimate **1,440 credits** (\$1.44 on annual Creator or \$3.60 on a \$10 US credit pack). Match the model, resolution, and time range in the estimate and the paid request. Read `credits_charged` on the completed project for the final cost based on rendered frames. See [rates by model and resolution](/api-reference/models#character-replace).
 
 ## API Reference
 
