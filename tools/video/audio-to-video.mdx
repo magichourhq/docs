@@ -139,7 +139,15 @@ import VideoProjectResult from "/snippets/code-groups/video-project-result.mdx";
 
 ## Pricing
 
-Credits are charged for frames that render. The create response provides an estimate, and the completed job reports the final total in `credits_charged`. See [Billing](/billing/overview) for current rates.
+Audio to Video bills by `resolution` and output duration (`end_seconds` minus `start_seconds`). See [duration-based endpoints](/api-reference/models#duration-based-endpoints) and [Billing](/billing/overview) for all rates.
+
+| `resolution` | Credits / second | 10-second clip | Creator annual (10s) | \$10 US pack (10s) |
+| :----------- | ---------------: | -------------: | -------------------: | -----------------: |
+| `480p` | 24 | 240 credits | \$0.24 | \$0.60 |
+| `720p` | 48 | 480 credits | \$0.48 | \$1.20 |
+| `1080p` | 72 | 720 credits | \$0.72 | \$1.80 |
+
+The create response provides an estimate, and the completed job reports the final total in `credits_charged`.
 
 ## API Reference
 
