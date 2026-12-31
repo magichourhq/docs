@@ -365,6 +365,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/account/checkout\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"type\\\":\\\"credit_pack\\\",\\\"pack_count\\\":3,\\\"credit_shortfall\\\":150}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"type\": \"credit_pack\",\n  \"pack_count\": 3,\n  \"credit_shortfall\": 150\n}"
           }
         ],
         "x-excluded": true
@@ -5240,6 +5244,10 @@
           {
             "lang": "java",
             "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\n\npublic class Main {\n  public static void main(String[] args) throws Exception {\n    HttpRequest request = HttpRequest.newBuilder()\n        .uri(URI.create(\"https://api.magichour.ai/v1/video-import\"))\n        .header(\"accept\", \"application/json\")\n        .header(\"content-type\", \"application/json\")\n        .header(\"authorization\", \"Bearer \" + System.getenv(\"MAGIC_HOUR_API_KEY\"))\n        .method(\"POST\", HttpRequest.BodyPublishers.ofString(\"{\\\"name\\\":\\\"My Video Import video\\\",\\\"end_seconds\\\":5,\\\"assets\\\":{\\\"video_file_path\\\":\\\"api-assets/id/1234.mp4\\\",\\\"image_file_path\\\":\\\"api-assets/id/1234.png\\\"}}\"))\n        .build();\n    HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());\n    System.out.println(response.body());\n  }\n}"
+          },
+          {
+            "lang": "json",
+            "source": "{\n  \"name\": \"My Video Import video\",\n  \"end_seconds\": 5,\n  \"assets\": {\n    \"video_file_path\": \"api-assets/id/1234.mp4\",\n    \"image_file_path\": \"api-assets/id/1234.png\"\n  }\n}"
           }
         ],
         "x-excluded": true
