@@ -39,6 +39,13 @@ provider's direct API when you need a specific model version, setting, or servic
 the unified API does not expose. Check the endpoint references for those requirements, then run
 the same job through both and compare the cost and time per accepted output.
 
+| Factor | Unified media API (Magic Hour) | Direct model provider APIs |
+| :----- | :----------------------------- | :------------------------- |
+| **Authentication and SDKs** | One API key and one SDK (`magic-hour` in Node.js, `magic_hour` in Python, Go, or Rust) across video, image, audio, lip sync, talking photo, and face swap | Separate keys, SDKs, polling shapes, and webhook verifiers for each vendor |
+| **Model switching** | Swap `model` (such as `ltx-2.5`, `minimax-h3`, `wan-2.2`, `kling-3.0`, `veo3.1`, `seedance-2.5`) on the same endpoint | Rewrite integration code and payload schemas per vendor |
+| **Billing and credits** | One non-expiring credit balance (\$10 US pack or annual plans from \$144/year) shared across all models and tools | Separate billing accounts, minimums, and unused balances per vendor |
+| **When to prefer direct** | Multi-tool creative pipelines, fast model comparisons, or teams minimizing integration upkeep | Exclusive day-zero model flags, custom vendor SLAs, or single-model workloads with negotiated direct volume discounts |
+
 ## Example: budget a five-second product clip
 
 For one product photo, the [starter recipe](/get-started/starter-recipes)
