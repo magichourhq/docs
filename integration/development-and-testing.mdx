@@ -246,6 +246,8 @@ There is no project ID to poll.
 - For **`insufficient_credits`**, compare `credits_required` with `credits_available` when present.
   If `next_action.type` is `check_balance`, wait for Auto Reload. Before retrying,
   [check the balance on the same account](/api-reference/account/get-account-details).
+  For Text-to-Video and Image-to-Video, if the rejection includes `model` and `resolution`, send both
+  when you retry. Buying credits can change your defaults and the price.
   For a smaller request, [estimate image credits](/api-reference/image-projects/estimate-image-credits)
   or [estimate video credits](/api-reference/video-projects/estimate-video-credits) with the proposed
   settings before submitting. A quote does not verify access or reserve credits.

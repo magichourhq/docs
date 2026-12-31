@@ -108,7 +108,9 @@ If a request is rejected for insufficient credits, call
 [`GET /v1/account`](/api-reference/account/get-account-details). While `auto_reload.status` is
 `auto_reload_pending`, check again shortly. Resubmit the request once `credits` covers its cost: the
 rejection's `credits_required`, or a [credit estimate](#run-a-credit-estimate) for the same request
-if the rejection omits it. If the balance is still short and no reload is pending, wait a few
+if the rejection omits it. For Text-to-Video and Image-to-Video, the rejection can also return
+`model` and `resolution`. Send both when you resubmit, because buying credits can change your
+defaults and the price. If the balance is still short and no reload is pending, wait a few
 seconds and check again before you buy credits or lower the request cost.
 
 Two statuses mean Auto Reload is blocked until you act:
