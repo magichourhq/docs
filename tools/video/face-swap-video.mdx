@@ -347,15 +347,15 @@ before submitting anything else.
 ## Pricing
 
 The API rounds the selected duration up to a whole second and charges for the
-[resolution you request](/api-reference/models#duration-based-endpoints). Frame rate does
-not change the price.
+[resolution you request](/api-reference/models#duration-based-endpoints). Frame rate and
+number of swapped faces do not change the price.
 
-| `resolution` | Credits per started second | 10 seconds |
-| --- | ---: | ---: |
-| `480p` (default) | 25 | 250 |
-| `720p` | 30 | 300 |
-| `1080p` | 35 | 350 |
-| `4k` | 40 | 400 |
+| `resolution` | Credits / sec | 10 seconds | 60 seconds | Creator annual (60s) | \$10 US pack (60s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `480p` (default) | 25 | 250 | 1,500 | \$1.50 | \$3.75 |
+| `720p` | 30 | 300 | 1,800 | \$1.80 | \$4.50 |
+| `1080p` | 35 | 350 | 2,100 | \$2.10 | \$5.25 |
+| `4k` | 40 | 400 | 2,400 | \$2.40 | \$6.00 |
 
 [Estimate video credits](/api-reference/video-projects/estimate-video-credits) with
 `tool=face-swap` and the same `start_seconds`, `end_seconds` and `resolution` you plan to submit.
