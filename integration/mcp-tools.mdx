@@ -262,10 +262,30 @@ more time. Listen through the transition to check the voice and background sound
 
 ### Add a logo from an image project
 
-In `add_picture_to_video`, set `id` to the video project ID and `image_id` to the image project ID.
-If the image project has multiple outputs, `output_index: 1` selects the first.
-Use `start_seconds` and `end_seconds` to limit when the logo appears. Omit both to
-show it throughout the video.
+In [Claude](/integration/model-context-protocol#claude), use the full Magic Hour MCP server
+and two completed projects on the connected account. Use the video project ID for `id`
+and the [logo's image project ID](/integration/model-context-protocol#find-an-image-or-audio-project-id)
+for `image_id`. An upload path won't work as an image project ID. If you only have a PNG,
+you can [attach it in ChatGPT](/integration/mcp-files#add-a-logo-to-a-finished-video-in-chatgpt).
+
+For a ten-second clip, ask Claude to call `add_picture_to_video` with these inputs to show
+the logo in the top right for the last two seconds. Replace both IDs.
+
+```json wrap
+{
+  "id": "VIDEO_ID",
+  "image_id": "LOGO_IMAGE_ID",
+  "output_index": 1,
+  "place": "top_right",
+  "size": 0.15,
+  "start_seconds": 8,
+  "end_seconds": 10
+}
+```
+
+`output_index: 1` selects the first image. Omit both times to show the logo throughout.
+Pass the **new** video ID to `wait_for_video_project` and [download the result](/integration/model-context-protocol#refresh-a-download-link).
+The edit leaves both originals intact and uses no Magic Hour credits.
 
 ## When MCP reports insufficient credits
 
