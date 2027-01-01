@@ -75,16 +75,28 @@ Use the [API evaluation scorecard](/integration/evaluating-media-apis) to calcul
 - **Time to usable output:** submission through download and review, with operator time recorded
   separately.
 
-A 30-second clip at 480p costs **870 credits** (**$0.87** on annual Creator at $0.001/credit; **$2.18** on a one-time $10 / 4,000-credit US pack) in Standard or **1,500 credits** (**$1.50** Creator annual; **$3.75** US base pack) in Pro.
-That duration requires a paid plan, a qualifying credit pack purchase or a successful Auto Reload.
-If you keep two of three charged Standard renders, the cost per accepted clip is
-**1,305 credits** (3 × 870 ÷ 2, or **$1.31** Creator annual / **$3.26** US base pack).
+### How many 30-second clips fit in a \$10 pack?
 
-For Magic Hour, record the project's `credits_charged` and convert credits using your own billing
-arrangement (in the U.S., a one-time $10 credit pack provides 4,000 credits at $0.0025/credit, and
-the yearly Creator plan is $144 upfront for 144,000 credits at $0.001/credit if you use every
-credit). Do not compare one provider's credit count directly with another provider's dollar price or
-treat a mock response as a quality benchmark.
+At 480p, one US \$10 pack covers **five Lite, four Standard or two Pro** Lip Sync API
+renders if you start with all 4,000 credits. The 30-second example requires a paid plan,
+a qualifying credit pack purchase or a successful Auto Reload. On Free without a qualifying
+purchase, [Lite and Standard stop at 10 seconds](/tools/video/lip-sync#pricing).
+
+| API mode | Credits per 30s | Annual Creator | \$10 US pack | Credits left in pack |
+| --- | ---: | ---: | ---: | ---: |
+| `lite` | 750 | \$0.75 | \$1.88 | 250 after five |
+| `standard` | 870 | \$0.87 | \$2.18 | 520 after four |
+| `pro` | 1,500 | \$1.50 | \$3.75 | 1,000 after two |
+
+The dollar amounts are the cost per render at [US billing rates](/billing/overview).
+Annual Creator costs \$144 upfront for 144,000 credits (\$0.001 each if fully used).
+The one-time pack costs \$0.0025 per credit.
+
+For a recurring order, total the actual `credits_charged` across all versions. If you keep
+two of three charged Standard renders, each finished clip costs **1,305 credits**
+(3 × 870 ÷ 2), or **\$1.31** on annual Creator and **\$3.26** from the pack.
+Compare providers in the same currency per finished clip. Use the actual downloads
+to judge quality.
 
 ## Deliver and repeat safely
 
