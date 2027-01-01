@@ -224,6 +224,15 @@ in Node.js) to select a complete phrase within the recording.
 | `invalid_audio_path` | Check the [direct URL](/integration/inputs-and-outputs#url-requirements) or the completed upload's `file_path`. If a signed link expired, look up the same audio project for a fresh one. |
 | `invalid_audio_file` | Play the original through the end. If Magic Hour can't decode it, export a fresh MP3, upload it and use the new path. Renaming the extension won't convert the file. |
 
+## Add a logo after rendering
+
+The Talking Photo request takes a portrait and audio. It has no logo field.
+Keep the finished video ID and add your logo with Magic Hour MCP using
+[a PNG attached in ChatGPT](/integration/mcp-files#add-a-logo-to-a-finished-video-in-chatgpt)
+or [an image project in Claude](/integration/mcp-tools#add-a-logo-from-an-image-project).
+The overlay saves a new video without spending credits or animating the portrait again.
+For a REST-only workflow, download the MP4 and overlay the logo in your own editor.
+
 ## Pricing
 
 Talking Photo pricing depends on generation mode, `resolution`, and output duration (`end_seconds` minus `start_seconds`) at 24 fps. See [duration-based endpoints](/api-reference/models#duration-based-endpoints) for all video tools.

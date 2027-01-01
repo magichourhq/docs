@@ -43,6 +43,23 @@ Use the file picker again if the assistant says it can no longer read the attach
 For a larger file, export a smaller copy or [upload through the API](/integration/inputs-and-outputs#upload-process).
 Pasting a filename, a local path or a file ID into a prompt won't transfer the file.
 
+### Add a logo to a finished video in ChatGPT
+
+Attach your original logo as a transparent PNG (up to 20 MiB). If the video is already in
+Magic Hour, replace `VIDEO_ID` with its completed project ID. You can use the ID from a
+[Talking Photo](/tools/video/talking-photo#add-a-logo-after-rendering) without uploading the video again.
+
+```text wrap
+Use Magic Hour add_picture_to_video on video project VIDEO_ID. Put the attached
+PNG in the top right at size 0.15 for the entire clip. Keep the original logo.
+Wait for the new project and give me its download link. Don't generate a new scene.
+```
+
+If you only have the MP4, attach it too (up to 200 MiB) and say “use the attached video”
+instead of giving an ID. ChatGPT passes the attachments as `image` and `video`.
+The edit costs no Magic Hour credits and saves a separate video. Check the first and
+last frames for overlap with faces or captions.
+
 ### Edit multiple photos in ChatGPT
 
 Say which photo to edit and what to take from each reference. For example, attach a
