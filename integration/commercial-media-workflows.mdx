@@ -32,19 +32,36 @@ For developer tooling, begin with [API authentication](/get-started/authenticati
 
 ## Product ads: preserve what must be exact
 
-Use image editing to prepare a source asset, then image-to-video to experiment with motion. Check
-each output against the original product: packaging, proportions and labels can change during
-generation. Add exact prices and legal copy in your editor. To keep the original logo,
+Start with a clear product photo and [animate it once](/get-started/starter-recipes).
+Check the packaging, proportions and label against the photo before using the clip in an ad.
+Add exact prices and legal copy in your editor. To keep the original logo,
 overlay it on the finished clip with [a PNG in ChatGPT](/integration/mcp-files#add-a-logo-to-a-finished-video-in-chatgpt)
 or [a timed logo in Claude](/integration/mcp-tools#add-a-logo-from-an-image-project).
 
-Start with the [product-video starter recipe](/get-started/starter-recipes). Review one short output
-before scaling to a catalog. A completed job is not automatically an accepted ad.
+### Make three ad variations from one product photo
+
+To test three headlines, keep the footage identical. For example, a five-second silent
+clip of a water bottle costs [120 credits with LTX 2.5 at 480p](/billing/estimate-credits).
+Once you approve that clip, the three text edits below cost **zero additional credits**.
+
+In ChatGPT or Claude, use the [full Magic Hour MCP tool list](/integration/mcp-tools#use-a-smaller-tool-list).
+Replace `VIDEO_ID` with the finished clip’s project ID.
+
+```text wrap
+Make three copies of VIDEO_ID with different opening headlines. Use add_text_to_video
+once per headline, starting from VIDEO_ID each time. Put one line at the top from
+0 to 2 seconds. Use "For your commute", "For your next hike" and "For your desk".
+Keep the original footage and audio. Return the three new project IDs.
+```
+
+Each edit [saves a separate project](/integration/mcp-tools#edit-a-finished-video-without-spending-credits).
+If you want different scenes or new spoken lines, estimate those generations separately.
 
 ## Presenter ads: prepare the image before generating
 
-The UGC API accepts a prepared image, an approved script and a supported duration. Compose the
-image separately with [Image Editor](/api-reference/image-projects/ai-image-editor) when needed,
+For a spoken ad, start with [one image of the presenter holding the product](/tools/video/ugc-ad-generator#prepare-a-five-second-ad),
+an approved script and a supported duration. If you have separate photos, combine them first
+in [Image Editor](/api-reference/image-projects/ai-image-editor),
 then submit `POST /v1/ai-ugc-ad` with `assets.image_file_path`, `script` and `end_seconds`. Read the
 [published API contract](https://magichour.ai/openapi.json) for current model, duration, resolution
 and account limits. This endpoint does not combine separate actor and product images in one call.
