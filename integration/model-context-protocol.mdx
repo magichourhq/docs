@@ -178,6 +178,26 @@ Run `claude mcp remove --scope user magic-hour`, then run both commands again.
 **Working over SSH?** Run `claude mcp login --no-browser magic-hour`. Open the link on your
 computer and paste the redirect URL back when prompted.
 
+#### Make an image and a video for your app in Claude Code
+
+Open Claude Code in your app’s folder and ask for a quote first. Generating the image
+costs 5 credits and the video costs 120, for a total of **125 credits**.
+
+```text wrap
+Use Magic Hour to estimate one square image of a neon ramen shop at night
+(z-image-turbo, 640px) and one silent five-second video of steam rising from
+a ramen bowl (text-to-video, ltx-2.5, 480p). Show me both estimates and wait
+for my approval before creating anything.
+
+After I approve, create each asset once. Keep both project IDs. When the files
+are ready, save the originals in public/media/ without overwriting anything.
+Show me the local paths and file sizes. Keep signed links out of the code and chat.
+```
+
+Use your app’s asset directory if it differs from `public/media/`. Claude Code needs
+permission to download the files and write to that folder. If a download stops,
+[reopen the project by ID](#reopen-an-existing-mcp-project) and save the same file.
+
 ### Codex CLI
 
 Add the hosted server. Codex starts the sign-in for you.
