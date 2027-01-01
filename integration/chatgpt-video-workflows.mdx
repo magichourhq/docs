@@ -1,0 +1,193 @@
+---
+title: "Make a batch of separate videos in ChatGPT"
+sidebarTitle: "ChatGPT video batches"
+description: "Make matching videos for a product catalog, recast one video with different characters, or animate a folder of photos with Magic Hour in ChatGPT or the API."
+---
+
+[Connect Magic Hour in ChatGPT](/integration/model-context-protocol#chatgpt).
+Use one request per product, character or photo so each video has its own download and
+project ID. Specify the settings and the maximum number of jobs before generating.
+If you can't find the ID after a creation timeout, stop that row until you can confirm its outcome.
+
+## Turn a product catalog into matching videos
+
+Attach one product photo per SKU and give ChatGPT the SKU-to-filename mapping. Use photos
+with a consistent crop, aspect ratio and lighting. If your catalog has several photos for a SKU, pick one
+opening frame before you start.
+
+**See the inputs and clips.** Magic Hour's public benchmark includes a [skincare bottle photo and
+clip](https://github.com/magichourhq/ai-video-model-benchmark/blob/v1.0.0/GALLERY.md#paid-social-product-hero)
+and a [sneaker photo and
+clip](https://github.com/magichourhq/ai-video-model-benchmark/blob/v1.0.0/GALLERY.md#fashion-launch-creative).
+Pick the LTX 2.5 rows to see separate renders with the same model, resolution and duration.
+Those eight-second, 720p examples use different motion prompts from the five-second recipe below.
+
+**Estimate.** Five silent seconds with LTX 2.5 at 480p costs **120 credits per SKU**.
+Ten separate videos cost **1,200 credits**, including the first clip. [Check the current rate](/billing/estimate-credits).
+
+```text wrap
+Use Magic Hour to make one separate video per SKU from my attached photos.
+First show one row per SKU with its source filename, planned output name,
+settings and credits per clip and in total. Ask me to resolve missing or
+duplicate SKU mappings. Use estimate_video for image-to-video, ltx-2.5,
+480p, end_seconds 5, audio false. Wait for approval of the first SKU.
+
+Use create_video_from_image with that SKU's image. Use the same motion for
+every approved SKU: slow straight camera push-in, keep the whole product
+in frame and preserve its shape, colors, label and background. No cuts or
+added text. Save the project ID, then wait and return its preview. Stop
+until I approve that clip and name the remaining SKUs to run. Keep the
+settings fixed. Return one row per SKU with its ID and MP4 download.
+If a wait times out, resume the same ID. If a creation response has no ID,
+look for the original in My Library. If you can't identify it, stop that row.
+```
+
+Compare the approved clip with the original photo, including the label and packaging
+on the last frame. The matching settings and motion direction help keep the set consistent.
+
+## Make different character versions of one video
+
+Attach one video with a single visible performer and one reference photo per replacement
+character. Use a source at least five seconds long for this recipe. Each version uses the
+original footage and the same time range.
+
+**See the input and clip.** Compare the [original speaker](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/sources/person-talking-3s.mp4),
+the [replacement portrait](https://d28dkohlqf5vwj.cloudfront.net/models/example-sources/portrait-man.jpg)
+and the [Wan Animate result](https://d28dkohlqf5vwj.cloudfront.net/model-comparisons/character-replace/wan-animate.mp4).
+The example is a shorter shot than the recipe.
+
+**Estimate.** Wan Animate in replace mode at 480p costs **48 credits per second**.
+Five seconds costs **240 credits per character**, or **720 credits for three characters**.
+[Check model rates and limits](/api-reference/models#character-replace).
+
+```text wrap
+Use Magic Hour to make a separate version of the attached video for each
+attached character photo. List the original video name, each reference
+filename, the selected range and estimated total. Verify the video reaches
+second 5 or ask me for its duration. Quote estimate_video for character-replace,
+wan-animate, 480p, mode replace, start_seconds 0 and end_seconds 5.
+Wait until I approve one reference.
+
+Call replace_character_in_video with the original video and that character
+image. Set style.mode to replace and style.selection_mode to auto. Use
+the quoted model, resolution and time range. Save the project ID before
+waiting for the result. Stop until I approve the clip and identify the
+remaining references to run. Use the original video each time and return
+each reference filename, project ID and MP4 download. Resume any timed-out
+job by ID. If creation returns no ID, look for the original in My Library.
+If you can't identify it, stop that row.
+```
+
+Watch for changes to the background, the performer's movement and any occlusions.
+For several people in the source, [choose a point on the intended subject](/tools/video/character-replace#choose-a-point-on-the-speaker)
+before estimating and approving the next job.
+
+## Turn a folder of photos into individual animated clips
+
+Select photos from your folder and [attach the individual files](/integration/mcp-files#attach-files-in-chatgpt).
+Local folder paths and filenames alone cannot send the photos to ChatGPT. For a large local folder,
+use the API option below to upload one file per row in your list.
+
+**See the inputs and clips.** In the [Image to Video gallery](https://magichour.ai/products/image-to-video),
+compare the [portrait frame](https://videos.magichour.ai/presets/image-to-video/v1/girl-first-frame.jpg)
+with its [animated portrait](https://d28dkohlqf5vwj.cloudfront.net/products/image-to-video/examples/girl.mp4)
+and the [pool frame](https://videos.magichour.ai/presets/image-to-video/v1/pool-first-frame.jpg)
+with its [animated pool](https://d28dkohlqf5vwj.cloudfront.net/products/image-to-video/examples/pool.mp4).
+Each clip starts from its own image.
+
+**Estimate.** LTX 2.5 at 480p with audio off costs **120 credits per five-second clip**.
+Six photos cost **720 credits**. [Check the current rate](/billing/estimate-credits).
+
+```text wrap
+Make one separate Magic Hour clip from each photo attached to this message.
+List the filenames and one small, natural movement for each photo. Keep
+the original framing and subject, with no cuts or added text. Quote
+estimate_video for image-to-video, ltx-2.5, 480p, end_seconds 5 and audio
+false. Show the per-clip and total credits, and wait for me to choose
+and approve a first photo.
+
+Run create_video_from_image once for that photo. Keep its filename and
+project ID, then wait and show the result. Wait until I approve the
+preview and identify the rest of the photos to run. Keep the model,
+duration, resolution and audio setting fixed. Deliver a filename-to-project-ID
+and MP4 download list. Resume existing jobs after a wait timeout.
+If creation returns no ID, look for the original in My Library. If you
+can't identify it, stop that row.
+```
+
+The [pricing examples](/billing/overview) use US rates. At \$0.001 per credit on annual Creator
+or \$0.0025 per credit from a \$10 / 4,000-credit pack, 1,200 credits is \$1.20 or \$3.00,
+and 720 credits is \$0.72 or \$1.80. Estimates do not reserve credits or check account access.
+
+## Run the same jobs through the API
+
+For ongoing API work, you can set up optional [Auto Reload](/billing/overview#auto-reload)
+with a monthly limit on automatic credit-pack purchases.
+
+1. Keep one row per item with its SKU or filename, input file paths, output name, settings,
+   estimate, request key and project ID. Use the [SDK upload helper](/integration/inputs-and-outputs#upload-process)
+   for each local image. Reuse the same uploaded source video for the character variants.
+2. Call [the read-only video estimate](/billing/estimate-credits#run-the-estimate) with the settings
+   above. Approve one row, review its actual result, then approve the remaining rows you want.
+3. For an approved catalog or folder row, save this as `request.json` and set
+   `endpoint=image-to-video`. Replace the sample path with your upload's `file_path`.
+   Use a SKU or filename in `name`. Edit the prompt for the intended motion.
+
+```json
+{
+  "name": "SKU-001",
+  "assets": { "image_file_path": "api-assets/id/product.jpg" },
+  "model": "ltx-2.5",
+  "resolution": "480p",
+  "end_seconds": 5,
+  "audio": false,
+  "style": { "prompt": "Slow camera push-in. Keep the original label, shape and colors." }
+}
+```
+
+For an approved character row, set `endpoint=character-replace` and use this body
+with your character image and the original source video.
+
+```json
+{
+  "name": "Character A",
+  "assets": {
+    "video_file_path": "api-assets/id/original.mp4",
+    "image_file_path": "api-assets/id/character-a.jpg"
+  },
+  "model": "wan-animate",
+  "resolution": "480p",
+  "start_seconds": 0,
+  "end_seconds": 5,
+  "style": { "mode": "replace", "selection_mode": "auto" }
+}
+```
+
+Run the following Bash block from a separate directory for each approved row. Set the
+`endpoint` variable as above and [set your API key](/get-started/authentication#environment-variables).
+This requires cURL and Python 3. It saves a unique request key before submitting and keeps
+the response, including the ID, in `project.json`.
+
+```bash
+(
+  set -euo pipefail
+  set -o noclobber
+  test -s request.json
+  : "${MAGIC_HOUR_API_KEY:?Set MAGIC_HOUR_API_KEY first}"
+  case "${endpoint:-}" in
+    image-to-video|character-replace) ;;
+    *) echo "Set endpoint to image-to-video or character-replace" >&2; exit 1 ;;
+  esac
+  python3 -c 'import uuid; print(uuid.uuid4())' > request-key.txt
+  curl --silent --show-error --fail-with-body --max-time 60 \
+    --header "Authorization: Bearer ${MAGIC_HOUR_API_KEY}" \
+    --header "Idempotency-Key: $(cat request-key.txt)" \
+    --header 'Content-Type: application/json' --data-binary @request.json \
+    "https://api.magichour.ai/v1/${endpoint}" > project.json
+)
+```
+
+[Poll the returned ID](/api-reference/video-projects/get-video-details) until the job completes,
+then download its MP4 and record `credits_charged`. In ChatGPT, use `wait_for_video_project`
+with the same ID. If an API submit lost its response, keep the original body, endpoint and
+request key and follow [safe recovery](/integration/adding-api-to-your-app#safe-retries-with-idempotency-keys).
