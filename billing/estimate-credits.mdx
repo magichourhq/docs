@@ -1,27 +1,33 @@
 ---
-title: "Estimate API credits in Python and Node.js"
+title: "Estimate image, video and audio API costs before generation"
 sidebarTitle: "Estimate credits"
-description: "Price an image, video and voice workflow before creating any projects. See how to count variations and reuse a finished result."
+description: "Get a credit estimate from Magic Hour without uploading files or starting a job. Price a batch with REST, Python or Node.js, then check the final charges."
 ---
 
-You can price a workflow before uploading files or spending credits. Ask for one estimate
-per distinct set of settings, then multiply by the number of times you plan to submit it.
-Already submitted? [Add up the charges by project ID](#check-charges-by-project-id).
+Magic Hour’s API returns a credit estimate before you upload a file or create a project.
+Send the settings you plan to use with [your API key](/get-started/authentication#using-api-keys).
+Read `estimated_credits` from the response. The request costs no credits and doesn’t
+check your balance or plan access.
+
+| Estimate endpoint | Example query parameters | Credits to generate |
+| --- | --- | ---: |
+| [`GET /v1/estimate/image`](/api-reference/image-projects/estimate-image-credits) | `tool=ai-clothes-changer` | 25 |
+| [`GET /v1/estimate/video`](/api-reference/video-projects/estimate-video-credits) | `tool=image-to-video`, `model=ltx-2.5`, `resolution=480p`, `end_seconds=5`, `audio=false` | 120 |
+| [`GET /v1/estimate/audio`](/api-reference/audio-projects/estimate-audio-credits) | `tool=ai-voice-generator`, `character_count=120` | 12 |
+
+For example, 10,000 silent five-second clips at the LTX 2.5 settings above would use
+**1,200,000 credits**. Get a new estimate if you change the model, duration, resolution or
+audio. [Compare billing options](/billing/overview) to convert credits to dollars.
 
 Using an assistant? [Find the MCP tool and estimate inputs](/integration/mcp-tools) for your job.
 In a terminal, [estimate credits with the Magic Hour CLI](/get-started/cli#estimate-credits-in-the-cli).
 
 ## Price two photos and one clip
 
-Try two outfits on the same person, animate your favorite photo and generate a separate
-voiceover. Count both try-ons, but only one video.
-
-| Request | Settings | Credits per request | Requests | Credits |
-| --- | --- | ---: | ---: | ---: |
-| [Clothes Changer](/tools/image/clothes-changer#basic-clothes-change) | One jersey, one jacket | 25 | 2 | 50 |
-| [Image to Video](/tools/video/image-to-video#model-selection) | `ltx-2.5`, 480p, 5 seconds, no audio | 120 | 1 | 120 |
-| [Voice Generator](/tools/audio/voice-generator#api-pricing) | 120 characters | 12 | 1 | 12 |
-| **Total** | | | **4** | **182** |
+Try a jersey and a jacket with [Clothes Changer](/tools/image/clothes-changer#basic-clothes-change)
+(2 × 25 credits). [Animate your favorite photo](/tools/video/image-to-video#model-selection)
+(120 credits) and [generate a separate voiceover](/tools/audio/voice-generator#api-pricing)
+(12 credits). That’s **182 credits** for four requests.
 
 With a 200-credit budget, this plan leaves **18 credits**. Animating both photos would add
 another 120 credits, bringing the total to **302** if you reuse the voiceover.
@@ -104,7 +110,7 @@ console.log(`Total: ${total} credits`);
 | Node.js | `node estimate.mjs` |
 
 For one request at a time, [use cURL](/billing/overview#run-a-credit-estimate).
-The REST response field is `estimated_credits`.
+Already submitted? [Add up the charges by project ID](#check-charges-by-project-id).
 
 ## Adapt the estimate
 
