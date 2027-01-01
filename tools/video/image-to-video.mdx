@@ -384,15 +384,31 @@ details and any text on your product before publishing.
 
 Image to Video pricing depends on the model, resolution, and duration you choose. You pay for the frames that render. The create response estimates `credits_charged`; read the completed job for the final cost.
 
-For example, the five-second `ltx-2.5` request at `480p` without audio above uses 120 credits. See [model credit costs](/api-reference/models#video-credit-costs) and the [worked budget example](/integration/evaluating-media-apis#example-budget-a-five-second-product-clip) to compare funding options.
+The [five-second LTX 2.5 example at 480p](/integration/evaluating-media-apis#example-budget-a-five-second-product-clip)
+costs 120 credits (\$0.12 on annual Creator or \$0.30 from a \$10 US pack). At 720p,
+the same clip costs 240 credits.
 
-| Sample 5s request | Credits | Creator annual | \$10 US pack |
+### Compare LTX 2.5 and Kling at 720p
+
+For a five-second clip from one image, set `tool=image-to-video`, `end_seconds=5`, `resolution=720p` and
+`audio=false` in the [credit estimate](/api-reference/video-projects/estimate-video-credits).
+Change only the `model`. You can get all three quotes before uploading your image.
+
+| Model | Credits | Creator annual | \$10 US pack |
 | :---------------- | ------: | -------------: | -----------: |
-| `ltx-2.5`, `480p` (audio included) | 120 | \$0.12 | \$0.30 |
-| `kling-3.0`, `720p` (no audio) | 300 | \$0.30 | \$0.75 |
-| `kling-4.0`, `720p` (audio included) | 450 | \$0.45 | \$1.13 |
+| `ltx-2.5` | 240 | \$0.24 | \$0.60 |
+| `kling-3.0` | 300 | \$0.30 | \$0.75 |
+| `kling-4.0` | 450 | \$0.45 | \$1.13 |
 
-US reference rates use annual Creator (\$0.001/credit) and a one-time \$10 US pack of 4,000 credits (\$0.0025/credit; \$9 with Auto Reload). See [Billing](/billing/overview).
+The dollar amounts show how much of your purchase one clip uses. US annual Creator costs
+\$144 for 144,000 credits. A 4,000-credit US pack costs \$10 once or \$9 with Auto Reload.
+Both Creator and credit packs include watermark-free video downloads.
+See [billing options](/billing/overview) and [rates with audio](/api-reference/models#video-credit-costs).
+
+**What does each usable clip cost?** Add the [final charges](/billing/estimate-credits#check-charges-by-project-id)
+for all versions, including revisions, and divide by the number you keep. If ten LTX 2.5 clips
+cost 2,400 credits and eight pass review, each usable clip costs 300 credits. That's the same
+cost per usable clip as keeping all ten Kling 3.0 clips at 300 credits each.
 
 ## Resolution Limits
 
